@@ -1,0 +1,78 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+
+export async function POST(request: NextRequest) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const username =
+      typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+    if (!/^[a-z0-9_]{3,24}$/.test(username) || typeof body.enabled !== "boolean") {
+      return NextResponse.json(
+        { error: "A valid username and follow state are required." },
+        { status: 400 }
+      );
+    }
+
+    const { data: target, error: targetError } = await supabase
+      .from("profiles")
+      .select("id, is_private")
+      .eq("handle", username)
+      .is("deleted_at", null)
+      .maybeSingle();
+
+    if (targetError || !target) {
+      return NextResponse.json(
+        { error: "That profile could not be found." },
+        { status: 404 }
+      );
+    }
+    if (target.id === user.id) {
+      return NextResponse.json(
+        { error: "You cannot follow your own profile." },
+        { status: 400 }
+      );
+    }
+
+    if (body.enabled) {
+      const { error } = await supabase.from("follows").upsert(
+        {
+          follower_id: user.id,
+          following_id: target.id,
+          status: target.is_private ? "pending" : "accepted",
+        },
+        { onConflict: "follower_id,following_id", ignoreDuplicates: true }
+      );
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      }
+    } else {
+      const { error } = await supabase
+        .from("follows")
+        .delete()
+        .eq("follower_id", user.id)
+        .eq("following_id", target.id);
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      pending: body.enabled && target.is_private,
+    });
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Unable to update follow.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

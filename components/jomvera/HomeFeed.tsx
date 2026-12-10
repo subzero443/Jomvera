@@ -1,0 +1,1042 @@
+"use client";
+
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import AppShell from "@/components/jomvera/AppShell";
+import PostCard from "@/components/jomvera/PostCard";
+import { MEDIA_CONFIG } from "@/lib/media-config";
+import {
+  SocialPost,
+  computeTrendingScore,
+} from "@/lib/jomvera-social";
+import { isPostExpired } from "@/lib/media/video-expiry-helpers";
+import {
+  mergeAuthenticatedProfile,
+  socialStore,
+  DEFAULT_SETTINGS,
+} from "@/lib/jomvera-store";
+import {
+  Flag,
+  X,
+  TrendingUp,
+  ArrowRight,
+  CheckCircle2,
+  Plus,
+  Search,
+} from "lucide-react";
+
+const REPORT_REASONS = [
+  "Spam or scam link",
+  "Harassment or hate speech",
+  "Misleading scholarship or job offer",
+  "Inappropriate or explicit media",
+  "Other policy violation",
+];
+
+const subscribeToHydration = () => () => {};
+const getHydrationSnapshot = () => true;
+const getServerHydrationSnapshot = () => false;
+
+type FeedPostRow = {
+  id: string;
+  author_id: string;
+  pillar: SocialPost["pillar"];
+  content_type: SocialPost["contentType"];
+  content: string;
+  hashtags: string[] | null;
+  mentions: string[] | null;
+  media_items: SocialPost["media"] | null;
+  likes_count: number;
+  comments_count: number;
+  reposts_count: number;
+  shares_count: number;
+  created_at: string;
+  deleted_at: string | null;
+  expires_at?: string | null;
+  expired_at?: string | null;
+  storage_provider?: string | null;
+  storage_path?: string | null;
+  deletion_status?: SocialPost["deletionStatus"] | null;
+  is_sponsored?: boolean;
+  target_campus?: string | null;
+  sponsor_meta?: Record<string, unknown> | null;
+  author?: {
+    full_name: string | null;
+    handle: string | null;
+    avatar_url: string | null;
+    is_verified: boolean;
+    subscription_tier?: string | null;
+    campus: string | null;
+    is_private: boolean;
+  } | null;
+};
+
+function mapFeedPost(row: FeedPostRow): SocialPost {
+  const ageSeconds = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(row.created_at).getTime()) / 1000)
+  );
+  const timestampLabel =
+    ageSeconds < 3600
+      ? `${Math.max(1, Math.floor(ageSeconds / 60))}m`
+      : ageSeconds < 86400
+      ? `${Math.floor(ageSeconds / 3600)}h`
+      : `${Math.floor(ageSeconds / 86400)}d`;
+
+  const rawMeta =
+    row.sponsor_meta && typeof row.sponsor_meta === "object"
+      ? row.sponsor_meta
+      : null;
+  const sponsorMeta =
+    row.is_sponsored &&
+    rawMeta &&
+    typeof rawMeta.ctaLabel === "string" &&
+    typeof rawMeta.ctaHref === "string"
+      ? {
+          campaignId:
+            typeof rawMeta.campaignId === "string"
+              ? rawMeta.campaignId
+              : undefined,
+          adFormat: (rawMeta.adFormat === "Promotional Video" ||
+          rawMeta.adFormat === "Campus Campaign" ||
+          rawMeta.adFormat === "Event Promotion"
+            ? rawMeta.adFormat
+            : "Sponsored Post") as
+            | "Sponsored Post"
+            | "Promotional Video"
+            | "Campus Campaign"
+            | "Event Promotion",
+          ctaLabel: rawMeta.ctaLabel,
+          ctaHref: rawMeta.ctaHref,
+          destinationType: (rawMeta.destinationType === "website" ||
+          rawMeta.destinationType === "whatsapp" ||
+          rawMeta.destinationType === "contact"
+            ? rawMeta.destinationType
+            : undefined) as "website" | "whatsapp" | "contact" | undefined,
+          durationDays:
+            typeof rawMeta.durationDays === "number"
+              ? rawMeta.durationDays
+              : undefined,
+          targetCampuses: Array.isArray(rawMeta.targetCampuses)
+            ? rawMeta.targetCampuses.filter(
+                (c): c is string => typeof c === "string"
+              )
+            : row.target_campus
+              ? [row.target_campus]
+              : [],
+        }
+      : undefined;
+
+  return {
+    id: row.id,
+    authorId: row.author_id,
+    authorName: row.author?.full_name || row.author?.handle || "Jomvera member",
+    authorHandle: row.author?.handle || "member",
+    authorAvatar: row.author?.avatar_url || "",
+    authorBadge: row.author?.is_verified
+      ? row.author.subscription_tier === "BUSINESS"
+        ? "Business"
+        : "Verified"
+      : null,
+    authorCampus: row.author?.campus || row.target_campus || undefined,
+    isPrivateAuthor: row.author?.is_private,
+    isSponsored: row.is_sponsored,
+    sponsorMeta,
+    pillar: row.pillar,
+    contentType: row.content_type,
+    caption: row.content,
+    hashtags: row.hashtags || [],
+    mentions: row.mentions || [],
+    media: row.media_items || [],
+    likesCount: row.likes_count || 0,
+    commentsCount: row.comments_count || 0,
+    repostsCount: row.reposts_count || 0,
+    sharesCount: row.shares_count || 0,
+    createdAtIso: row.created_at,
+    timestampLabel,
+    deletedAt: row.deleted_at,
+    expiresAt: row.expires_at ?? null,
+    expiredAt: row.expired_at ?? null,
+    storageProvider: row.storage_provider ?? null,
+    storagePath: row.storage_path ?? null,
+    deletionStatus: row.deletion_status ?? "active",
+    comments: [],
+  };
+}
+
+export default function HomeFeedPage() {
+  const router = useRouter();
+  const isClientReady = useSyncExternalStore(
+    subscribeToHydration,
+    getHydrationSnapshot,
+    getServerHydrationSnapshot
+  );
+  const [feedTab, setFeedTab] = useState<"foryou" | "following">("foryou");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [posts, setPosts] = useState<SocialPost[]>(() => socialStore.getPosts());
+  const [likedIds, setLikedIds] = useState<string[]>(() =>
+    socialStore.getLikedIds()
+  );
+  const [repostedIds, setRepostedIds] = useState<string[]>(() =>
+    socialStore.getRepostedIds()
+  );
+  const [savedPostIds, setSavedPostIds] = useState<string[]>(() =>
+    socialStore.getSavedPostIds()
+  );
+  const [hiddenIds, setHiddenIds] = useState<string[]>(() =>
+    socialStore.getHiddenIds()
+  );
+  const [following, setFollowing] = useState<string[]>(() =>
+    socialStore.getFollowing()
+  );
+  const [settings, setSettings] = useState(() => socialStore.getSettings());
+  const [unreadCount] = useState(
+    () => socialStore.getNotifications().filter((n) => !n.isRead).length
+  );
+  const [remoteFeedLoaded, setRemoteFeedLoaded] = useState(false);
+  const [serverPage, setServerPage] = useState(1);
+  const [serverHasMore, setServerHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadFeed = async () => {
+      try {
+        const response = await fetch(
+          `/api/posts?page=1&limit=${MEDIA_CONFIG.feed.pageSize}`,
+          { cache: "no-store" }
+        );
+        const result: {
+          posts?: FeedPostRow[];
+          likedPostIds?: string[];
+          repostedPostIds?: string[];
+          followingHandles?: string[];
+          hasMore?: boolean;
+          error?: string;
+        } = await response.json();
+        if (!response.ok || !result.posts) {
+          throw new Error(result.error || "Unable to load the campus feed.");
+        }
+        if (!active) return;
+
+        setPosts(result.posts.map(mapFeedPost));
+        setLikedIds(result.likedPostIds || []);
+        setRepostedIds(result.repostedPostIds || []);
+        setFollowing(result.followingHandles || []);
+        setServerHasMore(Boolean(result.hasMore));
+        setRemoteFeedLoaded(true);
+      } catch {
+        // Keep local feed fallback quietly without top alert banners
+      }
+    };
+
+    void loadFeed();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const syncProfile = async () => {
+      try {
+        const response = await fetch("/api/auth/me", { cache: "no-store" });
+        if (response.status === 401) return;
+
+        const result: {
+          profile?: Parameters<typeof mergeAuthenticatedProfile>[1];
+          error?: string;
+        } = await response.json();
+
+        if (!response.ok || !result.profile) {
+          throw new Error(result.error || "Unable to load your profile.");
+        }
+
+        if (!active) return;
+
+        const updatedSettings = mergeAuthenticatedProfile(
+          socialStore.getSettings(),
+          result.profile
+        );
+        socialStore.saveSettings(updatedSettings);
+        setSettings(updatedSettings);
+      } catch {
+        // Ignore transient profile sync errors on home feed
+      }
+    };
+
+    void syncProfile();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Pagination: strictly limit initial render to MEDIA_CONFIG.feed.pageSize
+  const [visibleCount, setVisibleCount] = useState<number>(
+    MEDIA_CONFIG.feed.pageSize
+  );
+
+  // Report Modal State
+  const [reportingPost, setReportingPost] = useState<SocialPost | null>(null);
+  const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportSuccess, setReportSuccess] = useState(false);
+
+  const currentUsername =
+    settings.currentUsername || DEFAULT_SETTINGS.currentUsername;
+
+  const visiblePosts = useMemo(() => {
+    return posts.filter((post) => {
+      if (post.deletedAt) return false;
+      if (isPostExpired(post)) return false;
+      if (!post.isSponsored && post.contentType === "long_video") {
+        return false;
+      }
+      if (hiddenIds.includes(post.id)) return false;
+      if (settings.blockedUsernames.includes(post.authorHandle)) return false;
+
+      // Never expose private account posts to unauthorized viewers
+      if (
+        post.isPrivateAuthor &&
+        post.authorHandle !== currentUsername &&
+        !following.includes(post.authorHandle)
+      ) {
+        return false;
+      }
+
+      if (feedTab === "following") {
+        if (
+          !following.includes(post.authorHandle) &&
+          post.authorHandle !== currentUsername
+        ) {
+          return false;
+        }
+      }
+
+      const trimmedQuery = searchQuery.trim().toLowerCase();
+      if (trimmedQuery) {
+        const matchesCaption = post.caption.toLowerCase().includes(trimmedQuery);
+        const matchesAuthor =
+          post.authorName.toLowerCase().includes(trimmedQuery) ||
+          post.authorHandle.toLowerCase().includes(trimmedQuery) ||
+          `@${post.authorHandle}`.toLowerCase().includes(trimmedQuery);
+        const matchesCampus = (post.authorCampus || "")
+          .toLowerCase()
+          .includes(trimmedQuery);
+        const matchesHashtag = post.hashtags.some((tag) =>
+          tag.toLowerCase().includes(trimmedQuery)
+        );
+        if (
+          !matchesCaption &&
+          !matchesAuthor &&
+          !matchesCampus &&
+          !matchesHashtag
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [
+    posts,
+    hiddenIds,
+    settings.blockedUsernames,
+    currentUsername,
+    following,
+    feedTab,
+    searchQuery,
+  ]);
+
+  const paginatedPosts = useMemo(
+    () => visiblePosts.slice(0, visibleCount),
+    [visiblePosts, visibleCount]
+  );
+
+  const hasMore = remoteFeedLoaded
+    ? serverHasMore
+    : visiblePosts.length > visibleCount;
+
+  const handleLoadMore = async () => {
+    if (!remoteFeedLoaded) {
+      setVisibleCount((previous) => previous + MEDIA_CONFIG.feed.pageSize);
+      return;
+    }
+
+    setLoadingMore(true);
+    try {
+      const nextPage = serverPage + 1;
+      const response = await fetch(
+        `/api/posts?page=${nextPage}&limit=${MEDIA_CONFIG.feed.pageSize}`,
+        { cache: "no-store" }
+      );
+      const result: {
+        posts?: FeedPostRow[];
+        hasMore?: boolean;
+        error?: string;
+      } = await response.json();
+      if (!response.ok || !result.posts) {
+        throw new Error(result.error || "Unable to load more posts.");
+      }
+
+      setPosts((previous) => [
+        ...previous,
+        ...result.posts!.map(mapFeedPost).filter(
+          (post) => !previous.some((existing) => existing.id === post.id)
+        ),
+      ]);
+      setServerPage(nextPage);
+      setServerHasMore(Boolean(result.hasMore));
+      setVisibleCount((previous) => previous + MEDIA_CONFIG.feed.pageSize);
+    } catch {
+      // Ignore load-more errors silently
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const trendingTop = useMemo(() => {
+    return [...visiblePosts]
+      .sort((a, b) => computeTrendingScore(b) - computeTrendingScore(a))
+      .slice(0, 3);
+  }, [visiblePosts]);
+
+  const saveInteraction = async (
+    postId: string,
+    action: "like" | "repost" | "comment",
+    values: { enabled?: boolean; content?: string }
+  ) => {
+    const response = await fetch(
+      `/api/posts/${encodeURIComponent(postId)}/interactions`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...values }),
+      }
+    );
+    const result: {
+      comment?: {
+        id: string;
+        content: string;
+        created_at: string;
+        author?: {
+          full_name: string | null;
+          handle: string | null;
+          avatar_url: string | null;
+        } | null;
+      };
+      error?: string;
+    } = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to update post.");
+    }
+    return result;
+  };
+
+  const handleToggleLike = (postId: string) => {
+    const isLiking = !likedIds.includes(postId);
+    setLikedIds((prev) =>
+      isLiking ? [...prev, postId] : prev.filter((id) => id !== postId)
+    );
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.id === postId
+          ? {
+              ...post,
+              likesCount: Math.max(0, post.likesCount + (isLiking ? 1 : -1)),
+            }
+          : post
+      )
+    );
+
+    if (!remoteFeedLoaded) {
+      const next = isLiking
+        ? [...likedIds, postId]
+        : likedIds.filter((id) => id !== postId);
+      socialStore.saveLikedIds(next);
+      return;
+    }
+
+    void saveInteraction(postId, "like", { enabled: isLiking }).catch(() => {
+      setLikedIds((prev) =>
+        isLiking ? prev.filter((id) => id !== postId) : [...prev, postId]
+      );
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === postId
+            ? {
+                ...post,
+                likesCount: Math.max(
+                  0,
+                  post.likesCount + (isLiking ? -1 : 1)
+                ),
+              }
+            : post
+        )
+      );
+    });
+  };
+
+  const handleToggleRepost = (postId: string) => {
+    const isReposting = !repostedIds.includes(postId);
+    setRepostedIds((prev) =>
+      isReposting ? [...prev, postId] : prev.filter((id) => id !== postId)
+    );
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.id === postId
+          ? {
+              ...post,
+              repostsCount: Math.max(
+                0,
+                post.repostsCount + (isReposting ? 1 : -1)
+              ),
+            }
+          : post
+      )
+    );
+
+    if (!remoteFeedLoaded) {
+      const next = isReposting
+        ? [...repostedIds, postId]
+        : repostedIds.filter((id) => id !== postId);
+      socialStore.saveRepostedIds(next);
+      return;
+    }
+
+    void saveInteraction(postId, "repost", { enabled: isReposting }).catch(() => {
+      setRepostedIds((prev) =>
+        isReposting ? prev.filter((id) => id !== postId) : [...prev, postId]
+      );
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === postId
+            ? {
+                ...post,
+                repostsCount: Math.max(
+                  0,
+                  post.repostsCount + (isReposting ? -1 : 1)
+                ),
+              }
+            : post
+        )
+      );
+    });
+  };
+
+  const handleToggleSave = (postId: string) => {
+    setSavedPostIds((prev) => {
+      const next = prev.includes(postId)
+        ? prev.filter((id) => id !== postId)
+        : [...prev, postId];
+      socialStore.saveSavedPostIds(next);
+      return next;
+    });
+  };
+
+  const handleToggleFollow = (handle: string) => {
+    const isFollowing = following.includes(handle);
+    setFollowing((prev) => {
+      const next = isFollowing
+        ? prev.filter((h) => h !== handle)
+        : [...prev, handle];
+      if (!remoteFeedLoaded) socialStore.saveFollowing(next);
+      return next;
+    });
+
+    if (remoteFeedLoaded) {
+      void (async () => {
+        try {
+          const response = await fetch("/api/follows", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: handle, enabled: !isFollowing }),
+          });
+          const result: { error?: string } = await response.json();
+          if (!response.ok) {
+            throw new Error(result.error || "Unable to update follow.");
+          }
+        } catch {
+          setFollowing((prev) =>
+            isFollowing
+              ? [...prev, handle]
+              : prev.filter((item) => item !== handle)
+          );
+        }
+      })();
+    }
+  };
+
+  const handleAddComment = async (postId: string, content: string) => {
+    if (remoteFeedLoaded) {
+      try {
+        const result = await saveInteraction(postId, "comment", { content });
+        if (!result.comment) {
+          throw new Error("The comment was not saved.");
+        }
+        const author = result.comment.author;
+        const comment = {
+          id: result.comment.id,
+          authorName: author?.full_name || author?.handle || settings.displayName,
+          authorHandle: author?.handle || currentUsername,
+          authorAvatar: author?.avatar_url || settings.avatarUrl || "",
+          content: result.comment.content,
+          createdAt: result.comment.created_at,
+        };
+        setPosts((prev) =>
+          prev.map((post) =>
+            post.id === postId
+              ? {
+                  ...post,
+                  commentsCount: post.commentsCount + 1,
+                  comments: [...post.comments, comment],
+                }
+              : post
+          )
+        );
+      } catch {
+        // Ignore comment submission error silently
+      }
+      return;
+    }
+
+    setPosts((prev) => {
+      const next = prev.map((post) => {
+        if (post.id !== postId) return post;
+        const newComment = {
+          id: `c-${Date.now()}`,
+          authorName: settings.displayName,
+          authorHandle: currentUsername,
+          authorAvatar:
+            "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
+          content,
+          createdAt: "Just now",
+        };
+        return {
+          ...post,
+          commentsCount: post.commentsCount + 1,
+          comments: [...post.comments, newComment],
+        };
+      });
+      socialStore.savePosts(next);
+      return next;
+    });
+  };
+
+  const handleHidePost = (postId: string) => {
+    setHiddenIds((prev) => {
+      const next = [...prev, postId];
+      socialStore.saveHiddenIds(next);
+      return next;
+    });
+  };
+
+  const handleDeletePost = (postId: string) => {
+    const deletedPost = posts.find((post) => post.id === postId);
+    setPosts((prev) => {
+      const next = prev.filter((p) => p.id !== postId);
+      if (!remoteFeedLoaded) socialStore.savePosts(next);
+      return next;
+    });
+
+    if (remoteFeedLoaded) {
+      void (async () => {
+        try {
+          const response = await fetch(
+            `/api/posts?id=${encodeURIComponent(postId)}`,
+            { method: "DELETE" }
+          );
+          const result: { error?: string } = await response.json();
+          if (!response.ok) {
+            throw new Error(result.error || "Unable to delete post.");
+          }
+        } catch {
+          if (deletedPost) {
+            setPosts((prev) => [deletedPost, ...prev]);
+          }
+        }
+      })();
+    }
+  };
+
+  const handleSubmitReport = (e: React.FormEvent) => {
+    e.preventDefault();
+    setReportSuccess(true);
+    setTimeout(() => {
+      setReportingPost(null);
+      setReportSuccess(false);
+    }, 1200);
+  };
+
+  const rightRail = (
+    <div className="space-y-5">
+      <div className="rounded-3xl border border-neutral-200 bg-white p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold text-neutral-950">
+            <TrendingUp className="h-4 w-4 text-[#E5A00D]" />
+            <span>Ranked Trending</span>
+          </h2>
+          <Link
+            href="/discover?view=trending"
+            className="text-xs font-bold text-[#E5A00D] hover:underline"
+          >
+            See all
+          </Link>
+        </div>
+
+        <div className="mt-4 space-y-3.5">
+          {trendingTop.map((post) => (
+            <Link
+              key={post.id}
+              href="/discover?view=trending"
+              className="block rounded-2xl border border-neutral-100 bg-[#FAFAF8] p-3 transition hover:border-amber-200"
+            >
+              <div className="flex items-center justify-between text-[11px] font-bold text-neutral-500">
+                <span>@{post.authorHandle}</span>
+                <span className="text-emerald-700">
+                  Score {computeTrendingScore(post)}
+                </span>
+              </div>
+              <p className="mt-1 line-clamp-2 text-xs font-semibold text-neutral-900">
+                {post.caption}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-3xl border border-neutral-200 bg-neutral-950 p-5 text-white">
+        <p className="text-xs font-bold uppercase tracking-wider text-[#FCBC0C]">
+          Jomvera Opportunities
+        </p>
+        <p className="mt-1.5 text-sm font-extrabold">
+          Scholarships, $500/mo internships &amp; ₦2M startup prizes.
+        </p>
+        <Link
+          href="/#opportunities"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2 text-xs font-extrabold text-neutral-950"
+        >
+          <span>Browse Drops</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+    </div>
+  );
+
+  if (!isClientReady) {
+    return (
+      <AppShell currentUsername="member" unreadNotifications={0}>
+        <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
+          <div className="h-16 animate-pulse rounded-2xl bg-neutral-100" />
+          <div className="h-40 animate-pulse rounded-3xl bg-neutral-100" />
+          <div className="h-64 animate-pulse rounded-3xl bg-neutral-100" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell
+      unreadNotifications={unreadCount}
+      currentUsername={currentUsername}
+      rightRail={rightRail}
+    >
+      <Link
+        href={`/${encodeURIComponent(currentUsername.toLowerCase())}/create`}
+        aria-label="Create post"
+        title="Create post"
+        className="fixed bottom-24 right-4 z-20 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950 shadow-lg shadow-neutral-950/20 transition hover:scale-105 hover:bg-[#eab00a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:right-6 lg:bottom-8 lg:right-8"
+      >
+        <Plus aria-hidden="true" className="h-7 w-7" />
+      </Link>
+      {/* Sticky Feed / Following Tabs + Responsive Search Button */}
+      <div className="sticky top-12 z-20 border-b border-neutral-200 bg-white/95 backdrop-blur-md lg:top-0">
+        <div className="flex items-center">
+          <div className="grid flex-1 grid-cols-2 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setFeedTab("foryou");
+                setVisibleCount(MEDIA_CONFIG.feed.pageSize);
+              }}
+              className={`border-b-2 py-3.5 text-[15px] font-black tracking-tight transition ${
+                feedTab === "foryou"
+                  ? "border-neutral-950 text-neutral-950"
+                  : "border-transparent text-neutral-600 hover:text-neutral-950"
+              }`}
+            >
+              Feed
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFeedTab("following");
+                setVisibleCount(MEDIA_CONFIG.feed.pageSize);
+              }}
+              className={`border-b-2 py-3.5 text-[15px] font-black tracking-tight transition ${
+                feedTab === "following"
+                  ? "border-neutral-950 text-neutral-950"
+                  : "border-transparent text-neutral-600 hover:text-neutral-950"
+              }`}
+            >
+              Following
+            </button>
+          </div>
+
+          <div className="shrink-0 pr-3 sm:pr-4">
+            <button
+              type="button"
+              onClick={() => {
+                setSearchOpen((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    window.setTimeout(() => searchInputRef.current?.focus(), 40);
+                  } else {
+                    setSearchQuery("");
+                  }
+                  return next;
+                });
+              }}
+              aria-expanded={searchOpen}
+              aria-label={searchOpen ? "Close search" : "Search Jomvera"}
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-extrabold transition sm:px-3.5 ${
+                searchOpen || searchQuery.trim()
+                  ? "border-neutral-950 bg-neutral-950 text-white"
+                  : "border-neutral-200 bg-[#FAFAF8] text-neutral-700 hover:border-neutral-400 hover:bg-white hover:text-neutral-950"
+              }`}
+            >
+              {searchOpen ? (
+                <X className="h-4 w-4 shrink-0" />
+              ) : (
+                <Search className="h-4 w-4 shrink-0" />
+              )}
+              <span className="hidden sm:inline">
+                {searchOpen ? "Close" : "Search"}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {searchOpen && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const q = searchQuery.trim();
+              if (!q) return;
+              const target =
+                currentUsername && currentUsername !== "member"
+                  ? `/${encodeURIComponent(currentUsername.toLowerCase())}/discover?view=trending&q=${encodeURIComponent(q)}`
+                  : `/discover?view=trending&q=${encodeURIComponent(q)}`;
+              router.push(target);
+            }}
+            className="border-t border-neutral-100 bg-[#FAFAF8]/95 px-3 py-2.5 sm:px-4"
+          >
+            <div className="flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 shadow-2xs focus-within:border-neutral-950">
+              <Search className="h-4 w-4 shrink-0 text-neutral-400" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setVisibleCount(MEDIA_CONFIG.feed.pageSize);
+                }}
+                placeholder="Search posts, @people, #hashtags, or campus..."
+                className="min-w-0 flex-1 bg-transparent py-1 text-xs text-neutral-950 outline-none placeholder:text-neutral-400 sm:text-sm"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="rounded-full p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={!searchQuery.trim()}
+                className="shrink-0 rounded-full bg-neutral-950 px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-neutral-800 disabled:opacity-40"
+              >
+                Explore
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      {/* Feed Stream */}
+      {paginatedPosts.length === 0 ? (
+        <div className="bg-white p-12 text-center">
+          <p className="text-base font-extrabold text-neutral-950">
+            {searchQuery.trim()
+              ? `No posts in your feed match "${searchQuery.trim()}".`
+              : "No posts to show here yet."}
+          </p>
+          <p className="mt-1 text-xs text-neutral-500">
+            {searchQuery.trim()
+              ? "Try a different keyword or search across all people, posts, and hashtags in Explore."
+              : feedTab === "following"
+                ? "Follow creators in Discover or switch back to Feed."
+                : "Be the first to share a campus story."}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {searchQuery.trim() && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-extrabold text-neutral-900"
+              >
+                Clear search
+              </button>
+            )}
+            <Link
+              href={
+                searchQuery.trim()
+                  ? `/discover?view=trending&q=${encodeURIComponent(searchQuery.trim())}`
+                  : "/discover?view=trending"
+              }
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#FCBC0C] px-5 py-2 text-xs font-extrabold text-neutral-950"
+            >
+              <span>
+                {searchQuery.trim()
+                  ? "Search All Jomvera"
+                  : "Explore Creators"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div>
+          {paginatedPosts.map((post) => {
+            const isOwnPost =
+              post.authorHandle.toLowerCase() === currentUsername.toLowerCase();
+            const resolvedPost =
+              isOwnPost && !post.authorAvatar && settings.avatarUrl
+                ? { ...post, authorAvatar: settings.avatarUrl }
+                : post;
+            return (
+              <PostCard
+                key={post.id}
+                post={resolvedPost}
+                isLiked={likedIds.includes(post.id)}
+                isReposted={repostedIds.includes(post.id)}
+                isSaved={savedPostIds.includes(post.id)}
+                isFollowing={following.includes(post.authorHandle)}
+                isOwner={isOwnPost}
+                onToggleLike={handleToggleLike}
+                onToggleRepost={handleToggleRepost}
+                onToggleSave={handleToggleSave}
+                onToggleFollow={handleToggleFollow}
+                onAddComment={handleAddComment}
+                onHidePost={handleHidePost}
+                onReportPost={(target) => setReportingPost(target)}
+                onDeletePost={handleDeletePost}
+              />
+            );
+          })}
+
+          {/* Explicit Pagination Control */}
+          <div className="border-b border-neutral-200 bg-white px-4 py-6 text-center">
+            {hasMore ? (
+              <button
+                type="button"
+                onClick={() => void handleLoadMore()}
+                disabled={loadingMore}
+                className="rounded-full border border-neutral-300 bg-[#FAFAF8] px-6 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950"
+              >
+                {loadingMore
+                  ? "Loading..."
+                  : remoteFeedLoaded
+                  ? "Load more posts"
+                  : `Load more posts (${visiblePosts.length - visibleCount} remaining)`}
+              </button>
+            ) : (
+              <p className="text-xs font-semibold text-neutral-400">
+                You&apos;re all caught up ({paginatedPosts.length} posts loaded).
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Report Content Modal */}
+      {reportingPost && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setReportingPost(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-base font-extrabold text-neutral-950">
+                <Flag className="h-4 w-4 text-rose-600" />
+                <span>Report Post</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setReportingPost(null)}
+                className="rounded-full bg-neutral-100 p-1.5 text-neutral-500"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {reportSuccess ? (
+              <div className="mt-5 rounded-2xl bg-emerald-50 p-4 text-center">
+                <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-600" />
+                <p className="mt-2 text-sm font-bold text-emerald-950">
+                  Report submitted for review
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitReport} className="mt-4 space-y-3">
+                <p className="text-xs text-neutral-500">
+                  Tell our moderation team why @{reportingPost.authorHandle}
+                  &apos;s post violates guidelines:
+                </p>
+
+                <div className="space-y-2">
+                  {REPORT_REASONS.map((reason) => (
+                    <label
+                      key={reason}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-200 px-3.5 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50"
+                    >
+                      <input
+                        type="radio"
+                        name="report_reason"
+                        checked={reportReason === reason}
+                        onChange={() => setReportReason(reason)}
+                      />
+                      <span>{reason}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <button
+                  type="submit"
+                  className="mt-2 w-full rounded-full bg-rose-600 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700"
+                >
+                  Submit Report
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </AppShell>
+  );
+}

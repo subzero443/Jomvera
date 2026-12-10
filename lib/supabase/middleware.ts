@@ -1,0 +1,166 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { ADMIN_AUTH_COOKIE_NAME } from "@/lib/supabase/admin-session-constants";
+
+const ADMIN_ROOM_PATH = "/auth/admin-room";
+
+/**
+ * Refreshes user and admin sessions independently and routes admin pages
+ * through the dedicated admin cookie.
+ */
+export async function updateSession(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request });
+  const pathname = request.nextUrl.pathname;
+
+  const isAdminRoomRoute =
+    pathname === ADMIN_ROOM_PATH || pathname.startsWith(`${ADMIN_ROOM_PATH}/`);
+  const isAdminAuthApi =
+    pathname === "/api/admin" ||
+    pathname.startsWith("/api/admin/") ||
+    pathname === "/api/auth/admin-login" ||
+    pathname === "/api/auth/admin-logout";
+  const isLegacyAdminRoute =
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/dashboard/admin" ||
+    pathname.startsWith("/dashboard/admin/");
+
+  if (isLegacyAdminRoute) {
+    return NextResponse.redirect(new URL(ADMIN_ROOM_PATH, request.url));
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    if (isAdminRoomRoute && pathname !== ADMIN_ROOM_PATH) {
+      return NextResponse.redirect(new URL(ADMIN_ROOM_PATH, request.url));
+    }
+    return supabaseResponse;
+  }
+
+  if (isAdminRoomRoute) {
+    const adminSupabase = createServerClient(supabaseUrl, supabaseKey, {
+      cookieOptions: {
+        name: ADMIN_AUTH_COOKIE_NAME,
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      },
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value)
+          );
+          supabaseResponse = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options)
+          );
+        },
+      },
+    });
+
+    const {
+      data: { user },
+    } = await adminSupabase.auth.getUser();
+
+    if (pathname !== ADMIN_ROOM_PATH && !user) {
+      return NextResponse.redirect(new URL(ADMIN_ROOM_PATH, request.url));
+    }
+
+    return supabaseResponse;
+  }
+
+  if (isAdminAuthApi) {
+    return supabaseResponse;
+  }
+
+  const supabase = createServerClient(supabaseUrl, supabaseKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) =>
+          request.cookies.set(name, value)
+        );
+        supabaseResponse = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) =>
+          supabaseResponse.cookies.set(name, value, options)
+        );
+      },
+    },
+  });
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const isPersonalizedLoginRoute =
+    /^\/login\/auth-users\/[^/]+$/.test(pathname);
+
+  if (pathname.startsWith("/dashboard") && !user) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (
+    (pathname === "/login" ||
+      isPersonalizedLoginRoute ||
+      pathname === "/register") &&
+    user
+  ) {
+    let handle = user.user_metadata?.handle;
+    if (typeof handle !== "string" || !handle) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("handle")
+        .eq("id", user.id)
+        .maybeSingle();
+      handle = profile?.handle;
+    }
+
+    const destination =
+      typeof handle === "string" && handle
+        ? `/${encodeURIComponent(handle)}/home`
+        : "/home";
+    return NextResponse.redirect(new URL(destination, request.url));
+  }
+
+  // Personalize nav URLs (e.g. /home -> /{username}/home, /discover -> /{username}/discover)
+  // whenever a signed-in user visits an unscoped nav route
+  const isUnscopedNavRoute =
+    /^\/(home|discover(\/[^/]+)?|opportunities|activity|notifications|creators|creator-rank|creator-studio|explore|subscriptions|settings)$/.test(
+      pathname
+    );
+
+  if (isUnscopedNavRoute && user) {
+    let handle = user.user_metadata?.handle;
+    if (typeof handle !== "string" || !handle) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("handle")
+        .eq("id", user.id)
+        .maybeSingle();
+      handle = profile?.handle;
+    }
+
+    if (typeof handle === "string" && handle) {
+      const targetUrl = new URL(
+        `/${encodeURIComponent(handle)}${pathname}`,
+        request.url
+      );
+      targetUrl.search = request.nextUrl.search;
+      return NextResponse.redirect(targetUrl);
+    }
+  }
+
+  return supabaseResponse;
+}

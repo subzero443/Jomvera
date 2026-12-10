@@ -1,36 +1,285 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Jomvera
 
-## Getting Started
+A modern [Next.js](https://nextjs.org) web application built with React 19 and Tailwind CSS.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Setup & Getting Started (Windows PowerShell)
+
+Follow these steps in your PowerShell terminal to create/setup the project folder on your Desktop and start the development server.
+
+### 1. Open PowerShell and Navigate to Desktop
+
+Open your PowerShell terminal and run:
+
+```powershell
+cd $HOME\Desktop
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 2. Create the Project Folder
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+#### Option A: If starting a fresh Next.js project from scratch
+Run either command below to generate the project folder directly on your Desktop:
 
-## Learn More
+```powershell
+# Using pnpm (recommended)
+pnpm create next-app Jomvera
 
-To learn more about Next.js, take a look at the following resources:
+# Or using npx
+npx create-next-app@latest Jomvera
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+#### Option B: If cloning an existing repository
+```powershell
+git clone <repository-url> Jomvera
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+#### Option C: Create folder manually and initialize
+```powershell
+mkdir Jomvera
+cd Jomvera
+```
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 3. Navigate into the Project Folder
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```powershell
+cd Jomvera
+```
+
+---
+
+### 4. Set Up Environment Variables
+
+Copy the example environment configuration to `.env.local`:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+---
+
+### 5. Install Dependencies
+
+Install all base project dependencies:
+
+```powershell
+pnpm install
+# or
+npm install
+```
+
+#### Install the UI and Development Packages
+Once the Next.js project is created, run:
+
+```powershell
+pnpm add lucide-react
+pnpm add motion
+pnpm add @tanstack/react-query
+pnpm add zod react-hook-form @hookform/resolvers
+pnpm add date-fns
+pnpm add recharts
+pnpm add clsx tailwind-merge
+```
+
+> **Tip:** You can also install all of them in a single command:
+> ```powershell
+> pnpm add lucide-react motion @tanstack/react-query zod react-hook-form @hookform/resolvers date-fns recharts clsx tailwind-merge
+> ```
+
+#### Initialize shadcn/ui
+
+Initialize shadcn/ui in the project:
+
+```powershell
+pnpm dlx shadcn@latest init
+```
+
+Then add components as required:
+
+```powershell
+pnpm dlx shadcn@latest add button card input
+pnpm dlx shadcn@latest add dialog dropdown-menu
+pnpm dlx shadcn@latest add select tabs table
+pnpm dlx shadcn@latest add sidebar sheet
+pnpm dlx shadcn@latest add form badge avatar
+```
+
+#### Install Supabase Packages
+Install Supabase for client and server-side authentication, database, and storage:
+
+```powershell
+pnpm add @supabase/supabase-js @supabase/ssr
+# or
+npm install @supabase/supabase-js @supabase/ssr
+```
+
+---
+
+### 6. Start the Development Server
+
+Start the local Next.js dev server:
+
+```powershell
+pnpm dev
+# or
+npm run dev
+```
+
+Once started, open your web browser and visit:
+👉 **[http://localhost:3000](http://localhost:3000)**
+
+The page auto-updates as you edit `app/page.tsx`.
+
+---
+
+## Project Structure Overview
+
+```text
+Jomvera/
+├── app/
+│   ├── favicon.ico
+│   ├── globals.css      # Tailwind CSS v4 styling
+│   ├── layout.tsx       # Root layout & Geist font configuration
+│   └── page.tsx         # Main page component
+├── public/              # Static assets (SVGs, icons)
+├── .env.example         # Environment variables template
+├── .env.local           # Local private environment variables
+├── package.json
+└── tsconfig.json
+```
+
+---
+
+## Available Scripts (PowerShell)
+
+| Command | Description |
+| :--- | :--- |
+| `pnpm dev` | Starts the development server at `http://localhost:3000` |
+| `pnpm build` | Compiles and builds the production application |
+| `pnpm start` | Runs the compiled production build |
+| `pnpm lint` | Runs ESLint to check for code quality and errors |
+| `pnpm run db:push` | Automatically pushes `supabase/schema.sql` to your remote Supabase database |
+
+---
+
+## Admin Console
+
+- Local development: `http://localhost:3000/auth/admin-room`
+- Deployed site: `https://<your-domain>/auth/admin-room`
+
+The admin console requires an active superadmin account. The legacy `/admin`
+path redirects to `/auth/admin-room`.
+
+## Account URLs and Registration
+
+- Sign-up: `/register` (email-only registration with Full Name, Email Address, Campus, and Password)
+- Sign-in: `/login`
+- Username-specific sign-in: `/login/auth-users/<username>`
+- Profile: `/<username>/profile`
+- Create a post: `/<username>/create` (only the matching signed-in account may publish)
+- Subscriptions & Sponsored Ads pricing: `/subscriptions`
+- Supabase Auth email templates studio (preview & copy): `/auth/email-templates`
+
+New members sign up with their email, full name, campus (e.g. FUTA, UNILAG, FUOYE), and password, and automatically receive a unique `@handle` for their scoped account URLs. Superadmin access is restricted to administrators. Run `pnpm run db:push` to sync `supabase/schema.sql`. Branded Jomvera Supabase Auth email templates (Confirm Signup, Password Recovery, Email Change, and Magic Link) live in `supabase/templates/*.html`, are wired in `supabase/config.toml`, and can be synced via `pnpm run auth:emails:push` once custom email templates are enabled on your Supabase project. The username in a URL is not an authentication credential: scoped pages verify the active Supabase session and account handle.
+
+---
+
+## Monetization: Subscriptions & Jomvera Sponsored Ads
+
+All payments are processed through **Paystack** in **NGN** via `/api/payments/paystack/initialize`, `/api/payments/paystack/verify`, and `/api/payments/paystack/webhook`.
+
+### 1. Jomvera Creator Pro *(Active)*
+- **Price:** `₦3,500/month`
+- **For:** Creators who want premium creator tools and benefits.
+- **Includes:** Verified yellow creator badge, Creator Studio content & monetisation analytics, and exclusive creator benefits.
+- Renews monthly through Paystack and activates profile verification immediately upon confirmed payment.
+
+### 2. Jomvera Sponsored Ads *(Active)*
+Businesses pay Jomvera to promote their products, services, events, and brands directly to students across campus feeds and Discover.
+
+| Campaign | Price |
+| :--- | :--- |
+| 3-day promotion | ₦3,000 |
+| 7-day promotion | ₦5,000 |
+| 14-day promotion | ₦9,000 |
+| 30-day promotion | ₦15,000 |
+
+- **Sponsored Ads Manager (`/ads` and Discover → Sponsored Ads):**
+  - Create sponsored posts with **images** (up to 5 MB) and **videos** (up to 25 MB) stored in the `sponsored-ads-media` Supabase Storage bucket.
+  - Add a **website URL, WhatsApp link/number, or contact link** with a customizable call-to-action button.
+  - Select target campus (**FUTA** initially, with additional campuses opening next).
+  - Choose campaign duration (3, 7, 14, or 30 days) and **preview the exact advertisement before Paystack payment**.
+  - Monitor live **impressions, clicks, CTR, and engagement** tracked via `/api/ads/track`.
+  - **Pause, resume, or cancel** eligible campaigns via `PATCH /api/ads/[id]`.
+  - View complete **campaign history and printable Paystack receipts** via `GET /api/ads`.
+  - Every advertisement displays a prominent, visible **Sponsored** label in previews, campaign dashboards, and student feeds.
+
+### 3. Campus Business Profile Listing *(Active)*
+- **Price:** `₦5,000/month`
+- **Where:** Discover → Campus Businesses (`/discover` & `/discover/[slug]`)
+- **How it works:** Any registered Jomvera user can click **List Your Business (₦5,000/mo)** in Discover to create a dedicated Campus Business page (name, category, campus, location, operating hours, WhatsApp link, promo offer, products/services catalog, and business updates).
+- **Complete Account Isolation:** Paying for and running a Campus Business Profile **only activates the listing in the Campus Businesses feed** (`public.businesses`) and **never alters the owner's personal Jomvera account, role, or personal badge**.
+- **Account-Wide Business Profile Conversion *(Staged — Hidden for Now)*:** Converting a personal account itself into an X-style Company / Organisation profile remains gated behind `BUSINESS_SUBSCRIPTION_ENABLED = false` in `lib/subscriptions.ts` so personal accounts stay untouched unless explicitly enabled later.
+
+### Paystack Configuration
+- Configure `PAYSTACK_SECRET_KEY` and `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` in `.env.local` (use `sk_test_` / `pk_test_` for Test Mode or `sk_live_` / `pk_live_` for Live Mode).
+- Optionally configure `PAYSTACK_CREATOR_PRO_MONTHLY_PLAN_CODE` and `PAYSTACK_BUSINESS_MONTHLY_PLAN_CODE` (Jomvera will also auto-resolve or create matching monthly plans in Paystack if omitted).
+- Set your Paystack webhook URL to `/api/payments/paystack/webhook` so renewals, cancellations, and sponsored ad payments sync automatically.
+
+---
+
+## Media and Notifications
+
+- Run `pnpm run db:push` to configure the public `post-media` Supabase Storage bucket (15 MB file limit, images + `video/mp4`) and owner-scoped upload/delete policies.
+- **Lightweight Video & Image Uploads (1 GB Supabase Storage safeguard):**
+  - **All registered users** can upload photos, photo carousels (2–10 images), and short videos (`MP4 / H.264`).
+  - **Temporary video limits:** maximum **15 MB** file size and **30 seconds** duration, enforced both client-side and server-side (via binary MP4 `ftyp` / `avc1` / `mvhd` inspection in `lib/media/mp4-validator.ts`).
+  - **Client-side compression & thumbnails (`lib/media/client-compress.ts`):** images are automatically downscaled and compressed (WebP/JPEG, max 1600px) before upload; videos automatically generate lightweight WebP/JPEG poster thumbnails and compress in-browser when natively supported (`video/mp4;codecs=avc1`).
+  - **Storage capacity guard & swappable provider (`lib/media/storage-provider.ts`):** tracks total stored bytes in PostgreSQL (`post_media.file_size_bytes`) against a 900 MB soft budget protecting the 1 GB Supabase Storage tier. All upload/delete operations go through the `MediaStorageProvider` interface so external video/object storage providers can be swapped in without rewriting the posting flow. External media URLs (`provider: "external"`) are also stored directly in PostgreSQL.
+  - **Orphan & delete cleanup:** uploaded files and thumbnails are automatically removed from storage if post creation fails (`POST /api/posts` rollback + `DELETE /api/media/upload`) or when a user deletes a post (`DELETE /api/posts`).
+- **Automatic Video Expiry & Storage Management (Supabase Cron):**
+  - **Creator expiry choices:** before publishing a video, registered users choose an availability window of **24 hours**, **3 days**, **5 days**, or **7 days** (default `7 days`). The selected expiry duration and exact estimated expiry timestamp are shown before publishing, and active video posts display their remaining availability time (e.g. `Expires in 2d 5h`). Users can also delete their own videos immediately at any time.
+  - **Database tracking on `public.posts`:** stores `expires_at`, `media_url`, `storage_provider`, `storage_path`, `media_type`, `expired_at`, `deletion_status` (`active`, `pending_deletion`, `deleting`, `deleted`, `failed`, `retained_external`), `deletion_attempts`, `last_deletion_error`, and `deleted_media_at`.
+  - **Immediate server-side enforcement (no reliance on frontend timers):** PostgreSQL RLS (`Posts are viewable by everyone`), `GET /api/posts`, and `/post/[id]` metadata/viewer lookups immediately hide any video once `expires_at <= now()`, `expired_at` is set, or `deletion_status <> 'active'`.
+  - **Automated Supabase Cron (`pg_cron` + `pg_net`) & Idempotent Cleanup:**
+    - `jomvera-mark-expired-videos` runs every **5 minutes** in Supabase PostgreSQL (`select public.mark_expired_videos();`) to mark past-due videos unavailable immediately, even when users are offline.
+    - `jomvera-cleanup-expired-video-files` runs every **15 minutes** (`select public.trigger_expired_video_cleanup_http();`) and dispatches an authenticated `POST /api/cron/expire-videos` call when configured in `public.video_cleanup_cron_config`.
+    - `POST /api/cron/expire-videos` (authorized via `Authorization: Bearer <VIDEO_CLEANUP_CRON_SECRET | CRON_SECRET>` or an authenticated Super Admin session) invokes `runExpiredVideoCleanup()` in `lib/media/video-expiry.ts`, which uses `claim_expired_videos_for_cleanup()` (`FOR UPDATE SKIP LOCKED`) to prevent duplicate processing, safely retries failed deletions (up to 5 attempts with cooldown), records runs in `public.video_expiry_cleanup_runs`, and deletes files through the modular `getMediaStorageProvider(storage_provider)` adapter.
+  - **Safeguards & analytics preservation:** active videos (`expires_at > now()`) are never deleted; every path is verified to belong strictly to `${author_id}/` and not be referenced by another post in `public.post_media`; expired/deleted posts clear playable media references while preserving the `posts` row and all engagement/analytics records (`likes_count`, `comments_count`, `reposts_count`, `shares_count`, `views_count`, `post_likes`, `post_comments`, `post_reposts`).
+  - **Configuring the HTTP cron target in production:**
+    1. Set `VIDEO_CLEANUP_CRON_SECRET` (or `CRON_SECRET`) in `.env.local` / your hosting environment.
+    2. Insert your deployed endpoint and matching secret into `public.video_cleanup_cron_config` (server/SQL editor only):
+       ```sql
+       insert into public.video_cleanup_cron_config (id, endpoint_url, cron_secret, enabled)
+       values ('default', 'https://<your-domain>/api/cron/expire-videos', '<your-secret>', true)
+       on conflict (id) do update
+       set endpoint_url = excluded.endpoint_url,
+           cron_secret = excluded.cron_secret,
+           enabled = excluded.enabled,
+           updated_at = now();
+       ```
+- Likes, comments, reposts, follows, and mentions create persistent notification rows through database triggers. The notification page reads and marks those rows through authenticated API routes. This is in-app notification processing; web push delivery and a separate background worker are not configured.
+
+## Automated Supabase Schema Sync (`pnpm run db:push`)
+
+You do **not** need to manually copy and paste SQL queries into the Supabase Web Dashboard SQL editor whenever you modify `supabase/schema.sql`.
+
+### Quick 1-Minute Setup:
+1. Go to your Supabase Dashboard: [https://supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens)
+2. Click **Generate new token**, name it `Jomvera`, and copy the token (starts with `sbp_...`).
+3. Add this line to your `.env.local` file:
+   ```env
+   SUPABASE_ACCESS_TOKEN=sbp_your_token_here
+   ```
+4. Now, whenever you make changes to `supabase/schema.sql`, simply run:
+   ```powershell
+   pnpm run db:push
+   ```
+   The script directly applies all table schemas, RLS policies, functions, triggers, and full-text indexes to your live Supabase database in seconds!
+
+
+

@@ -1,0 +1,95 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import JomveraLogo from "@/components/JomveraLogo";
+import { Menu, X } from "lucide-react";
+
+export default function Navbar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navLinks = [
+    { label: "Home", href: "/" },
+    { label: "Discover", href: "/discover" },
+    { label: "Opportunities", href: "/opportunities" },
+    { label: "How to earn", href: "/#earn" },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 w-full border-b border-neutral-200/80 bg-white/95 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-8">
+          <JomveraLogo size="sm" whiteBg={false} />
+
+          <nav className="hidden items-center gap-6 md:flex">
+            {navLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="text-sm font-medium text-neutral-600 transition-colors hover:text-neutral-950"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <Link
+            href="/login"
+            className="hidden rounded-full border border-[#FCBC0C] bg-white px-4 py-2 text-sm font-bold text-neutral-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-amber-50 hover:shadow-md sm:inline-flex"
+          >
+            Sign In
+          </Link>
+
+          <Link
+            href="/register"
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-white bg-[#FCBC0C] px-4 py-2 text-xs font-bold text-neutral-950 shadow-sm ring-1 ring-[#FCBC0C] transition hover:-translate-y-0.5 hover:bg-[#f5b600] hover:shadow-md sm:text-sm"
+          >
+            <span>Register</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label="Toggle navigation"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-800 md:hidden"
+          >
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
+
+      {mobileOpen && (
+        <div className="border-t border-neutral-200 bg-white px-4 py-4 md:hidden">
+          <div className="flex flex-col gap-3">
+            {navLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl px-3 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-100"
+              >
+                {item.label}
+              </a>
+            ))}
+            <div className="mt-2 flex items-center gap-2 border-t border-neutral-100 pt-3">
+              <Link
+                href="/login"
+                className="flex-1 rounded-xl border border-[#FCBC0C] bg-white py-2.5 text-center text-sm font-bold text-neutral-900 shadow-sm"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/register"
+                className="flex-1 rounded-xl border-2 border-white bg-[#FCBC0C] py-2.5 text-center text-sm font-bold text-neutral-950 shadow-sm ring-1 ring-[#FCBC0C]"
+              >
+                Register
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

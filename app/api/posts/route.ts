@@ -1,0 +1,585 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { MEDIA_CONFIG } from "@/lib/media-config";
+import { extractHashtags, extractMentions } from "@/lib/jomvera-social";
+import { getMediaStorageProvider } from "@/lib/media/storage-provider";
+import {
+  computeVideoExpiresAt,
+  isValidVideoExpiryOption,
+} from "@/lib/media/video-expiry-helpers";
+import {
+  extractOwnedPathsFromPost,
+  filterUnsharedDeletablePaths,
+} from "@/lib/media/video-expiry";
+
+type PostMediaInput = {
+  id?: string;
+  url: string;
+  type: "image" | "video";
+  alt?: string;
+  durationSeconds?: number;
+  storagePath?: string;
+  thumbnailUrl?: string;
+  thumbnailStoragePath?: string;
+  provider?: "supabase" | "external";
+  mimeType?: string;
+  fileSizeBytes?: number;
+  width?: number;
+  height?: number;
+};
+
+function isOwnedStoragePath(userId: string, candidate: unknown): candidate is string {
+  return (
+    typeof candidate === "string" &&
+    candidate.startsWith(`${userId}/`) &&
+    !candidate.split("/").some((segment) => segment === "..")
+  );
+}
+
+function collectOwnedStoragePaths(
+  userId: string,
+  items: PostMediaInput[]
+): string[] {
+  const paths: string[] = [];
+  for (const item of items) {
+    if (isOwnedStoragePath(userId, item.storagePath)) {
+      paths.push(item.storagePath);
+    }
+    if (isOwnedStoragePath(userId, item.thumbnailStoragePath)) {
+      paths.push(item.thumbnailStoragePath);
+    }
+  }
+  return Array.from(new Set(paths));
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const page = Math.max(
+      1,
+      Number(request.nextUrl.searchParams.get("page") || "1")
+    );
+    const limit = Math.min(
+      20,
+      Math.max(
+        1,
+        Number(
+          request.nextUrl.searchParams.get("limit") ||
+            MEDIA_CONFIG.feed.pageSize
+        )
+      )
+    );
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
+
+    const nowIso = new Date().toISOString();
+
+    // Deleted & expired content is strictly excluded server-side from ordinary feed queries
+    const { data, error, count } = await supabase
+      .from("posts")
+      .select(
+        "id, author_id, pillar, content_type, content, media_url, media_type, media_items, hashtags, mentions, likes_count, comments_count, reposts_count, shares_count, is_sponsored, sponsor_meta, target_campus, storage_provider, storage_path, expires_at, expired_at, deletion_status, deleted_at, created_at, author:profiles!posts_author_id_fkey(full_name, handle, avatar_url, is_verified, subscription_tier, campus, is_private)",
+        { count: "exact" }
+      )
+      .is("deleted_at", null)
+      .is("expired_at", null)
+      .eq("deletion_status", "active")
+      .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+      .eq("status", "published")
+      .order("created_at", { ascending: false })
+      .range(from, to);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    let likedPostIds: string[] = [];
+    let repostedPostIds: string[] = [];
+    let followingHandles: string[] = [];
+    if (user) {
+      const postIds = (data || []).map((post) => post.id);
+      const [likesResult, repostsResult] = postIds.length
+        ? await Promise.all([
+            supabase
+              .from("post_likes")
+              .select("post_id")
+              .eq("user_id", user.id)
+              .in("post_id", postIds),
+            supabase
+              .from("post_reposts")
+              .select("post_id")
+              .eq("user_id", user.id)
+              .in("post_id", postIds),
+          ])
+        : [
+            { data: [], error: null },
+            { data: [], error: null },
+          ];
+
+      const { data: followRows, error: followsError } = await supabase
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", user.id)
+        .eq("status", "accepted");
+
+      const followedIds = (followRows || []).map((follow) => follow.following_id);
+      const { data: followedProfiles, error: profilesError } = followedIds.length
+        ? await supabase
+            .from("profiles")
+            .select("handle")
+            .in("id", followedIds)
+        : { data: [], error: null };
+
+      if (
+        likesResult.error ||
+        repostsResult.error ||
+        followsError ||
+        profilesError
+      ) {
+        return NextResponse.json(
+          { error: "Unable to load your feed preferences." },
+          { status: 500 }
+        );
+      }
+
+      likedPostIds = (likesResult.data || []).map((item) => item.post_id);
+      repostedPostIds = (repostsResult.data || []).map((item) => item.post_id);
+      followingHandles = (followedProfiles || [])
+        .map((profile) => profile.handle)
+        .filter((handle): handle is string => Boolean(handle));
+    }
+
+    return NextResponse.json({
+      posts: data || [],
+      likedPostIds,
+      repostedPostIds,
+      followingHandles,
+      page,
+      limit,
+      total: count || 0,
+      hasMore: (count || 0) > to + 1,
+    });
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to load feed posts";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  let uploadedPathsForCleanup: string[] = [];
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { data: postingSetting, error: settingsError } = await supabase
+      .from("platform_settings")
+      .select("value")
+      .eq("key", "content_posting_enabled")
+      .maybeSingle();
+
+    if (settingsError || !postingSetting) {
+      return NextResponse.json(
+        { error: "Post settings are unavailable. Please try again later." },
+        { status: 503 }
+      );
+    }
+
+    if (postingSetting.value === false) {
+      return NextResponse.json(
+        { error: "Posting is temporarily disabled." },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json();
+    const content = String(body.content || "").trim();
+    const contentType = body.content_type || "text";
+    const pillar = body.pillar || "entertainment";
+    const rawMediaItems = Array.isArray(body.media_items) ? body.media_items : [];
+    const allowedContentTypes = ["text", "image", "carousel", "short_video"];
+
+    if (contentType === "long_video") {
+      return NextResponse.json(
+        {
+          error: `Only short videos up to ${MEDIA_CONFIG.video.maxDurationSeconds} seconds and ${MEDIA_CONFIG.video.maxSizeMB} MB are supported initially.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!allowedContentTypes.includes(contentType)) {
+      return NextResponse.json(
+        { error: "Unsupported post format." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      rawMediaItems.some(
+        (item: unknown) =>
+          !item ||
+          typeof item !== "object" ||
+          !("url" in item) ||
+          typeof item.url !== "string" ||
+          !("type" in item) ||
+          (item.type !== "image" && item.type !== "video")
+      )
+    ) {
+      return NextResponse.json(
+        { error: "Media items must be valid images or MP4 videos." },
+        { status: 400 }
+      );
+    }
+
+    const typedRawItems = rawMediaItems as PostMediaInput[];
+    uploadedPathsForCleanup = collectOwnedStoragePaths(user.id, typedRawItems);
+
+    const cleanupOnFailure = async () => {
+      if (uploadedPathsForCleanup.length > 0) {
+        await getMediaStorageProvider().deleteMany(uploadedPathsForCleanup);
+      }
+    };
+
+    if (
+      typedRawItems.some(
+        (item) =>
+          (item.storagePath !== undefined &&
+            !isOwnedStoragePath(user.id, item.storagePath)) ||
+          (item.thumbnailStoragePath !== undefined &&
+            !isOwnedStoragePath(user.id, item.thumbnailStoragePath))
+      )
+    ) {
+      await cleanupOnFailure();
+      return NextResponse.json(
+        { error: "Uploaded media must belong to your account." },
+        { status: 400 }
+      );
+    }
+
+    const storageProvider = getMediaStorageProvider();
+    const mediaItems: PostMediaInput[] = typedRawItems.map((item) => {
+      const resolvedUrl = item.storagePath
+        ? storageProvider.getPublicUrl(item.storagePath)
+        : item.url;
+      const resolvedThumbUrl = item.thumbnailStoragePath
+        ? storageProvider.getPublicUrl(item.thumbnailStoragePath)
+        : item.thumbnailUrl;
+
+      return {
+        ...item,
+        url: resolvedUrl,
+        ...(resolvedThumbUrl ? { thumbnailUrl: resolvedThumbUrl } : {}),
+        provider: item.storagePath ? storageProvider.name : "external",
+      };
+    });
+
+    if (!content && mediaItems.length === 0) {
+      await cleanupOnFailure();
+      return NextResponse.json(
+        { error: "Post must include a caption or media." },
+        { status: 400 }
+      );
+    }
+
+    if (content.length > MEDIA_CONFIG.caption.maxLength) {
+      await cleanupOnFailure();
+      return NextResponse.json(
+        {
+          error: `Caption exceeds maximum of ${MEDIA_CONFIG.caption.maxLength} characters.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    if (
+      contentType === "carousel" &&
+      (mediaItems.length < MEDIA_CONFIG.carousel.minItems ||
+        mediaItems.length > MEDIA_CONFIG.carousel.maxItems)
+    ) {
+      await cleanupOnFailure();
+      return NextResponse.json(
+        {
+          error: `Carousel needs ${MEDIA_CONFIG.carousel.minItems} to ${MEDIA_CONFIG.carousel.maxItems} photos.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    if (
+      (contentType === "image" &&
+        (mediaItems.length !== 1 || mediaItems[0].type !== "image")) ||
+      (contentType === "carousel" &&
+        mediaItems.some((item) => item.type !== "image")) ||
+      (contentType === "short_video" &&
+        (mediaItems.length !== 1 || mediaItems[0].type !== "video")) ||
+      (contentType === "text" && mediaItems.length > 0)
+    ) {
+      await cleanupOnFailure();
+      return NextResponse.json(
+        { error: "Media does not match the selected post format." },
+        { status: 400 }
+      );
+    }
+
+    // Server-side video constraints & expiry duration check
+    let videoExpiresAt: string | null = null;
+    if (contentType === "short_video") {
+      const requestedExpiry =
+        body.expiry_duration ?? MEDIA_CONFIG.video.defaultExpiryOption;
+      if (!isValidVideoExpiryOption(requestedExpiry)) {
+        await cleanupOnFailure();
+        return NextResponse.json(
+          {
+            error:
+              "Invalid video expiry duration. Choose 24 hours, 3 days, 5 days, or 7 days.",
+          },
+          { status: 400 }
+        );
+      }
+      videoExpiresAt = computeVideoExpiresAt(requestedExpiry);
+
+      const videoItem = mediaItems[0];
+      if (
+        typeof videoItem.durationSeconds === "number" &&
+        videoItem.durationSeconds > MEDIA_CONFIG.video.maxDurationSeconds + 0.5
+      ) {
+        await cleanupOnFailure();
+        return NextResponse.json(
+          {
+            error: `Video duration cannot exceed ${MEDIA_CONFIG.video.maxDurationSeconds} seconds.`,
+          },
+          { status: 400 }
+        );
+      }
+      if (
+        typeof videoItem.fileSizeBytes === "number" &&
+        videoItem.fileSizeBytes > MEDIA_CONFIG.video.maxSizeBytes
+      ) {
+        await cleanupOnFailure();
+        return NextResponse.json(
+          {
+            error: `Video size cannot exceed ${MEDIA_CONFIG.video.maxSizeMB} MB.`,
+          },
+          { status: 400 }
+        );
+      }
+      if (
+        videoItem.mimeType &&
+        !MEDIA_CONFIG.video.acceptedMimeTypes.includes(videoItem.mimeType)
+      ) {
+        await cleanupOnFailure();
+        return NextResponse.json(
+          {
+            error: `Only ${MEDIA_CONFIG.video.acceptedCodecsLabel} videos are supported initially.`,
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    const requestedPostId =
+      typeof body.id === "string" ? body.id.trim() : undefined;
+    if (
+      requestedPostId &&
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        requestedPostId
+      )
+    ) {
+      await cleanupOnFailure();
+      return NextResponse.json({ error: "Invalid post id." }, { status: 400 });
+    }
+
+    if (requestedPostId) {
+      const { data: existingPost, error: existingPostError } = await supabase
+        .from("posts")
+        .select("id, author_id")
+        .eq("id", requestedPostId)
+        .eq("author_id", user.id)
+        .maybeSingle();
+
+      if (existingPostError) {
+        return NextResponse.json(
+          { error: "Unable to verify this post retry." },
+          { status: 500 }
+        );
+      }
+      if (existingPost) {
+        return NextResponse.json(
+          { success: true, post: existingPost },
+          { status: 200 }
+        );
+      }
+    }
+
+    const hashtags = extractHashtags(content).slice(
+      0,
+      MEDIA_CONFIG.caption.maxHashtags
+    );
+    const mentions = extractMentions(content).slice(
+      0,
+      MEDIA_CONFIG.caption.maxMentions
+    );
+
+    const mediaType =
+      mediaItems.length === 0
+        ? "none"
+        : mediaItems[0].type === "video"
+          ? "video"
+          : "image";
+    const primaryMedia = mediaItems[0];
+    const primaryStorageProvider = primaryMedia?.provider || "supabase";
+    const primaryStoragePath = primaryMedia?.storagePath || null;
+
+    const { data, error } = await supabase
+      .from("posts")
+      .insert([
+        {
+          ...(requestedPostId ? { id: requestedPostId } : {}),
+          author_id: user.id,
+          pillar,
+          content_type: contentType,
+          content,
+          media_items: mediaItems,
+          media_url: primaryMedia?.url || null,
+          media_type: mediaType,
+          storage_provider: primaryStorageProvider,
+          storage_path: primaryStoragePath,
+          expires_at: videoExpiresAt,
+          expired_at: null,
+          deletion_status: "active",
+          hashtags,
+          mentions,
+          status: "published",
+        },
+      ])
+      .select()
+      .single();
+
+    if (error) {
+      await cleanupOnFailure();
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    return NextResponse.json({ success: true, post: data }, { status: 201 });
+  } catch (err: unknown) {
+    if (uploadedPathsForCleanup.length > 0) {
+      await getMediaStorageProvider()
+        .deleteMany(uploadedPathsForCleanup)
+        .catch(() => {});
+    }
+    const message =
+      err instanceof Error ? err.message : "Failed to publish post";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const postId = request.nextUrl.searchParams.get("id");
+    if (!postId) {
+      return NextResponse.json(
+        { error: "Post id is required" },
+        { status: 400 }
+      );
+    }
+
+    // Fetch media paths before soft-deleting so we free storage safely & immediately
+    const { data: postRecord } = await supabase
+      .from("posts")
+      .select("id, author_id, media_type, storage_provider, storage_path, media_items, expired_at")
+      .eq("id", postId)
+      .eq("author_id", user.id)
+      .maybeSingle();
+
+    const nowIso = new Date().toISOString();
+    let mediaDeletionStatus: "deleted" | "failed" | "retained_external" = "deleted";
+    let deletionError: string | null = null;
+
+    if (postRecord) {
+      const candidatePaths = extractOwnedPathsFromPost(
+        user.id,
+        postRecord.storage_path,
+        postRecord.media_items
+      );
+      const providerName = postRecord.storage_provider || "supabase";
+
+      if (providerName === "external" && candidatePaths.length === 0) {
+        mediaDeletionStatus = "retained_external";
+      } else if (candidatePaths.length > 0) {
+        let safePaths = candidatePaths;
+        try {
+          const admin = createAdminClient();
+          safePaths = await filterUnsharedDeletablePaths(
+            admin,
+            postId,
+            user.id,
+            candidatePaths
+          );
+        } catch {
+          // Proceed with owner-verified paths if admin client is unavailable
+        }
+
+        if (safePaths.length > 0) {
+          const deleteResult = await getMediaStorageProvider(
+            providerName
+          ).deleteMany(safePaths);
+          if (deleteResult.failedPaths.length > 0) {
+            mediaDeletionStatus = "failed";
+            deletionError = `Failed to delete ${deleteResult.failedPaths.length} media file(s) during immediate user deletion.`;
+          }
+        }
+      }
+    }
+
+    // Soft-delete preserves engagement/analytics records while hiding the post immediately
+    // and clearing playable media URLs + post_media rows via sync_post_media().
+    const { error } = await supabase
+      .from("posts")
+      .update({
+        deleted_at: nowIso,
+        expired_at: postRecord?.expired_at || nowIso,
+        deletion_status: mediaDeletionStatus,
+        deleted_media_at: mediaDeletionStatus === "failed" ? null : nowIso,
+        last_deletion_error: deletionError,
+        media_url: null,
+        media_items: [],
+      })
+      .eq("id", postId)
+      .eq("author_id", user.id);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      deletionStatus: mediaDeletionStatus,
+    });
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to delete post";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

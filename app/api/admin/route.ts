@@ -1,0 +1,574 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminSessionClient } from "@/lib/supabase/admin-session";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const SETTING_KEYS = new Set([
+  "registration_enabled",
+  "content_posting_enabled",
+]);
+
+const PRIVATE_HEADERS = { "Cache-Control": "private, no-store" };
+
+async function requireSuperAdmin() {
+  const supabase = await createAdminSessionClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      error: NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: PRIVATE_HEADERS }
+      ),
+    };
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("id, role, status")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (
+    profileError ||
+    profile?.role !== "super_admin" ||
+    profile?.status !== "active"
+  ) {
+    return {
+      error: NextResponse.json(
+        { error: "Forbidden: active superadmin privileges required." },
+        { status: 403, headers: PRIVATE_HEADERS }
+      ),
+    };
+  }
+
+  return { adminUser: user };
+}
+
+function isUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID_PATTERN.test(value);
+}
+
+async function recordAdminAction(
+  admin: ReturnType<typeof createAdminClient>,
+  adminId: string,
+  action: string,
+  targetType: string,
+  targetId: string | null,
+  reason: string | null,
+  targetKey?: string,
+  metadata?: Record<string, unknown>
+) {
+  const { data, error } = await admin
+    .from("admin_actions")
+    .insert({
+      admin_id: adminId,
+      action,
+      target_type: targetType,
+      target_id: targetId,
+      target_key: targetKey || null,
+      reason,
+      metadata: metadata || {},
+    })
+    .select("id, action, target_type, target_id, target_key, reason, created_at")
+    .single();
+
+  if (error || !data) {
+    throw new Error(error?.message || "Failed to write admin audit log.");
+  }
+  return data;
+}
+
+export async function GET() {
+  const auth = await requireSuperAdmin();
+  if (auth.error) return auth.error;
+
+  try {
+    const admin = createAdminClient();
+    const [
+      usersResult,
+      reportsResult,
+      logsResult,
+      postsCountResult,
+      postsResult,
+      commentsResult,
+      campusesResult,
+      businessesResult,
+      eventsResult,
+      adsResult,
+      referralRewardsResult,
+      earningsResult,
+      paymentsResult,
+      subscriptionsResult,
+      settingsResult,
+    ] = await Promise.all([
+      admin
+        .from("profiles")
+        .select(
+          "id, full_name, handle, email, role, status, subscription_tier, created_at",
+          { count: "exact" }
+        )
+        .order("created_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("post_reports")
+        .select("*, post:posts(id, content, author_id, deleted_at)")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("admin_actions")
+        .select("id, action, target_type, target_id, target_key, reason, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("posts")
+        .select("id", { count: "exact", head: true })
+        .is("deleted_at", null),
+      admin
+        .from("posts")
+        .select("id, author_id, content, created_at, deleted_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("post_comments")
+        .select("id, post_id, author_id, content, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("campuses")
+        .select("id, name, country, status, created_at")
+        .order("name")
+        .limit(100),
+      admin
+        .from("businesses")
+        .select(
+          "id, name, slug, category, campus, is_active, is_verified, is_featured, created_at"
+        )
+        .order("created_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("campus_events")
+        .select("id, title, campus, date_label, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("advertisements")
+        .select("id, campaign_id, headline, ad_format, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("referral_rewards")
+        .select("id, referrer_id, amount, currency, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("creator_earnings")
+        .select("id, creator_id, description, amount, currency, status, earned_at")
+        .order("earned_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("payments")
+        .select("id, user_id, amount, currency, status, purpose, reference, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("subscriptions")
+        .select("id, user_id, plan_tier, amount, currency, status, starts_at, expires_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      admin
+        .from("platform_settings")
+        .select("key, value, description, updated_at")
+        .order("key"),
+    ]);
+
+    const queryResults = [
+      usersResult,
+      reportsResult,
+      logsResult,
+      postsCountResult,
+      postsResult,
+      commentsResult,
+      campusesResult,
+      businessesResult,
+      eventsResult,
+      adsResult,
+      referralRewardsResult,
+      earningsResult,
+      paymentsResult,
+      subscriptionsResult,
+      settingsResult,
+    ];
+    const failedQuery = queryResults.find((result) => result.error);
+    if (failedQuery?.error) {
+      throw new Error(failedQuery.error.message);
+    }
+
+    const reports = reportsResult.data || [];
+    const normalizedReports = reports.map((report) => ({
+      ...report,
+      post: Array.isArray(report.post) ? report.post[0] || null : report.post,
+    }));
+
+    return NextResponse.json(
+      {
+        stats: {
+          totalUsers: usersResult.count || 0,
+          activePosts: postsCountResult.count || 0,
+          pendingReports: reports.filter((report) => report.status === "pending")
+            .length,
+          pendingAdvertisements:
+            (adsResult.data || []).filter(
+              (advertisement) => advertisement.status === "pending_review"
+            ).length,
+        },
+        users: usersResult.data || [],
+        reports: normalizedReports,
+        logs: logsResult.data || [],
+        posts: postsResult.data || [],
+        comments: commentsResult.data || [],
+        campuses: campusesResult.data || [],
+        businesses: businessesResult.data || [],
+        events: eventsResult.data || [],
+        advertisements: adsResult.data || [],
+        referralRewards: referralRewardsResult.data || [],
+        creatorEarnings: earningsResult.data || [],
+        payments: paymentsResult.data || [],
+        subscriptions: subscriptionsResult.data || [],
+        settings: settingsResult.data || [],
+      },
+      { headers: PRIVATE_HEADERS }
+    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Admin fetch error";
+    return NextResponse.json(
+      { error: message },
+      { status: 500, headers: PRIVATE_HEADERS }
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const auth = await requireSuperAdmin();
+  if (auth.error) return auth.error;
+
+  let parsedBody: unknown;
+  try {
+    parsedBody = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Request body must be valid JSON." },
+      { status: 400, headers: PRIVATE_HEADERS }
+    );
+  }
+
+  if (
+    !parsedBody ||
+    typeof parsedBody !== "object" ||
+    Array.isArray(parsedBody)
+  ) {
+    return NextResponse.json(
+      { error: "Request body must be a JSON object." },
+      { status: 400, headers: PRIVATE_HEADERS }
+    );
+  }
+
+  const body = parsedBody as Record<string, unknown>;
+  const action = typeof body.action === "string" ? body.action : "";
+  const targetId = isUuid(body.targetId) ? body.targetId : "";
+  const reason =
+    typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : null;
+
+  const actionsWithId = new Set([
+    "remove_post",
+    "restore_post",
+    "remove_comment",
+    "dismiss_report",
+    "suspend_user",
+    "activate_user",
+    "set_campus_status",
+    "set_business_flags",
+    "set_event_status",
+    "review_advertisement",
+    "review_referral_reward",
+    "review_creator_earning",
+  ]);
+  if (!actionsWithId.has(action) && action !== "update_platform_setting") {
+    return NextResponse.json(
+      { error: "Unknown admin action." },
+      { status: 400, headers: PRIVATE_HEADERS }
+    );
+  }
+  if (actionsWithId.has(action) && !targetId) {
+    return NextResponse.json(
+      { error: "A valid targetId is required." },
+      { status: 400, headers: PRIVATE_HEADERS }
+    );
+  }
+  try {
+    const admin = createAdminClient();
+    let targetType = "";
+    let targetKey: string | undefined;
+    let metadata: Record<string, unknown> = {};
+
+    if (action === "remove_post") {
+      const { data, error } = await admin
+        .from("posts")
+        .update({ deleted_at: new Date().toISOString() })
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(error?.message || "Post not found.");
+      targetType = "post";
+
+      if (isUuid(body.reportId)) {
+        const { error: reportError } = await admin
+          .from("post_reports")
+          .update({
+            status: "removed",
+            reviewed_by: auth.adminUser.id,
+            reviewed_at: new Date().toISOString(),
+            moderation_note: reason || "Post removed by moderator",
+          })
+          .eq("id", body.reportId);
+        if (reportError) throw new Error(reportError.message);
+      }
+    } else if (action === "restore_post") {
+      const { data, error } = await admin
+        .from("posts")
+        .update({ deleted_at: null })
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(error?.message || "Post not found.");
+      targetType = "post";
+      metadata = { restored: true };
+    } else if (action === "remove_comment") {
+      const { data, error } = await admin
+        .from("post_comments")
+        .delete()
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(error?.message || "Comment not found.");
+      targetType = "comment";
+    } else if (action === "dismiss_report") {
+      const { data, error } = await admin
+        .from("post_reports")
+        .update({
+          status: "dismissed",
+          reviewed_by: auth.adminUser.id,
+          reviewed_at: new Date().toISOString(),
+          moderation_note: reason || "Report dismissed",
+        })
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(error?.message || "Report not found.");
+      targetType = "report";
+    } else if (action === "suspend_user" || action === "activate_user") {
+      const { data: targetUser, error: lookupError } = await admin
+        .from("profiles")
+        .select("id, role")
+        .eq("id", targetId)
+        .maybeSingle();
+      if (lookupError || !targetUser) {
+        throw new Error(lookupError?.message || "User not found.");
+      }
+      if (targetUser.role === "super_admin" || targetId === auth.adminUser.id) {
+        return NextResponse.json(
+          { error: "Superadmin accounts cannot be suspended here." },
+          { status: 403, headers: PRIVATE_HEADERS }
+        );
+      }
+      const status = action === "suspend_user" ? "suspended" : "active";
+      const { error } = await admin
+        .from("profiles")
+        .update({ status })
+        .eq("id", targetId);
+      if (error) throw new Error(error.message);
+      targetType = "profile";
+      metadata = { status };
+    } else if (action === "set_campus_status") {
+      const status = body.status;
+      if (!["active", "pending_review", "inactive"].includes(String(status))) {
+        return NextResponse.json(
+          { error: "Invalid campus status." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+      const { data, error } = await admin
+        .from("campuses")
+        .update({ status })
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(error?.message || "Campus not found.");
+      targetType = "campus";
+      metadata = { status };
+    } else if (action === "set_business_flags") {
+      const fields = ["is_active", "is_verified", "is_featured"] as const;
+      const updates: Record<string, boolean> = {};
+      for (const field of fields) {
+        if (body[field] !== undefined) {
+          if (typeof body[field] !== "boolean") {
+            return NextResponse.json(
+              { error: `Invalid ${field} value.` },
+              { status: 400, headers: PRIVATE_HEADERS }
+            );
+          }
+          updates[field] = body[field];
+        }
+      }
+      if (Object.keys(updates).length === 0) {
+        return NextResponse.json(
+          { error: "At least one business flag is required." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+      const { data, error } = await admin
+        .from("businesses")
+        .update(updates)
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) {
+        throw new Error(error?.message || "Business not found.");
+      }
+      targetType = "business";
+      metadata = updates;
+    } else if (action === "set_event_status") {
+      const status = body.status;
+      if (!["pending_review", "published", "cancelled"].includes(String(status))) {
+        return NextResponse.json(
+          { error: "Invalid event status." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+      const { data, error } = await admin
+        .from("campus_events")
+        .update({ status })
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(error?.message || "Event not found.");
+      targetType = "event";
+      metadata = { status };
+    } else if (action === "review_advertisement") {
+      const status = body.status;
+      if (!["approved", "rejected", "paused", "pending_review"].includes(String(status))) {
+        return NextResponse.json(
+          { error: "Invalid advertisement status." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+      const { data, error } = await admin
+        .from("advertisements")
+        .update({ status })
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) {
+        throw new Error(error?.message || "Advertisement not found.");
+      }
+      targetType = "advertisement";
+      metadata = { status };
+    } else if (action === "review_referral_reward") {
+      const status = body.status;
+      if (!["approved", "rejected"].includes(String(status))) {
+        return NextResponse.json(
+          { error: "Referral rewards can only be approved or rejected here." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+      const { data, error } = await admin
+        .from("referral_rewards")
+        .update({ status })
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) {
+        throw new Error(error?.message || "Referral reward not found.");
+      }
+      targetType = "referral";
+      metadata = { status };
+    } else if (action === "review_creator_earning") {
+      const status = body.status;
+      if (!["approved", "rejected"].includes(String(status))) {
+        return NextResponse.json(
+          { error: "Creator earnings can only be approved or rejected here." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+      const { data, error } = await admin
+        .from("creator_earnings")
+        .update({ status })
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) {
+        throw new Error(error?.message || "Creator earning not found.");
+      }
+      targetType = "earning";
+      metadata = { status };
+    } else {
+      const key = body.key;
+      const value = body.value;
+      if (
+        typeof key !== "string" ||
+        !SETTING_KEYS.has(key) ||
+        typeof value !== "boolean"
+      ) {
+        return NextResponse.json(
+          { error: "Invalid platform setting." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+      const { data, error } = await admin
+        .from("platform_settings")
+        .upsert(
+          {
+            key,
+            value,
+            updated_by: auth.adminUser.id,
+          },
+          { onConflict: "key" }
+        )
+        .select("key")
+        .single();
+      if (error || !data) {
+        throw new Error(error?.message || "Platform setting could not be saved.");
+      }
+      targetType = "setting";
+      targetKey = key;
+      metadata = { value };
+    }
+
+    const log = await recordAdminAction(
+      admin,
+      auth.adminUser.id,
+      action,
+      targetType,
+      targetId || null,
+      reason,
+      targetKey,
+      metadata
+    );
+
+    return NextResponse.json(
+      { success: true, log },
+      { headers: PRIVATE_HEADERS }
+    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Admin action failed.";
+    return NextResponse.json(
+      { error: message },
+      { status: 500, headers: PRIVATE_HEADERS }
+    );
+  }
+}
