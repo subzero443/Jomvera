@@ -1,8 +1,10 @@
 "use client";
 
 import React, {
+  useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -11,6 +13,7 @@ import Image from "next/image";
 import AppShell from "@/components/jomvera/AppShell";
 import PostCard from "@/components/jomvera/PostCard";
 import ProfileMediaEditor from "@/components/jomvera/ProfileMediaEditor";
+import UserAvatar from "@/components/jomvera/UserAvatar";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import {
   mergeAuthenticatedProfile,
@@ -32,7 +35,24 @@ import {
   MessageCircle,
   Send,
   Loader2,
+  Search,
+  UserPlus,
+  UserCheck,
+  Users,
 } from "lucide-react";
+
+interface ConnectionCardUser {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  bio: string;
+  campus: string;
+  isVerified: boolean;
+  isBusinessVerified: boolean;
+  isFollowingByViewer: boolean;
+  isCurrentUser: boolean;
+}
 
 interface DirectMessageItem {
   id: string;
@@ -142,6 +162,40 @@ function CreatorProfileContent({
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [messageSending, setMessageSending] = useState(false);
   const [messageError, setMessageError] = useState("");
+  const [activePhotoCard, setActivePhotoCard] = useState<
+    null | "avatar" | "cover"
+  >(null);
+
+  // Live follow state from database (prevents double-counting followersCount)
+  const [remoteFollowLoaded, setRemoteFollowLoaded] = useState(false);
+  const [remoteIsFollowing, setRemoteIsFollowing] = useState(false);
+  const [remoteIsPendingFollow, setRemoteIsPendingFollow] = useState(false);
+
+  // Followers / Following Card Modal state
+  const [connectionsModalTab, setConnectionsModalTab] = useState<
+    null | "followers" | "following"
+  >(null);
+  const [connectionsUsers, setConnectionsUsers] = useState<
+    ConnectionCardUser[]
+  >([]);
+  const [connectionsLoading, setConnectionsLoading] = useState(false);
+  const [connectionsRestricted, setConnectionsRestricted] = useState(false);
+  const [connectionsError, setConnectionsError] = useState("");
+  const [connectionsQuery, setConnectionsQuery] = useState("");
+  const [followBusyHandle, setFollowBusyHandle] = useState<string | null>(null);
+  const postsSectionRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!activePhotoCard && !connectionsModalTab) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActivePhotoCard(null);
+        setConnectionsModalTab(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activePhotoCard, connectionsModalTab]);
 
   const isOwner = rawUsername === settings.currentUsername.toLowerCase();
 
@@ -236,7 +290,9 @@ function CreatorProfileContent({
     remoteMedia,
   ]);
 
-  const isFollowing = following.includes(profile.username);
+  const isFollowing = remoteFollowLoaded
+    ? remoteIsFollowing
+    : following.includes(profile.username);
   // Strict privacy guard: private account content is hidden unless viewer is owner or accepted follower
   const canViewContent = !profile.isPrivate || isOwner || isFollowing;
 
@@ -324,6 +380,11 @@ function CreatorProfileContent({
               ? result.businessCategory
               : null
           );
+          if (typeof result.isFollowing === "boolean") {
+            setRemoteFollowLoaded(true);
+            setRemoteIsFollowing(result.isFollowing);
+            setRemoteIsPendingFollow(Boolean(result.isPendingFollow));
+          }
           setRemoteMedia({
             avatarUrl: result.avatarUrl ?? null,
             bannerUrl: result.bannerUrl ?? null,
@@ -527,15 +588,210 @@ function CreatorProfileContent({
     }
   };
 
-  const toggleFollow = (handle: string) => {
-    setFollowing((prev) => {
-      const next = prev.includes(handle)
-        ? prev.filter((h) => h !== handle)
-        : [...prev, handle];
-      socialStore.saveFollowing(next);
-      return next;
+  const toggleFollow = useCallback(
+    async (handle: string) => {
+      const normalized = handle.trim().toLowerCase();
+      if (!normalized || normalized === settings.currentUsername.toLowerCase()) {
+        return;
+      }
+
+      const isTargetProfile =
+        normalized === profile.username.toLowerCase();
+      const currentlyFollowing = isTargetProfile
+        ? isFollowing
+        : following.some((h) => h.toLowerCase() === normalized);
+      const nextEnabled = !currentlyFollowing;
+
+      setFollowBusyHandle(normalized);
+
+      // Optimistic local state update
+      setFollowing((prev) => {
+        const filtered = prev.filter((h) => h.toLowerCase() !== normalized);
+        const next = nextEnabled ? [...filtered, normalized] : filtered;
+        socialStore.saveFollowing(next);
+        return next;
+      });
+      if (isTargetProfile && remoteFollowLoaded) {
+        setRemoteIsFollowing(nextEnabled);
+        setRemoteMedia((prev) => ({
+          ...prev,
+          followersCount:
+            typeof prev.followersCount === "number"
+              ? Math.max(0, prev.followersCount + (nextEnabled ? 1 : -1))
+              : prev.followersCount,
+        }));
+      }
+      setConnectionsUsers((prev) =>
+        prev.map((u) =>
+          u.username.toLowerCase() === normalized
+            ? { ...u, isFollowingByViewer: nextEnabled }
+            : u
+        )
+      );
+
+      try {
+        const res = await fetch("/api/follows", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: normalized,
+            enabled: nextEnabled,
+          }),
+        });
+        const data: {
+          following?: boolean;
+          pending?: boolean;
+          followersCount?: number;
+          followingCount?: number;
+        } = await res.json().catch(() => ({}));
+
+        if (res.ok) {
+          const confirmedFollowing =
+            typeof data.following === "boolean"
+              ? data.following
+              : nextEnabled && !data.pending;
+
+          if (isTargetProfile) {
+            setRemoteFollowLoaded(true);
+            setRemoteIsFollowing(confirmedFollowing);
+            setRemoteIsPendingFollow(Boolean(data.pending));
+            setRemoteMedia((prev) => ({
+              ...prev,
+              followersCount:
+                typeof data.followersCount === "number"
+                  ? data.followersCount
+                  : prev.followersCount,
+              followingCount:
+                typeof data.followingCount === "number"
+                  ? data.followingCount
+                  : prev.followingCount,
+            }));
+          }
+
+          setConnectionsUsers((prev) =>
+            prev.map((u) =>
+              u.username.toLowerCase() === normalized
+                ? { ...u, isFollowingByViewer: confirmedFollowing }
+                : u
+            )
+          );
+        }
+      } catch {
+        // Keep optimistic local follow state if offline or viewing sample creator
+      } finally {
+        setFollowBusyHandle(null);
+      }
+    },
+    [
+      following,
+      isFollowing,
+      profile.username,
+      remoteFollowLoaded,
+      settings.currentUsername,
+    ]
+  );
+
+  const loadConnections = useCallback(
+    async (tab: "followers" | "following") => {
+      setConnectionsModalTab(tab);
+      setConnectionsQuery("");
+      setConnectionsError("");
+      setConnectionsRestricted(false);
+      setConnectionsLoading(true);
+
+      try {
+        const res = await fetch(
+          `/api/profiles/${encodeURIComponent(profile.username)}/connections?type=${tab}`,
+          { cache: "no-store" }
+        );
+
+        if (res.status === 404) {
+          // Sample/demo creator not in Supabase yet: show directory fallback cards
+          const fallbackUsers: ConnectionCardUser[] = creators
+            .filter(
+              (c) =>
+                c.username.toLowerCase() !== profile.username.toLowerCase()
+            )
+            .slice(0, tab === "followers" ? 6 : 4)
+            .map((c) => ({
+              id: c.username,
+              username: c.username.toLowerCase(),
+              displayName: c.displayName,
+              avatarUrl: c.avatar || null,
+              bio: c.bio || "",
+              campus: c.campus || "",
+              isVerified: Boolean(c.isVerified),
+              isBusinessVerified: false,
+              isFollowingByViewer: following.some(
+                (h) => h.toLowerCase() === c.username.toLowerCase()
+              ),
+              isCurrentUser:
+                c.username.toLowerCase() ===
+                settings.currentUsername.toLowerCase(),
+            }));
+          setConnectionsUsers(fallbackUsers);
+          return;
+        }
+
+        const data: {
+          restricted?: boolean;
+          users?: ConnectionCardUser[];
+          followersCount?: number;
+          followingCount?: number;
+          error?: string;
+        } = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || "Unable to load connections.");
+        }
+
+        setConnectionsRestricted(Boolean(data.restricted));
+        setConnectionsUsers(Array.isArray(data.users) ? data.users : []);
+        if (
+          typeof data.followersCount === "number" ||
+          typeof data.followingCount === "number"
+        ) {
+          setRemoteMedia((prev) => ({
+            ...prev,
+            followersCount:
+              typeof data.followersCount === "number"
+                ? data.followersCount
+                : prev.followersCount,
+            followingCount:
+              typeof data.followingCount === "number"
+                ? data.followingCount
+                : prev.followingCount,
+          }));
+        }
+      } catch (err: unknown) {
+        setConnectionsError(
+          err instanceof Error ? err.message : "Unable to load connections."
+        );
+      } finally {
+        setConnectionsLoading(false);
+      }
+    },
+    [creators, following, profile.username, settings.currentUsername]
+  );
+
+  const handleJumpToPosts = () => {
+    setActiveTab("posts");
+    postsSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
     });
   };
+
+  const filteredConnections = useMemo(() => {
+    const q = connectionsQuery.trim().toLowerCase();
+    if (!q) return connectionsUsers;
+    return connectionsUsers.filter(
+      (u) =>
+        u.displayName.toLowerCase().includes(q) ||
+        u.username.toLowerCase().includes(q) ||
+        u.campus.toLowerCase().includes(q)
+    );
+  }, [connectionsUsers, connectionsQuery]);
 
   const loadThreadForPeer = async (peer: {
     username: string;
@@ -704,18 +960,30 @@ function CreatorProfileContent({
           </p>
         ) : null}
 
-        <div className="relative w-full aspect-[3/1] min-h-36 max-h-80 overflow-hidden rounded-[2.25rem] bg-neutral-900 shadow-sm sm:rounded-[2.5rem]">
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label={`View ${profile.displayName}'s cover photo`}
+          onClick={() => setActivePhotoCard("cover")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActivePhotoCard("cover");
+            }
+          }}
+          className="group relative w-full aspect-[3/1] min-h-36 max-h-80 cursor-pointer overflow-hidden rounded-[2.25rem] bg-neutral-900 shadow-sm sm:rounded-[2.5rem]"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={profile.banner}
             alt="Profile banner"
-            className="absolute inset-0 h-full w-full object-cover object-center"
+            className="absolute inset-0 h-full w-full object-cover object-center transition duration-300 group-hover:scale-[1.015]"
           />
-          <div className="absolute -right-10 -top-14 h-48 w-48 rounded-full bg-[#FCBC0C]/20 blur-3xl" />
-          <div className="absolute inset-0 bg-gradient-to-br from-neutral-950/55 via-neutral-950/10 to-[#FCBC0C]/25" />
-          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-neutral-950/45 to-transparent" />
+          <div className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full bg-[#FCBC0C]/20 blur-3xl" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-950/55 via-neutral-950/10 to-[#FCBC0C]/25" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-neutral-950/45 to-transparent" />
           <div
-            className={`absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white backdrop-blur-sm sm:bottom-5 sm:left-6 ${
+            className={`pointer-events-none absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white backdrop-blur-sm sm:bottom-5 sm:left-6 ${
               profile.isBusinessVerified
                 ? "border-blue-300/50 bg-[#2563EB]/85"
                 : "border-white/25 bg-neutral-950/35"
@@ -738,8 +1006,11 @@ function CreatorProfileContent({
         <section className="relative mx-2 -mt-12 rounded-[2rem] border border-white/75 bg-white/70 p-4 shadow-[0_24px_70px_rgba(15,23,42,0.14)] backdrop-blur-2xl sm:mx-5 sm:-mt-16 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             {/* Square-rounded brand avatar for Verified Business Profiles (X / Moniepoint style), circle for personal/creator accounts */}
-            <div
-              className={`relative -mt-12 flex h-24 w-24 shrink-0 items-center justify-center p-1.5 shadow-xl backdrop-blur-xl sm:-mt-14 sm:h-28 sm:w-28 ${
+            <button
+              type="button"
+              onClick={() => setActivePhotoCard("avatar")}
+              aria-label={`View ${profile.displayName}'s profile photo`}
+              className={`group relative -mt-12 flex h-24 w-24 shrink-0 cursor-pointer items-center justify-center p-1.5 shadow-xl backdrop-blur-xl transition hover:scale-[1.03] sm:-mt-14 sm:h-28 sm:w-28 ${
                 profile.isBusinessVerified
                   ? "rounded-[1.6rem] border-2 border-blue-200 bg-white/90"
                   : "rounded-full border border-white/80 bg-white/45"
@@ -751,11 +1022,11 @@ function CreatorProfileContent({
                 width={96}
                 height={96}
                 unoptimized
-                className={`h-full w-full border border-white/80 bg-white object-cover ${
+                className={`h-full w-full border border-white/80 bg-white object-cover transition group-hover:brightness-95 ${
                   profile.isBusinessVerified ? "rounded-[1.25rem]" : "rounded-full"
                 }`}
               />
-            </div>
+            </button>
 
             <div className="flex flex-wrap items-center justify-end gap-2 self-end pb-1">
               {isOwner ? (
@@ -796,14 +1067,21 @@ function CreatorProfileContent({
                   </button>
                   <button
                     type="button"
-                    onClick={() => toggleFollow(profile.username)}
-                    className={`rounded-full px-5 py-2 text-xs font-extrabold transition ${
-                      isFollowing
+                    disabled={
+                      followBusyHandle === profile.username.toLowerCase()
+                    }
+                    onClick={() => void toggleFollow(profile.username)}
+                    className={`rounded-full px-5 py-2 text-xs font-extrabold transition cursor-pointer disabled:opacity-60 ${
+                      isFollowing || remoteIsPendingFollow
                         ? "min-h-10 border border-neutral-300 bg-white px-5 text-neutral-950"
                         : "min-h-10 bg-neutral-950 px-5 text-white hover:bg-neutral-800"
                     }`}
                   >
-                    {isFollowing ? "Following" : "Follow"}
+                    {remoteIsPendingFollow
+                      ? "Requested"
+                      : isFollowing
+                        ? "Following"
+                        : "Follow"}
                   </button>
                 </>
               )}
@@ -868,24 +1146,48 @@ function CreatorProfileContent({
             )}
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-            {[
-              { label: "Posts", value: userPosts.length },
-              {
-                label: "Followers",
-                value: profile.followersCount + (isFollowing && !isOwner ? 1 : 0),
-              },
-              { label: "Following", value: profile.followingCount },
-            ].map((stat) => (
-              <p key={stat.label} className="whitespace-nowrap">
-                <span className="font-black text-neutral-950">
-                  {stat.value.toLocaleString()}
-                </span>{" "}
-                <span className="font-semibold text-neutral-500">
-                  {stat.label}
-                </span>
-              </p>
-            ))}
+          <div className="mt-5 flex flex-wrap items-center gap-2 text-xs sm:gap-3">
+            <button
+              type="button"
+              onClick={handleJumpToPosts}
+              className="group inline-flex items-center gap-1.5 rounded-full border border-neutral-200/80 bg-white/80 px-3 py-1.5 whitespace-nowrap transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white cursor-pointer"
+            >
+              <span className="font-black text-neutral-950 group-hover:text-[#FCBC0C]">
+                {userPosts.length.toLocaleString()}
+              </span>
+              <span className="font-semibold text-neutral-600 group-hover:text-white">
+                Posts
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void loadConnections("followers")}
+              className="group inline-flex items-center gap-1.5 rounded-full border border-neutral-200/80 bg-white/80 px-3 py-1.5 whitespace-nowrap transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white cursor-pointer"
+            >
+              <span className="font-black text-neutral-950 group-hover:text-[#FCBC0C]">
+                {(remoteFollowLoaded
+                  ? profile.followersCount
+                  : profile.followersCount + (isFollowing && !isOwner ? 1 : 0)
+                ).toLocaleString()}
+              </span>
+              <span className="font-semibold text-neutral-600 group-hover:text-white">
+                Followers
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void loadConnections("following")}
+              className="group inline-flex items-center gap-1.5 rounded-full border border-neutral-200/80 bg-white/80 px-3 py-1.5 whitespace-nowrap transition hover:border-neutral-950 hover:bg-neutral-950 hover:text-white cursor-pointer"
+            >
+              <span className="font-black text-neutral-950 group-hover:text-[#FCBC0C]">
+                {profile.followingCount.toLocaleString()}
+              </span>
+              <span className="font-semibold text-neutral-600 group-hover:text-white">
+                Following
+              </span>
+            </button>
           </div>
 
           {isOwner && (
@@ -902,7 +1204,7 @@ function CreatorProfileContent({
                     ? "Verified Business Profile active"
                     : profile.isVerified
                       ? "Verified subscription active"
-                      : "Upgrade your account"}
+                      : "Become a Verified Creator"}
                 </p>
                 <p className="mt-1 text-[11px] text-neutral-600">
                   {profile.isBusinessVerified
@@ -913,7 +1215,7 @@ function CreatorProfileContent({
                         : "Manage your Jomvera Creator Pro subscription and renewal."
                       : BUSINESS_SUBSCRIPTION_ENABLED
                         ? "Get Creator Pro (₦3,500/mo) or turn this normal account into a Verified Business Profile (₦5,000/mo)."
-                        : "Subscribe to Jomvera Creator Pro (₦3,500/mo) to unlock the verified yellow badge and Creator Studio analytics."}
+                        : "Get verified with the Yellow badge, get more followers, and become a creator on Jomvera with Creator Pro (₦3,500/mo)."}
                 </p>
               </div>
               <Link
@@ -932,14 +1234,17 @@ function CreatorProfileContent({
                   ? "Manage subscriptions"
                   : BUSINESS_SUBSCRIPTION_ENABLED
                     ? "Turn into Business / Subscribe"
-                    : "Get Creator Pro"}
+                    : "Get Verified"}
               </Link>
             </div>
           )}
         </section>
 
         {/* Content Tabs */}
-        <div className="mt-4 grid grid-cols-4 gap-1 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-sm sm:gap-2 sm:p-2">
+        <div
+          ref={postsSectionRef}
+          className="mt-4 scroll-mt-20 grid grid-cols-4 gap-1 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-sm sm:gap-2 sm:p-2"
+        >
           {(
             [
               { id: "posts", label: "Posts" },
@@ -1029,6 +1334,10 @@ function CreatorProfileContent({
                   post.authorHandle.toLowerCase() === rawUsername
                 }
                 showVideoExpiry={
+                  isOwner &&
+                  post.authorHandle.toLowerCase() === rawUsername
+                }
+                showVideoDuration={
                   isOwner &&
                   post.authorHandle.toLowerCase() === rawUsername
                 }
@@ -1504,6 +1813,351 @@ function CreatorProfileContent({
                 </div>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Followers & Following User Cards Modal */}
+      {connectionsModalTab && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${profile.displayName} ${connectionsModalTab}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/70 p-3 backdrop-blur-xs sm:p-4"
+          onClick={() => setConnectionsModalTab(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xl"
+          >
+            {/* Header */}
+            <div className="border-b border-neutral-200 px-4 pt-4 pb-3 sm:px-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="truncate text-base font-black text-neutral-950">
+                      {profile.displayName}
+                    </h3>
+                    {profile.isVerified && (
+                      <VerifiedTick
+                        variant={
+                          profile.isBusinessVerified ? "business" : "creator"
+                        }
+                        className="h-4 w-4 shrink-0"
+                      />
+                    )}
+                  </div>
+                  <p className="truncate text-[11px] font-semibold text-neutral-500">
+                    @{profile.username}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setConnectionsModalTab(null)}
+                  aria-label="Close followers and following card"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 transition hover:bg-neutral-950 hover:text-[#FCBC0C] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Followers / Following Switcher Tabs */}
+              <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-1">
+                <button
+                  type="button"
+                  onClick={() => void loadConnections("followers")}
+                  className={`rounded-xl px-3 py-2 text-xs font-extrabold transition cursor-pointer ${
+                    connectionsModalTab === "followers"
+                      ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
+                      : "text-neutral-600 hover:text-neutral-950"
+                  }`}
+                >
+                  Followers (
+                  {(remoteFollowLoaded
+                    ? profile.followersCount
+                    : profile.followersCount +
+                      (isFollowing && !isOwner ? 1 : 0)
+                  ).toLocaleString()}
+                  )
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void loadConnections("following")}
+                  className={`rounded-xl px-3 py-2 text-xs font-extrabold transition cursor-pointer ${
+                    connectionsModalTab === "following"
+                      ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
+                      : "text-neutral-600 hover:text-neutral-950"
+                  }`}
+                >
+                  Following ({profile.followingCount.toLocaleString()})
+                </button>
+              </div>
+
+              {/* Search Filter */}
+              {!connectionsRestricted && connectionsUsers.length > 0 && (
+                <div className="relative mt-3">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+                  <input
+                    type="text"
+                    value={connectionsQuery}
+                    onChange={(e) => setConnectionsQuery(e.target.value)}
+                    placeholder={`Search ${connectionsModalTab}...`}
+                    className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] py-2 pl-9 pr-3 text-xs text-neutral-900 outline-none focus:border-neutral-950 focus:bg-white"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Connections List Cards */}
+            <div className="flex-1 space-y-2.5 overflow-y-auto bg-[#FAFAF8] p-3.5 sm:p-4">
+              {connectionsError && (
+                <p
+                  role="alert"
+                  className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800"
+                >
+                  {connectionsError}
+                </p>
+              )}
+
+              {connectionsLoading ? (
+                <div className="flex flex-col items-center justify-center py-12 text-xs font-semibold text-neutral-500">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#E5A00D]" />
+                  <span className="mt-2">
+                    Loading {connectionsModalTab}...
+                  </span>
+                </div>
+              ) : connectionsRestricted ? (
+                <div className="rounded-2xl border border-neutral-200 bg-white px-5 py-10 text-center">
+                  <Lock className="mx-auto h-7 w-7 text-neutral-400" />
+                  <p className="mt-2.5 text-sm font-extrabold text-neutral-950">
+                    This account is private
+                  </p>
+                  <p className="mt-1 text-xs text-neutral-500">
+                    Follow @{profile.username} to view their followers and
+                    following list.
+                  </p>
+                </div>
+              ) : filteredConnections.length === 0 ? (
+                <div className="rounded-2xl border border-neutral-200 bg-white px-5 py-10 text-center">
+                  <Users className="mx-auto h-7 w-7 text-neutral-400" />
+                  <p className="mt-2.5 text-sm font-extrabold text-neutral-950">
+                    {connectionsQuery.trim()
+                      ? "No matching users found"
+                      : connectionsModalTab === "followers"
+                        ? "No followers yet"
+                        : "Not following anyone yet"}
+                  </p>
+                  <p className="mt-1 text-xs text-neutral-500">
+                    {connectionsQuery.trim()
+                      ? "Try searching another name or @username."
+                      : connectionsModalTab === "followers"
+                        ? `People who follow @${profile.username} will appear here.`
+                        : `Accounts @${profile.username} follows will appear here.`}
+                  </p>
+                </div>
+              ) : (
+                filteredConnections.map((person) => {
+                  const personFollowing = person.isFollowingByViewer;
+                  const isBusy =
+                    followBusyHandle === person.username.toLowerCase();
+
+                  return (
+                    <div
+                      key={person.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-2xs transition hover:border-neutral-300"
+                    >
+                      <Link
+                        href={`/${encodeURIComponent(person.username)}/profile`}
+                        onClick={() => setConnectionsModalTab(null)}
+                        className="flex min-w-0 flex-1 items-center gap-3"
+                      >
+                        <UserAvatar
+                          src={person.avatarUrl}
+                          name={person.displayName}
+                          handle={person.username}
+                          shape={
+                            person.isBusinessVerified ? "business" : "circle"
+                          }
+                          className="h-11 w-11 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1">
+                            <p className="truncate text-xs font-extrabold text-neutral-950 hover:underline sm:text-sm">
+                              {person.displayName}
+                            </p>
+                            {person.isVerified && (
+                              <VerifiedTick
+                                variant={
+                                  person.isBusinessVerified
+                                    ? "business"
+                                    : "creator"
+                                }
+                                className="h-3.5 w-3.5 shrink-0"
+                              />
+                            )}
+                          </div>
+                          <p className="truncate text-[11px] font-semibold text-neutral-500">
+                            @{person.username}
+                            {person.campus ? ` · ${person.campus}` : ""}
+                          </p>
+                          {person.bio && (
+                            <p className="mt-0.5 truncate text-[11px] text-neutral-600">
+                              {person.bio}
+                            </p>
+                          )}
+                        </div>
+                      </Link>
+
+                      {!person.isCurrentUser && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void toggleFollow(person.username)}
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-[11px] font-extrabold transition cursor-pointer disabled:opacity-60 ${
+                            personFollowing
+                              ? "border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-100"
+                              : "bg-neutral-950 text-[#FCBC0C] hover:bg-neutral-800"
+                          }`}
+                        >
+                          {isBusy ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : personFollowing ? (
+                            <UserCheck className="h-3 w-3" />
+                          ) : (
+                            <UserPlus className="h-3 w-3" />
+                          )}
+                          <span>
+                            {personFollowing ? "Following" : "Follow"}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Profile Picture & Cover Picture Card Lightbox */}
+      {activePhotoCard && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            activePhotoCard === "avatar"
+              ? `${profile.displayName} profile photo`
+              : `${profile.displayName} cover photo`
+          }
+          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/85 p-3 backdrop-blur-md sm:p-6"
+          onClick={() => setActivePhotoCard(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xl transition-all ${
+              activePhotoCard === "cover" ? "max-w-3xl" : "max-w-md"
+            }`}
+          >
+            {/* Card Header */}
+            <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3 sm:px-5">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-sm font-black text-neutral-950">
+                    {profile.displayName}
+                  </p>
+                  {profile.isVerified && (
+                    <VerifiedTick
+                      variant={
+                        profile.isBusinessVerified ? "business" : "creator"
+                      }
+                      className="h-4 w-4 shrink-0"
+                    />
+                  )}
+                </div>
+                <p className="truncate text-[11px] font-semibold text-neutral-500">
+                  @{profile.username} ·{" "}
+                  {activePhotoCard === "avatar"
+                    ? "Profile Photo"
+                    : "Cover Photo"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivePhotoCard(null)}
+                aria-label="Close photo card"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-700 transition hover:bg-neutral-950 hover:text-[#FCBC0C] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Full-Resolution Photo Stage */}
+            <div className="flex items-center justify-center bg-neutral-950 p-3 sm:p-5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={
+                  activePhotoCard === "avatar" ? profile.avatar : profile.banner
+                }
+                alt={
+                  activePhotoCard === "avatar"
+                    ? `${profile.displayName} profile photo`
+                    : `${profile.displayName} cover photo`
+                }
+                className={`max-h-[68vh] w-full object-contain ${
+                  activePhotoCard === "avatar"
+                    ? "max-w-sm rounded-2xl"
+                    : "rounded-xl"
+                }`}
+              />
+            </div>
+
+            {/* Quick Switcher & Owner Action Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 bg-[#FAFAF8] px-4 py-3 sm:px-5">
+              <div className="inline-flex rounded-full border border-neutral-200 bg-white p-0.5 text-[11px] font-extrabold">
+                <button
+                  type="button"
+                  onClick={() => setActivePhotoCard("avatar")}
+                  className={`rounded-full px-3 py-1 transition cursor-pointer ${
+                    activePhotoCard === "avatar"
+                      ? "bg-neutral-950 text-[#FCBC0C]"
+                      : "text-neutral-600 hover:text-neutral-950"
+                  }`}
+                >
+                  Profile Pic
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActivePhotoCard("cover")}
+                  className={`rounded-full px-3 py-1 transition cursor-pointer ${
+                    activePhotoCard === "cover"
+                      ? "bg-neutral-950 text-[#FCBC0C]"
+                      : "text-neutral-600 hover:text-neutral-950"
+                  }`}
+                >
+                  Cover Pic
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {isOwner && (
+                  <Link
+                    href="/settings"
+                    onClick={() => setActivePhotoCard(null)}
+                    className="rounded-full bg-[#FCBC0C] px-3.5 py-1.5 text-[11px] font-black text-neutral-950 transition hover:bg-[#eab008]"
+                  >
+                    Change Photo
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActivePhotoCard(null)}
+                  className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-neutral-800 transition hover:bg-neutral-100 cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

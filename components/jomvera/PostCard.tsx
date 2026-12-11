@@ -55,6 +55,7 @@ interface PostCardProps {
   isFollowing: boolean;
   isOwner?: boolean;
   showVideoExpiry?: boolean;
+  showVideoDuration?: boolean;
   onToggleLike: (postId: string) => void;
   onToggleRepost: (postId: string) => void;
   onToggleSave?: (postId: string) => void;
@@ -158,6 +159,7 @@ export default function PostCard({
   isFollowing,
   isOwner = false,
   showVideoExpiry = false,
+  showVideoDuration = false,
   onToggleLike,
   onToggleRepost,
   onToggleFollow,
@@ -695,7 +697,9 @@ export default function PostCard({
                     </p>
                   )}
 
-                  {(videoDuration > 0 || videoCurrentTime > 0) && (
+                  {showVideoDuration &&
+                    isOwner &&
+                    (videoDuration > 0 || videoCurrentTime > 0) && (
                     <span className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-neutral-950/80 px-2.5 py-1 text-[10px] font-extrabold tabular-nums text-[#FCBC0C] backdrop-blur-xs">
                       <Play className="h-3 w-3 fill-[#FCBC0C]" />
                       <span>

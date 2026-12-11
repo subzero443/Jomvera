@@ -66,9 +66,26 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const [{ count: targetFollowersCount }, { count: targetFollowingCount }] =
+      await Promise.all([
+        supabase
+          .from("follows")
+          .select("follower_id", { count: "exact", head: true })
+          .eq("following_id", target.id)
+          .eq("status", "accepted"),
+        supabase
+          .from("follows")
+          .select("following_id", { count: "exact", head: true })
+          .eq("follower_id", target.id)
+          .eq("status", "accepted"),
+      ]);
+
     return NextResponse.json({
       success: true,
+      following: body.enabled && !target.is_private,
       pending: body.enabled && target.is_private,
+      followersCount: targetFollowersCount ?? 0,
+      followingCount: targetFollowingCount ?? 0,
     });
   } catch (error: unknown) {
     const message =

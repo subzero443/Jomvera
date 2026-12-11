@@ -61,14 +61,6 @@ interface VideoPlayerViewProps {
   onDeleteOwnPost: () => Promise<void>;
 }
 
-function formatVideoClock(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
-  const rounded = Math.floor(seconds);
-  const mins = Math.floor(rounded / 60);
-  const secs = rounded % 60;
-  return `${mins}:${String(secs).padStart(2, "0")}`;
-}
-
 function renderCaption(caption: string, onDarkOverlay = false) {
   const parts = caption.split(/(\s+)/);
   return parts.map((part, idx) => {
@@ -434,11 +426,8 @@ export default function VideoPlayerView({
 
             {/* White Player Controls Deck with Yellow Icons */}
             <div className="border-t border-neutral-200 bg-white px-3.5 py-3 sm:px-5 sm:py-3.5">
-              {/* Yellow Progress Scrubber */}
-              <div className="mb-3 flex items-center gap-2.5">
-                <span className="w-9 shrink-0 text-[11px] font-bold tabular-nums text-neutral-500">
-                  {formatVideoClock(currentTime)}
-                </span>
+              {/* Yellow Progress Scrubber (no duration clock shown in VD player) */}
+              <div className="mb-3 flex items-center">
                 <div className="relative flex h-6 flex-1 items-center">
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
                     <div
@@ -457,9 +446,6 @@ export default function VideoPlayerView({
                     className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   />
                 </div>
-                <span className="w-9 shrink-0 text-right text-[11px] font-bold tabular-nums text-neutral-500">
-                  {formatVideoClock(duration)}
-                </span>
               </div>
 
               {/* Control Buttons (Yellow Icons on Clean White Surface) */}

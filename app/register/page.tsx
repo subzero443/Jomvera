@@ -4,6 +4,7 @@ import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import JomveraLogo from "@/components/JomveraLogo";
+import AuthVividBackdrop from "@/components/jomvera/AuthVividBackdrop";
 import JomveraAnimatedSplash, {
   markAccountEntrySplash,
 } from "@/components/jomvera/JomveraAnimatedSplash";
@@ -17,7 +18,6 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
-  Sparkles,
   MapPin,
 } from "lucide-react";
 
@@ -72,7 +72,8 @@ function RegisterForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] flex flex-col items-center justify-center p-4 sm:p-6 antialiased">
+    <div className="relative min-h-screen overflow-hidden flex flex-col items-center justify-center p-4 sm:p-6 antialiased">
+      <AuthVividBackdrop />
       <JomveraAnimatedSplash
         autoDismiss
         durationMs={850}
@@ -81,20 +82,16 @@ function RegisterForm() {
       {enteringAccount && (
         <JomveraAnimatedSplash subtitle="Setting up your account..." />
       )}
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-xl shadow-neutral-200/70 border border-neutral-200">
+      <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/80 bg-white/82 p-6 shadow-[0_24px_80px_rgba(10,10,10,0.2)] backdrop-blur-md sm:p-8">
         <div className="flex justify-center mb-5">
           <JomveraLogo size="md" whiteBg={false} />
         </div>
 
         <div className="text-center mb-6">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold text-amber-900 mb-2">
-            <Sparkles className="h-3 w-3 text-[#E5A00D]" />
-            One platform. More possibilities.
-          </span>
           <h1 className="text-2xl font-extrabold text-neutral-950 tracking-tight">
             Join Jomvera
           </h1>
-          <p className="text-sm text-neutral-500 mt-1">
+          <p className="text-sm text-neutral-600 mt-1">
             Discover more. Connect everywhere.
           </p>
         </div>

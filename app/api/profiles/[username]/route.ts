@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   BUSINESS_SUBSCRIPTION_ENABLED,
@@ -24,6 +25,11 @@ export async function GET(
     }
 
     const admin = createAdminClient();
+    const supabase = await createClient();
+    const {
+      data: { user: viewer },
+    } = await supabase.auth.getUser();
+
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select(
@@ -83,6 +89,33 @@ export async function GET(
           ? profile.subscription_tier
           : "STANDARD";
 
+    const [
+      { count: liveFollowersCount },
+      { count: liveFollowingCount },
+      viewerFollowResult,
+    ] = await Promise.all([
+      admin
+        .from("follows")
+        .select("follower_id", { count: "exact", head: true })
+        .eq("following_id", profile.id)
+        .eq("status", "accepted"),
+      admin
+        .from("follows")
+        .select("following_id", { count: "exact", head: true })
+        .eq("follower_id", profile.id)
+        .eq("status", "accepted"),
+      viewer && viewer.id !== profile.id
+        ? admin
+            .from("follows")
+            .select("status")
+            .eq("follower_id", viewer.id)
+            .eq("following_id", profile.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+
+    const viewerFollowStatus = viewerFollowResult?.data?.status || null;
+
     return NextResponse.json(
       {
         isVerified: Boolean(profile.is_verified) || personalSubs.length > 0,
@@ -94,14 +127,20 @@ export async function GET(
         campus: profile.campus || null,
         websiteUrl: profile.website_url || null,
         isPrivate: Boolean(profile.is_private),
+        isFollowing: viewerFollowStatus === "accepted",
+        isPendingFollow: viewerFollowStatus === "pending",
         followersCount:
-          typeof profile.followers_count === "number"
-            ? profile.followers_count
-            : 0,
+          typeof liveFollowersCount === "number"
+            ? liveFollowersCount
+            : typeof profile.followers_count === "number"
+              ? profile.followers_count
+              : 0,
         followingCount:
-          typeof profile.following_count === "number"
-            ? profile.following_count
-            : 0,
+          typeof liveFollowingCount === "number"
+            ? liveFollowingCount
+            : typeof profile.following_count === "number"
+              ? profile.following_count
+              : 0,
         avatarUrl: profile.avatar_url || null,
         bannerUrl: profile.banner_url || null,
       },
