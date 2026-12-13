@@ -226,7 +226,7 @@ function RegisterForm() {
           <button
             type="submit"
             disabled={loading}
-            className="jomvera-auth-submit w-full inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-neutral-800 disabled:opacity-60 cursor-pointer"
+            className="jomvera-auth-submit w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#F5B800] px-5 py-3.5 text-sm font-extrabold text-neutral-950 shadow-sm transition hover:bg-[#e0a700] disabled:opacity-60 cursor-pointer"
           >
             {loading ? (
               <>
@@ -236,7 +236,7 @@ function RegisterForm() {
             ) : (
               <>
                 <span>Create Jomvera Account</span>
-                <ArrowRight className="h-4 w-4 text-[#FCBC0C]" />
+                <ArrowRight className="h-4 w-4 text-neutral-950" />
               </>
             )}
           </button>

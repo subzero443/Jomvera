@@ -47,12 +47,12 @@ function JDotMark({ href }: { href: string }) {
     <Link
       href={href}
       aria-label="Jomvera Home"
-      className="inline-flex select-none items-baseline text-[32px] font-black leading-none tracking-tight transition hover:opacity-90 focus:outline-none sm:text-[36px]"
+      className="inline-flex select-none items-baseline text-[23px] font-black leading-none tracking-tight transition hover:opacity-90 focus:outline-none sm:text-[26px]"
     >
       <span className="text-[#F5B800] drop-shadow-[0_1px_1px_rgba(146,96,0,0.28)]">
-        J
+        Jom
       </span>
-      <span className="text-neutral-950">.</span>
+      <span className="text-neutral-950">vera.</span>
     </Link>
   );
 }

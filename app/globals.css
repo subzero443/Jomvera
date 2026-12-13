@@ -442,20 +442,22 @@ span[class~="text-neutral-600"] {
 }
 
 [class~="bg-[#FCBC0C]"],
-[class~="bg-[#F5B800]"] {
+[class~="bg-[#F5B800]"],
+[class~="bg-[#FDE047]"],
+[class~="bg-[#FEF08A]"],
+[class~="bg-[#FEF9C3]"] {
   background-color: #f5b800 !important;
+}
+
+[class~="hover:bg-[#FDE047]"]:hover,
+[class~="hover:bg-[#eab00a]"]:hover,
+[class~="hover:bg-[#f5b600]"]:hover,
+[class~="hover:bg-[#e0a700]"]:hover {
+  background-color: #e0a700 !important;
 }
 
 [class~="bg-[#FCBC0C]/45"] {
   background-color: rgba(245, 184, 0, 0.45) !important;
-}
-
-[class~="bg-[#FDE047]"] {
-  background-color: #f5b800 !important;
-}
-
-[class~="bg-[#FEF08A]"] {
-  background-color: #ffd23f !important;
 }
 
 /* ==========================================================================
@@ -720,20 +722,11 @@ html.dark [class~="bg-[#FEF9C3]"] svg {
 }
 
 html.dark [class~="bg-[#FCBC0C]"],
-html.dark [class~="bg-[#F5B800]"] {
-  background-color: #f5b800 !important;
-}
-
-html.dark [class~="bg-[#FDE047]"] {
-  background-color: #f5b800 !important;
-}
-
-html.dark [class~="bg-[#FEF08A]"] {
-  background-color: #ffd23f !important;
-}
-
+html.dark [class~="bg-[#F5B800]"],
+html.dark [class~="bg-[#FDE047]"],
+html.dark [class~="bg-[#FEF08A]"],
 html.dark [class~="bg-[#FEF9C3]"] {
-  background-color: #ffe580 !important;
+  background-color: #f5b800 !important;
 }
 
 /* Protect Light Mode preview card inside Settings from dark inversion */

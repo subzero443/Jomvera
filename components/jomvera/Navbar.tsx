@@ -79,13 +79,13 @@ export default function Navbar() {
             <div className="mt-2 flex items-center gap-2 border-t border-neutral-100 pt-3">
               <Link
                 href="/login"
-                className="flex-1 rounded-xl border border-[#FCBC0C] bg-white py-2.5 text-center text-sm font-bold text-neutral-900 shadow-sm"
+                className="flex-1 rounded-xl border border-[#F5B800] bg-white py-2.5 text-center text-sm font-bold text-neutral-900 shadow-sm"
               >
                 Sign In
               </Link>
               <Link
                 href="/register"
-                className="flex-1 rounded-xl border-2 border-white bg-[#FCBC0C] py-2.5 text-center text-sm font-bold text-neutral-950 shadow-sm ring-1 ring-[#FCBC0C]"
+                className="flex-1 rounded-xl border-2 border-white bg-[#F5B800] py-2.5 text-center text-sm font-extrabold text-neutral-950 shadow-sm ring-1 ring-[#F5B800]"
               >
                 Register
               </Link>
