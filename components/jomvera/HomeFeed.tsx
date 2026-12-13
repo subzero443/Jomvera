@@ -369,6 +369,9 @@ export default function HomeFeedPage() {
   // Report Modal State
   const [reportingPost, setReportingPost] = useState<SocialPost | null>(null);
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportError, setReportError] = useState("");
   const [reportSuccess, setReportSuccess] = useState(false);
 
   const currentUsername =
@@ -799,13 +802,41 @@ export default function HomeFeedPage() {
     }
   };
 
-  const handleSubmitReport = (e: React.FormEvent) => {
+  const handleSubmitReport = async (e: React.FormEvent) => {
     e.preventDefault();
-    setReportSuccess(true);
-    setTimeout(() => {
-      setReportingPost(null);
-      setReportSuccess(false);
-    }, 1200);
+    if (!reportingPost || reportSubmitting) return;
+
+    setReportError("");
+    setReportSubmitting(true);
+    try {
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetType: "post",
+          targetId: reportingPost.id,
+          reason: reportReason,
+          details: reportDetails.trim() || undefined,
+        }),
+      });
+      const json: { error?: string } = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json.error || "Unable to submit report.");
+      }
+
+      setReportSuccess(true);
+      setReportDetails("");
+      window.setTimeout(() => {
+        setReportingPost(null);
+        setReportSuccess(false);
+      }, 1400);
+    } catch (err: unknown) {
+      setReportError(
+        err instanceof Error ? err.message : "Unable to submit report."
+      );
+    } finally {
+      setReportSubmitting(false);
+    }
   };
 
   const rightRail = (
@@ -1040,7 +1071,12 @@ export default function HomeFeedPage() {
                 onToggleFollow={handleToggleFollow}
                 onAddComment={handleAddComment}
                 onHidePost={handleHidePost}
-                onReportPost={(target) => setReportingPost(target)}
+                onReportPost={(target) => {
+                  setReportError("");
+                  setReportDetails("");
+                  setReportSuccess(false);
+                  setReportingPost(target);
+                }}
                 onDeletePost={handleDeletePost}
               />
             );
@@ -1102,11 +1138,23 @@ export default function HomeFeedPage() {
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmitReport} className="mt-4 space-y-3">
+              <form
+                onSubmit={(e) => void handleSubmitReport(e)}
+                className="mt-4 space-y-3"
+              >
                 <p className="text-xs text-neutral-500">
                   Tell our moderation team why @{reportingPost.authorHandle}
                   &apos;s post violates guidelines:
                 </p>
+
+                {reportError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800"
+                  >
+                    {reportError}
+                  </p>
+                )}
 
                 <div className="space-y-2">
                   {REPORT_REASONS.map((reason) => (
@@ -1125,11 +1173,21 @@ export default function HomeFeedPage() {
                   ))}
                 </div>
 
+                <textarea
+                  rows={2}
+                  value={reportDetails}
+                  onChange={(e) => setReportDetails(e.target.value)}
+                  maxLength={600}
+                  placeholder="Optional details for our moderation team..."
+                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2 text-xs text-neutral-950 outline-none focus:border-neutral-950"
+                />
+
                 <button
                   type="submit"
-                  className="mt-2 w-full rounded-full bg-rose-600 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700"
+                  disabled={reportSubmitting}
+                  className="mt-2 w-full cursor-pointer rounded-full bg-rose-600 py-2.5 text-xs font-extrabold text-white transition hover:bg-rose-700 disabled:opacity-60"
                 >
-                  Submit Report
+                  {reportSubmitting ? "Submitting..." : "Submit Report"}
                 </button>
               </form>
             )}

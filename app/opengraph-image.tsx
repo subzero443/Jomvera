@@ -40,7 +40,7 @@ export default function OpenGraphImage() {
               letterSpacing: "-0.04em",
             }}
           >
-            <span style={{ color: "#FDE047" }}>Jom</span>
+            <span style={{ color: "#F4EC28" }}>Jom</span>
             <span style={{ color: "#FFFFFF" }}>vera.</span>
           </div>
 
@@ -50,7 +50,7 @@ export default function OpenGraphImage() {
               alignItems: "center",
               padding: "10px 22px",
               borderRadius: 999,
-              background: "#FEF08A",
+              background: "#F7F052",
               color: "#09090B",
               fontSize: 20,
               fontWeight: 800,
@@ -95,7 +95,7 @@ export default function OpenGraphImage() {
             paddingTop: 28,
             fontSize: 22,
             fontWeight: 700,
-            color: "#FDE047",
+            color: "#F4EC28",
           }}
         >
           <span>FUTA · UNILAG · FUOYE · UI · OAU · All Nigerian Campuses</span>

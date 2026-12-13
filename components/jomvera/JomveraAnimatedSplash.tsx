@@ -118,7 +118,7 @@ export default function JomveraAnimatedSplash({
                 item.isDot ? "jomvera-dot-pop" : "jomvera-letter-rise"
               } ${
                 item.lightYellow
-                  ? "text-[#FDE047] drop-shadow-[0_1px_1px_rgba(161,98,7,0.28)]"
+                  ? "text-[#F4EC28] drop-shadow-[0_1px_1px_rgba(120,113,0,0.32)]"
                   : "text-neutral-950"
               }`}
             >

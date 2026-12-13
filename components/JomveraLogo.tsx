@@ -138,7 +138,7 @@ export default function JomveraLogo({
       <span
         className={`tracking-tight leading-none font-black ${sizeConfig.text}`}
       >
-        <span className="text-[#FDE047] drop-shadow-[0_1px_1px_rgba(161,98,7,0.28)]">
+        <span className="text-[#F4EC28] drop-shadow-[0_1px_1px_rgba(120,113,0,0.32)]">
           Jom
         </span>
         <span className="text-neutral-950">vera{showDot ? "." : ""}</span>

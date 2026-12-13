@@ -281,4 +281,34 @@ You do **not** need to manually copy and paste SQL queries into the Supabase Web
    ```
    The script directly applies all table schemas, RLS policies, functions, triggers, and full-text indexes to your live Supabase database in seconds!
 
-make the sponsored ads post to be black when changed to black theme
+## Production Live Cutover & Security Checklist
+
+Before switching Jomvera from test mode to live production traffic, configure the following environment variables on your hosting provider (Vercel, etc.):
+
+```env
+NEXT_PUBLIC_SITE_URL=https://jomvera.com
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<supabase-publishable-key>
+SUPABASE_SECRET_KEY=<supabase-secret-key>
+
+# Switch Paystack from sk_test_/pk_test_ to live keys
+PAYSTACK_SECRET_KEY=sk_live_...
+NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY=pk_live_...
+PAYSTACK_WEBHOOK_SECRET=<paystack-live-webhook-secret>
+
+# Dedicated security secrets
+CHAT_E2EE_SECRET=<32-byte-random-hex-secret>
+CRON_SECRET=<32-byte-random-hex-secret>
+```
+
+### Dashboard URLs to Register
+1. **Paystack Dashboard → Settings → API Keys & Webhooks**:
+   - Live Webhook URL: `https://jomvera.com/api/payments/paystack/webhook`
+   - Live Callback URL: `https://jomvera.com/subscriptions`
+2. **Supabase Dashboard → Authentication → URL Configuration**:
+   - Site URL: `https://jomvera.com`
+   - Redirect URLs:
+     - `https://jomvera.com/auth/callback`
+     - `https://jomvera.com/reset-password`
+3. **Contact & Support**:
+   - Direct Gmail support & complaints email: `jomverasocial@gmail.com` (`/support`, `/privacy`, `/terms`).

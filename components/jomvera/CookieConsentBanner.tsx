@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CheckCircle2,
@@ -202,6 +203,20 @@ export default function CookieConsentBanner() {
                 >
                   I agree
                 </button>
+              </div>
+
+              <div className="mt-3 flex items-center justify-center gap-3 text-[10px] font-bold text-neutral-500">
+                <Link href="/privacy" className="hover:underline">
+                  Privacy Policy
+                </Link>
+                <span>•</span>
+                <Link href="/terms" className="hover:underline">
+                  Terms
+                </Link>
+                <span>•</span>
+                <Link href="/support" className="hover:underline">
+                  Support
+                </Link>
               </div>
             </div>
           </div>

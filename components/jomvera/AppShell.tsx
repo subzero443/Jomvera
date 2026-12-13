@@ -49,7 +49,9 @@ function JDotMark({ href }: { href: string }) {
       aria-label="Jomvera Home"
       className="inline-flex select-none items-baseline text-[32px] font-black leading-none tracking-tight transition hover:opacity-90 focus:outline-none sm:text-[36px]"
     >
-      <span className="text-[#FCBC0C]">J</span>
+      <span className="text-[#F4EC28] drop-shadow-[0_1px_1px_rgba(120,113,0,0.32)]">
+        J
+      </span>
       <span className="text-neutral-950">.</span>
     </Link>
   );
@@ -600,13 +602,21 @@ export default function AppShell({
             <p className="mt-0.5 text-neutral-500">
               and Connect.
             </p>
-            <div className="mt-2.5 flex items-center gap-3 font-bold">
-              <Link href="/" className="text-[#E5A00D] hover:underline">
-                Public Website
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-bold">
+              <Link href="/" className="text-[#CA8A04] hover:underline">
+                Public Site
               </Link>
               <span className="text-neutral-300">•</span>
-              <Link href={discoverHref} className="text-neutral-700 hover:underline">
-                Campus Ads
+              <Link href="/support" className="text-neutral-700 hover:underline">
+                Support
+              </Link>
+              <span className="text-neutral-300">•</span>
+              <Link href="/privacy" className="text-neutral-700 hover:underline">
+                Privacy
+              </Link>
+              <span className="text-neutral-300">•</span>
+              <Link href="/terms" className="text-neutral-700 hover:underline">
+                Terms
               </Link>
             </div>
           </div>
