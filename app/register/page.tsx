@@ -11,6 +11,7 @@ import JomveraAnimatedSplash, {
 } from "@/components/jomvera/JomveraAnimatedSplash";
 import {
   Mail,
+  MailCheck,
   Lock,
   User,
   Eye,
@@ -20,6 +21,8 @@ import {
   CheckCircle2,
   Loader2,
   MapPin,
+  Inbox,
+  X,
 } from "lucide-react";
 
 function RegisterForm() {
@@ -33,6 +36,9 @@ function RegisterForm() {
   const [enteringAccount, setEnteringAccount] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [verificationModalOpen, setVerificationModalOpen] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
+  const [postRegisterRedirect, setPostRegisterRedirect] = useState("/login");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,12 +64,14 @@ function RegisterForm() {
         throw new Error(data.error || "Failed to register account");
       }
 
-      setSuccessMsg(data.message || "Registration successful! Redirecting...");
-      setEnteringAccount(true);
-      markAccountEntrySplash("Setting up your account...");
-      setTimeout(() => {
-        router.push(data.redirectPath || "/login");
-      }, 900);
+      const submittedEmail = email.trim();
+      setRegisteredEmail(submittedEmail);
+      setPostRegisterRedirect(data.redirectPath || "/login");
+      setSuccessMsg(
+        data.message ||
+          "Account created! Check your Gmail inbox or spam folder for your verification link."
+      );
+      setVerificationModalOpen(true);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Registration error";
       setErrorMsg(msg);
@@ -244,6 +252,95 @@ function RegisterForm() {
           </Link>
         </p>
       </div>
+
+      {/* Post-Registration Email Verification Popup Card */}
+      {verificationModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="verify-email-popup-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/70 p-4 backdrop-blur-sm"
+        >
+          <div className="jomvera-auth-card relative w-full max-w-md overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xl">
+            <div
+              aria-hidden="true"
+              className="h-1.5 w-full bg-gradient-to-r from-[#FEF08A] via-[#FDE047] to-[#FCBC0C]"
+            />
+
+            <button
+              type="button"
+              onClick={() => setVerificationModalOpen(false)}
+              aria-label="Close popup"
+              className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#FAFAF8] text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="p-6 text-center sm:p-7">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-950 text-[#FEF08A] shadow-[0_12px_30px_rgba(252,188,12,0.3)] ring-2 ring-[#FEF08A]/70">
+                <MailCheck className="h-7 w-7" />
+              </div>
+
+              <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FEF08A] px-3 py-1 text-[11px] font-black uppercase tracking-wider text-neutral-950">
+                <Inbox className="h-3.5 w-3.5" />
+                <span>Verify Your Email</span>
+              </span>
+
+              <h2
+                id="verify-email-popup-title"
+                className="mt-3 text-xl font-black tracking-tight text-neutral-950 sm:text-2xl"
+              >
+                Check Your Gmail Inbox or Spam Folder
+              </h2>
+
+              <p className="mt-2 text-xs leading-relaxed text-neutral-600 sm:text-sm">
+                We&apos;ve sent your email verification link to{" "}
+                <strong className="font-extrabold text-neutral-950 break-all">
+                  {registeredEmail}
+                </strong>
+                . Open the email and click the verification button to activate
+                your Jomvera account.
+              </p>
+
+              <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-left text-xs leading-relaxed text-neutral-800">
+                <p className="font-extrabold text-neutral-950">
+                  Can&apos;t find the email right away?
+                </p>
+                <p className="mt-1 text-[11px] text-neutral-600">
+                  Please check your <strong>Gmail Spam / Junk</strong> or{" "}
+                  <strong>Promotions</strong> folder and mark Jomvera as{" "}
+                  <strong>Not Spam</strong> so you never miss account alerts.
+                </p>
+              </div>
+
+              <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setVerificationModalOpen(false)}
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:bg-neutral-100"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVerificationModalOpen(false);
+                    setEnteringAccount(true);
+                    markAccountEntrySplash("Opening sign in...");
+                    window.setTimeout(() => {
+                      router.push(postRegisterRedirect);
+                    }, 550);
+                  }}
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#FEF08A] px-4 py-2.5 text-xs font-black text-neutral-950 shadow-xs ring-1 ring-[#EAB308]/50 transition hover:bg-[#FDE047]"
+                >
+                  <span>Go to Sign In</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
