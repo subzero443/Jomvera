@@ -1601,14 +1601,20 @@ create policy "Owners can manage their business"
 create or replace function public.guard_business_moderation_fields()
 returns trigger as $$
 begin
-  if not public.is_super_admin() and coalesce(auth.role(), '') <> 'service_role'
-    and (
-      new.is_active is distinct from old.is_active
-      or new.is_featured is distinct from old.is_featured
-      or new.is_verified is distinct from old.is_verified
-      or new.subscription_status is distinct from old.subscription_status
-      or new.subscription_expires_at is distinct from old.subscription_expires_at
-    )
+  if pg_trigger_depth() > 1
+    or current_user in ('postgres', 'supabase_admin', 'supabase_auth_admin', 'service_role')
+    or coalesce(auth.role(), '') = 'service_role'
+    or coalesce(current_setting('request.jwt.claim.role', true), '') = 'service_role'
+    or public.is_super_admin()
+  then
+    return new;
+  end if;
+
+  if new.is_active is distinct from old.is_active
+    or new.is_featured is distinct from old.is_featured
+    or new.is_verified is distinct from old.is_verified
+    or new.subscription_status is distinct from old.subscription_status
+    or new.subscription_expires_at is distinct from old.subscription_expires_at
   then
     raise exception 'Only administrators can change business moderation or subscription fields.';
   end if;
@@ -2072,14 +2078,21 @@ create policy "Advertisers manage their advertisements"
 create or replace function public.guard_advertisement_status()
 returns trigger as $$
 begin
-  if not public.is_super_admin() and coalesce(auth.role(), '') <> 'service_role' then
-    if tg_op = 'INSERT' and new.status not in ('draft', 'pending_review') then
-      raise exception 'Only administrators can approve or reject advertisements.';
-    end if;
-    if tg_op = 'UPDATE' and new.status is distinct from old.status
-      and new.status not in ('draft', 'pending_review', 'paused') then
-      raise exception 'Only administrators can approve or reject advertisements.';
-    end if;
+  if pg_trigger_depth() > 1
+    or current_user in ('postgres', 'supabase_admin', 'supabase_auth_admin', 'service_role')
+    or coalesce(auth.role(), '') = 'service_role'
+    or coalesce(current_setting('request.jwt.claim.role', true), '') = 'service_role'
+    or public.is_super_admin()
+  then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' and new.status not in ('draft', 'pending_review') then
+    raise exception 'Only administrators can approve or reject advertisements.';
+  end if;
+  if tg_op = 'UPDATE' and new.status is distinct from old.status
+    and new.status not in ('draft', 'pending_review', 'paused') then
+    raise exception 'Only administrators can approve or reject advertisements.';
   end if;
   return new;
 end;
