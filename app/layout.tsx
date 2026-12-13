@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Nunito_Sans } from "next/font/google";
+import CookieConsentBanner from "@/components/jomvera/CookieConsentBanner";
 import "./globals.css";
 
 const nunitoSans = Nunito_Sans({
@@ -59,6 +60,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-[#FAFAF8] text-neutral-900 font-sans">
         {children}
+        <CookieConsentBanner />
       </body>
     </html>
   );
