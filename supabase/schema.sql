@@ -230,9 +230,18 @@ create policy "Users can insert their own profile"
 create or replace function public.guard_profile_privilege_changes()
 returns trigger as $$
 begin
+  -- Allow trusted server/service/DB roles, super admins, and nested internal triggers
+  -- (such as trg_sync_follows updating follower counters or auth.users sync triggers).
+  if pg_trigger_depth() > 1
+    or current_user in ('postgres', 'supabase_admin', 'supabase_auth_admin', 'service_role')
+    or coalesce(auth.role(), '') = 'service_role'
+    or coalesce(current_setting('request.jwt.claim.role', true), '') = 'service_role'
+    or public.is_super_admin()
+  then
+    return new;
+  end if;
+
   if tg_op = 'UPDATE'
-    and not public.is_super_admin()
-    and coalesce(auth.role(), '') <> 'service_role'
     and (
       new.role is distinct from old.role
       or new.status is distinct from old.status
@@ -1420,6 +1429,14 @@ begin
   elsif (tg_op = 'DELETE' and old.status = 'accepted') then
     update public.profiles set following_count = greatest(0, following_count - 1) where id = old.follower_id;
     update public.profiles set followers_count = greatest(0, followers_count - 1) where id = old.following_id;
+  elsif (tg_op = 'UPDATE' and old.status is distinct from new.status) then
+    if (old.status <> 'accepted' and new.status = 'accepted') then
+      update public.profiles set following_count = following_count + 1 where id = new.follower_id;
+      update public.profiles set followers_count = followers_count + 1 where id = new.following_id;
+    elsif (old.status = 'accepted' and new.status <> 'accepted') then
+      update public.profiles set following_count = greatest(0, following_count - 1) where id = old.follower_id;
+      update public.profiles set followers_count = greatest(0, followers_count - 1) where id = old.following_id;
+    end if;
   end if;
   return null;
 end;
@@ -1427,7 +1444,7 @@ $$ language plpgsql security definer;
 
 drop trigger if exists trg_sync_follows on public.follows;
 create trigger trg_sync_follows
-  after insert or delete on public.follows
+  after insert or update or delete on public.follows
   for each row execute procedure public.sync_follow_counts();
 
 -- ------------------------------------------------------------------------------
