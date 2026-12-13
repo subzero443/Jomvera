@@ -698,11 +698,15 @@ html.dark [class~="hover:text-neutral-950"]:hover {
   color: #ffffff !important;
 }
 
-/* Protect signature Jomvera Yellow & Light Yellow CTA contrast (dark text) */
+/* Protect signature Jomvera Gold Yellow CTA contrast (dark text) */
 html.dark [class~="bg-[#FCBC0C]"],
 html.dark [class~="bg-[#FCBC0C]"] [class~="text-neutral-950"],
 html.dark [class~="bg-[#FCBC0C]"] [class~="text-neutral-900"],
 html.dark [class~="bg-[#FCBC0C]"] svg,
+html.dark [class~="bg-[#F5B800]"],
+html.dark [class~="bg-[#F5B800]"] [class~="text-neutral-950"],
+html.dark [class~="bg-[#F5B800]"] [class~="text-neutral-900"],
+html.dark [class~="bg-[#F5B800]"] svg,
 html.dark [class~="bg-[#FDE047]"],
 html.dark [class~="bg-[#FDE047]"] [class~="text-neutral-950"],
 html.dark [class~="bg-[#FDE047]"] svg,

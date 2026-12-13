@@ -18,48 +18,48 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-neutral-200/80 bg-white/95 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-8">
-          <JomveraLogo size="sm" whiteBg={false} />
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        <JomveraLogo size="sm" whiteBg={false} />
 
+        <div className="flex items-center gap-3 sm:gap-5">
           <nav className="hidden items-center gap-6 md:flex">
             {navLinks.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
-                className="text-sm font-medium text-neutral-600 transition-colors hover:text-neutral-950"
+                className="font-sans text-sm font-bold tracking-tight text-neutral-800 transition-colors hover:text-[#C98E00]"
               >
                 {item.label}
               </a>
             ))}
           </nav>
-        </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <ThemeToggle variant="compact" />
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <ThemeToggle variant="compact" />
 
-          <Link
-            href="/login"
-            className="hidden rounded-full border border-[#FCBC0C] bg-white px-4 py-2 text-sm font-bold text-neutral-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-amber-50 hover:shadow-md sm:inline-flex"
-          >
-            Sign In
-          </Link>
+            <Link
+              href="/login"
+              className="hidden rounded-full border border-[#F5B800] bg-white px-4 py-2 text-sm font-bold text-neutral-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-amber-50 hover:shadow-md sm:inline-flex"
+            >
+              Sign In
+            </Link>
 
-          <Link
-            href="/register"
-            className="inline-flex items-center gap-1.5 rounded-full border-2 border-white bg-[#FCBC0C] px-4 py-2 text-xs font-bold text-neutral-950 shadow-sm ring-1 ring-[#FCBC0C] transition hover:-translate-y-0.5 hover:bg-[#f5b600] hover:shadow-md sm:text-sm"
-          >
-            <span>Register</span>
-          </Link>
+            <Link
+              href="/register"
+              className="inline-flex items-center gap-1.5 rounded-full border-2 border-white bg-[#F5B800] px-4 py-2 text-xs font-extrabold text-neutral-950 shadow-sm ring-1 ring-[#F5B800] transition hover:-translate-y-0.5 hover:bg-[#e0a700] hover:shadow-md sm:text-sm"
+            >
+              <span>Register</span>
+            </Link>
 
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label="Toggle navigation"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-800 md:hidden"
-          >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label="Toggle navigation"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-800 md:hidden"
+            >
+              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
       </div>
 

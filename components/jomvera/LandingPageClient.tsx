@@ -497,14 +497,14 @@ export default function LandingPageClient() {
 
           <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-3xl border border-neutral-200 bg-neutral-950 px-6 py-5 text-center sm:flex-row sm:text-left">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#FCBC0C]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#F5B800]">
                 <Users className="h-5 w-5" />
               </span>
               <div>
-                <p className="text-sm font-extrabold text-white">
+                <p className="font-sans text-sm font-extrabold tracking-tight text-white">
                   Reach student &amp; campus audiences with transparent pricing.
                 </p>
-                <p className="mt-0.5 text-xs text-neutral-400">
+                <p className="mt-0.5 font-sans text-xs font-bold text-neutral-300">
                   Creator Pro ₦3,500/mo · Campus Business Basic ₦8,000/mo &amp;
                   Premium ₦12,000/mo · Sponsored Ads ₦3,000–₦15,000 via Paystack.
                 </p>
@@ -513,16 +513,16 @@ export default function LandingPageClient() {
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <Link
                 href="/subscriptions"
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-white/20"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-white/20"
               >
                 <span>View Plans</span>
               </Link>
               <Link
                 href="/register"
-                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#FCBC0C] px-5 py-2.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#eab00a]"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#F5B800] px-5 py-2.5 text-xs font-black text-neutral-950 shadow-md shadow-[#F5B800]/25 transition hover:bg-[#e0a700]"
               >
                 <span>Get Started</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5 text-neutral-950" />
               </Link>
             </div>
           </div>
