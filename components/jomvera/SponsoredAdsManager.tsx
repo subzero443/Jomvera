@@ -2,11 +2,11 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import JomveraLogo from "@/components/JomveraLogo";
 import { MEDIA_CONFIG, formatFileSize } from "@/lib/media-config";
 import {
+  ALL_NIGERIA_CAMPUSES_VALUE,
   SPONSORED_AD_CAMPAIGN_IDS,
   SPONSORED_AD_CAMPAIGNS,
   SPONSORED_AD_CAMPUSES,
@@ -17,12 +17,12 @@ import {
 } from "@/types/database";
 import {
   computeCtrPercent,
-  formatAdFormatLabel,
   getDefaultCtaLabel,
   isCampaignCancellable,
   isCampaignPausable,
   isCampaignResumable,
   normalizeDestinationUrl,
+  normalizeTargetCampusInput,
 } from "@/lib/sponsored-ads";
 import {
   ArrowUpRight,
@@ -163,7 +163,9 @@ export default function SponsoredAdsManager({
     | "campus_campaign"
   >("sponsored_post");
   const [caption, setCaption] = useState("");
-  const [targetCampus, setTargetCampus] = useState("FUTA");
+  const [targetCampus, setTargetCampus] = useState<string>(
+    ALL_NIGERIA_CAMPUSES_VALUE
+  );
   const [campaignPlanId, setCampaignPlanId] =
     useState<SponsoredAdCampaignId>(initialCampaignPlan);
   const [destinationType, setDestinationType] =
@@ -172,7 +174,7 @@ export default function SponsoredAdsManager({
   const [ctaLabel, setCtaLabel] = useState("Chat on WhatsApp");
   const [billingEmail, setBillingEmail] = useState("");
 
-  // Media Upload (Image or Video -> Supabase Storage sponsored-ads-media)
+  // Media Upload (Image or Video -> /api/ads/media -> Supabase Storage sponsored-ads-media)
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [mediaType, setMediaType] = useState<"none" | "image" | "video">(
     "none"
@@ -182,6 +184,8 @@ export default function SponsoredAdsManager({
   const [mediaFileName, setMediaFileName] = useState("");
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [mediaError, setMediaError] = useState("");
+  const [mediaNotice, setMediaNotice] = useState("");
+  const [refreshingMetrics, setRefreshingMetrics] = useState(false);
 
   // Preview Before Payment Modal
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
@@ -190,8 +194,12 @@ export default function SponsoredAdsManager({
 
   const selectedPlan = SPONSORED_AD_CAMPAIGNS[campaignPlanId];
 
-  const loadCampaigns = useCallback(async () => {
+  const loadCampaigns = useCallback(async (showFeedback = false) => {
     setLoadingCampaigns(true);
+    if (showFeedback) {
+      setRefreshingMetrics(true);
+      setActionError("");
+    }
     setLoadError("");
     try {
       const res = await fetch("/api/ads", { cache: "no-store" });
@@ -205,14 +213,33 @@ export default function SponsoredAdsManager({
         throw new Error(data.error || "Unable to load your ad campaigns.");
       }
       setNeedsSignIn(false);
-      setCampaigns(Array.isArray(data.campaigns) ? data.campaigns : []);
+      const nextCampaigns: SponsoredAdCampaignRecord[] = Array.isArray(
+        data.campaigns
+      )
+        ? data.campaigns
+        : [];
+      setCampaigns(nextCampaigns);
       if (data.summary) setSummary(data.summary);
+      if (showFeedback) {
+        const s = data.summary as SummaryStats | undefined;
+        setActionBanner(
+          `Metrics refreshed — ${s?.activeCount ?? 0} active campaign${
+            (s?.activeCount ?? 0) === 1 ? "" : "s"
+          }, ${(s?.totalImpressions ?? 0).toLocaleString()} impressions, ${(
+            s?.totalClicks ?? 0
+          ).toLocaleString()} clicks.`
+        );
+      }
     } catch (err: unknown) {
-      setLoadError(
-        err instanceof Error ? err.message : "Unable to load your ad campaigns."
-      );
+      const message =
+        err instanceof Error ? err.message : "Unable to load your ad campaigns.";
+      setLoadError(message);
+      if (showFeedback) {
+        setActionError(message);
+      }
     } finally {
       setLoadingCampaigns(false);
+      setRefreshingMetrics(false);
     }
   }, []);
 
@@ -378,42 +405,36 @@ export default function SponsoredAdsManager({
     }
 
     setUploadingMedia(true);
+    setMediaNotice("");
     try {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const formData = new FormData();
+      formData.append("file", file);
 
-      if (!user) {
-        throw new Error("Please sign in to upload Sponsored Ad media.");
+      const uploadRes = await fetch("/api/ads/media", {
+        method: "POST",
+        body: formData,
+      });
+      const uploadJson = await uploadRes.json().catch(() => ({}));
+
+      if (!uploadRes.ok || !uploadJson.mediaUrl) {
+        throw new Error(
+          uploadJson.error || "Failed to upload Sponsored Ad media."
+        );
       }
 
-      const ext = file.name.split(".").pop()?.toLowerCase() || (isVideo ? "mp4" : "jpg");
-      const safeExt = ext.replace(/[^a-z0-9]/g, "") || (isVideo ? "mp4" : "jpg");
-      const storagePath = `${user.id}/ad-${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2, 7)}.${safeExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from(MEDIA_CONFIG.storage.sponsoredAdsBucketName)
-        .upload(storagePath, file, {
-          contentType: file.type,
-          upsert: false,
-        });
-
-      if (uploadError) {
-        throw new Error(uploadError.message);
-      }
-
-      const { data: publicUrlData } = supabase.storage
-        .from(MEDIA_CONFIG.storage.sponsoredAdsBucketName)
-        .getPublicUrl(storagePath);
-
-      setMediaType(isVideo ? "video" : "image");
-      setMediaUrl(publicUrlData.publicUrl);
-      setMediaStoragePath(storagePath);
+      const uploadedType: "image" | "video" =
+        uploadJson.mediaType === "video" ? "video" : "image";
+      setMediaType(uploadedType);
+      setMediaUrl(uploadJson.mediaUrl);
+      setMediaStoragePath(uploadJson.storagePath || "");
       setMediaFileName(`${file.name} (${formatFileSize(file.size)})`);
-      if (isVideo && adFormat === "sponsored_post") {
+      setMediaNotice(
+        uploadJson.message ||
+          (uploadedType === "video"
+            ? "Video uploaded and attached to your ad preview."
+            : "Image uploaded and attached to your ad preview.")
+      );
+      if (uploadedType === "video" && adFormat === "sponsored_post") {
         setAdFormat("promotional_video");
       }
     } catch (err: unknown) {
@@ -434,6 +455,7 @@ export default function SponsoredAdsManager({
     setMediaStoragePath("");
     setMediaFileName("");
     setMediaError("");
+    setMediaNotice("");
   };
 
   const normalizedDestPreview = useMemo(() => {
@@ -449,6 +471,12 @@ export default function SponsoredAdsManager({
     }
     if (!caption.trim()) {
       setComposerError("Write an advertisement caption for students.");
+      return false;
+    }
+    if (!targetCampus.trim()) {
+      setComposerError(
+        "Select a target campus in Nigeria or enter a campus name."
+      );
       return false;
     }
     const dest = normalizeDestinationUrl(
@@ -479,6 +507,7 @@ export default function SponsoredAdsManager({
     setComposerError("");
 
     try {
+      const normalizedCampus = normalizeTargetCampusInput(targetCampus);
       const response = await fetch("/api/payments/paystack/initialize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -487,7 +516,7 @@ export default function SponsoredAdsManager({
           campaignPlanId,
           adFormat,
           brandName: brandName.trim(),
-          targetCampus,
+          targetCampus: normalizedCampus.label,
           caption: caption.trim(),
           mediaUrl: mediaUrl.trim() || null,
           mediaType,
@@ -591,19 +620,22 @@ export default function SponsoredAdsManager({
         ? normalizedDestPreview.url
         : destinationInput.trim() || "Add your website, WhatsApp or contact link";
 
+    const resolvedCampusDisplay =
+      normalizeTargetCampusInput(targetCampus).label;
+
     return (
-      <div className="overflow-hidden rounded-3xl border border-amber-300 bg-amber-50/35 shadow-xs">
+      <div className="jomvera-sponsored-post overflow-hidden rounded-3xl border border-amber-300 bg-amber-50/35 shadow-xs">
         {/* Mandatory Visible Sponsored Label Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50 px-4 py-2 text-[11px]">
+        <div className="jomvera-sponsored-banner flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50 px-4 py-2 text-[11px]">
           <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-950">
             <span className="rounded-full bg-[#FCBC0C] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
               Sponsored
             </span>
-            <span>{formatAdFormatLabel(adFormat)}</span>
+            <Megaphone className="h-3.5 w-3.5 text-[#E5A00D]" />
           </span>
-          <span className="inline-flex items-center gap-1 font-bold text-amber-900">
-            <MapPin className="h-3 w-3" />
-            <span>{targetCampus}</span>
+          <span className="inline-flex max-w-full items-center gap-1 font-bold text-amber-800">
+            <MapPin className="h-3 w-3 shrink-0" />
+            <span className="truncate">{resolvedCampusDisplay}</span>
           </span>
         </div>
 
@@ -620,8 +652,8 @@ export default function SponsoredAdsManager({
                 </p>
                 <VerifiedTick variant="business" className="h-4 w-4" />
               </div>
-              <p className="text-[11px] font-semibold text-neutral-500">
-                Sponsored · {targetCampus} · {selectedPlan.label}
+              <p className="truncate text-[11px] font-semibold text-neutral-500">
+                Sponsored · {resolvedCampusDisplay} · {selectedPlan.label}
               </p>
             </div>
           </div>
@@ -675,15 +707,16 @@ export default function SponsoredAdsManager({
           </div>
 
           {/* Preview Engagement Strip */}
-          <div className="mt-3 flex items-center justify-between border-t border-amber-200/60 pt-2.5 text-[11px] font-semibold text-neutral-500">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-amber-200/60 pt-2.5 text-[11px] font-semibold text-neutral-500">
             <span className="inline-flex items-center gap-1">
               <Heart className="h-3.5 w-3.5" /> 0
             </span>
             <span className="inline-flex items-center gap-1">
               <MessageCircle className="h-3.5 w-3.5" /> 0
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Eye className="h-3.5 w-3.5" /> Live on {targetCampus}
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <Eye className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Live on {resolvedCampusDisplay}</span>
             </span>
           </div>
         </div>
@@ -704,21 +737,23 @@ export default function SponsoredAdsManager({
             Promote your brand, products &amp; events to students
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-neutral-600 sm:text-sm">
-            Create image or video sponsored posts with website, WhatsApp, or
-            contact links, target <strong>FUTA</strong>, preview before paying,
-            monitor live impressions &amp; clicks, pause or cancel eligible
-            campaigns, and view full receipts.
+            Create image or video ads, target <strong>CAMPUS</strong>, preview
+            before paying, track impressions &amp; clicks, pause or cancel
+            campaigns, and view receipts.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => void loadCampaigns()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2 text-xs font-bold text-neutral-700 hover:border-neutral-400"
+            disabled={refreshingMetrics}
+            onClick={() => void loadCampaigns(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-400 disabled:opacity-60"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Refresh Metrics</span>
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${refreshingMetrics ? "animate-spin text-[#E5A00D]" : ""}`}
+            />
+            <span>{refreshingMetrics ? "Refreshing..." : "Refresh Metrics"}</span>
           </button>
         </div>
       </div>
@@ -901,7 +936,7 @@ export default function SponsoredAdsManager({
                   }
                   className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-neutral-950 focus:bg-white"
                 >
-                  <option value="sponsored_post">Sponsored Post (Image/Text)</option>
+                  <option value="sponsored_post">Sponsored (Image/Text)</option>
                   <option value="promotional_video">Promotional Video Ad</option>
                   <option value="event_promotion">Event Promotion</option>
                   <option value="campus_campaign">Campus Brand Campaign</option>
@@ -920,7 +955,7 @@ export default function SponsoredAdsManager({
                 maxLength={1000}
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
-                placeholder="Tell FUTA students about your product, discount, service, or event..."
+                placeholder="Tell students across campus about your product, discount, service, or event..."
                 className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-sm outline-none focus:border-neutral-950 focus:bg-white"
               />
             </label>
@@ -980,9 +1015,13 @@ export default function SponsoredAdsManager({
                 )}
               </div>
 
-              {mediaFileName && (
-                <p className="text-[11px] font-semibold text-emerald-700">
-                  Uploaded {mediaType}: {mediaFileName}
+              {(mediaNotice || mediaFileName) && (
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  <span className="break-all">
+                    {mediaNotice || `Uploaded ${mediaType}: ${mediaFileName}`}
+                    {mediaNotice && mediaFileName ? ` (${mediaFileName})` : ""}
+                  </span>
                 </p>
               )}
 
@@ -1080,55 +1119,112 @@ export default function SponsoredAdsManager({
               </div>
             </div>
 
-            {/* Target Campus (FUTA initially) */}
+            {/* Target Campus (All Campuses in Nigeria or Write Custom Campus) */}
             <div className="space-y-3 border-t border-neutral-100 pt-4">
               <div>
                 <h3 className="text-base font-extrabold text-neutral-950">
                   3. Target Campus
                 </h3>
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  Sponsored Ads launch first at <strong>FUTA</strong>, with more
-                  universities unlocking next.
+                  Select <strong>All Campuses in Nigeria</strong>, pick any
+                  Nigerian campus, or write your campus below. Ads are visible
+                  across campuses nationwide so students everywhere can discover
+                  your offer.
                 </p>
               </div>
 
-              <div className="grid gap-2 sm:grid-cols-2">
-                {SPONSORED_AD_CAMPUSES.map((campus) => {
-                  const selected = targetCampus === campus.code;
+              {/* Quick Select: All Campuses in Nigeria + Popular Nigerian Campuses */}
+              <div className="flex flex-wrap gap-1.5">
+                {SPONSORED_AD_CAMPUSES.slice(0, 13).map((campus) => {
+                  const selected =
+                    targetCampus.trim().toLowerCase() ===
+                    campus.code.toLowerCase();
+                  const isNationwide =
+                    campus.code === ALL_NIGERIA_CAMPUSES_VALUE;
                   return (
                     <button
                       key={campus.code}
                       type="button"
-                      disabled={!campus.available}
                       onClick={() => setTargetCampus(campus.code)}
-                      className={`flex items-start justify-between gap-2 rounded-2xl border p-3 text-left transition ${
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition ${
                         selected
-                          ? "border-neutral-950 bg-amber-50 ring-2 ring-[#FCBC0C]/40"
-                          : campus.available
-                            ? "border-neutral-200 bg-white hover:border-neutral-400"
-                            : "cursor-not-allowed border-neutral-200/70 bg-neutral-50 opacity-60"
+                          ? "border-neutral-950 bg-[#FCBC0C] text-neutral-950 shadow-2xs"
+                          : isNationwide
+                            ? "border-amber-300 bg-amber-50 text-[#A36D00] hover:border-neutral-950"
+                            : "border-neutral-200 bg-[#FAFAF8] text-neutral-700 hover:border-neutral-400 hover:bg-white"
                       }`}
                     >
-                      <div className="min-w-0">
-                        <p className="text-xs font-extrabold text-neutral-950">
-                          {campus.code}
-                        </p>
-                        <p className="mt-0.5 truncate text-[11px] text-neutral-600">
-                          {campus.label}
-                        </p>
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase ${
-                          campus.available
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-neutral-200 text-neutral-600"
-                        }`}
-                      >
-                        {campus.available ? "Active" : "Soon"}
-                      </span>
+                      {isNationwide && <Globe className="h-3.5 w-3.5" />}
+                      <span>{campus.code}</span>
                     </button>
                   );
                 })}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block min-w-0">
+                  <span className="mb-1.5 block text-xs font-bold text-neutral-700">
+                    Choose Any Campus in Nigeria
+                  </span>
+                  <select
+                    value={
+                      SPONSORED_AD_CAMPUSES.some(
+                        (c) =>
+                          c.code.toLowerCase() ===
+                          targetCampus.trim().toLowerCase()
+                      )
+                        ? SPONSORED_AD_CAMPUSES.find(
+                            (c) =>
+                              c.code.toLowerCase() ===
+                              targetCampus.trim().toLowerCase()
+                          )?.code || ""
+                        : ""
+                    }
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setTargetCampus(e.target.value);
+                      }
+                    }}
+                    className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-neutral-950 focus:bg-white"
+                  >
+                    <option value="">Select from Nigerian campuses...</option>
+                    {SPONSORED_AD_CAMPUSES.map((campus) => (
+                      <option key={campus.code} value={campus.code}>
+                        {campus.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block min-w-0">
+                  <span className="mb-1.5 block text-xs font-bold text-neutral-700">
+                    Or Write Your Campus(es)
+                  </span>
+                  <div className="relative">
+                    <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                    <input
+                      type="text"
+                      required
+                      maxLength={120}
+                      value={targetCampus}
+                      onChange={(e) => setTargetCampus(e.target.value)}
+                      placeholder="e.g. FUTA, UNILAG, FUOYE or All Campuses in Nigeria"
+                      className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] py-2.5 pl-9 pr-3.5 text-sm outline-none focus:border-neutral-950 focus:bg-white"
+                    />
+                  </div>
+                </label>
+              </div>
+
+              <div className="flex items-start gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-[11px] font-semibold text-amber-950">
+                <Globe className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
+                <span>
+                  Cross-campus delivery is active: an ad created for{" "}
+                  <strong>
+                    {normalizeTargetCampusInput(targetCampus).label}
+                  </strong>{" "}
+                  is also visible to students from other campuses across
+                  Jomvera.
+                </span>
               </div>
             </div>
 
@@ -1139,7 +1235,11 @@ export default function SponsoredAdsManager({
                   4. Campaign Duration &amp; Pricing
                 </h3>
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  Select how long your Sponsored Ad runs on {targetCampus} feeds.
+                  Select how long your Sponsored Ad runs across{" "}
+                  <strong>
+                    {normalizeTargetCampusInput(targetCampus).label}
+                  </strong>{" "}
+                  and campus feeds.
                 </p>
               </div>
 
@@ -1268,8 +1368,8 @@ export default function SponsoredAdsManager({
                 No Sponsored Ad campaigns yet
               </p>
               <p className="mt-1 text-xs text-neutral-500">
-                Create your first FUTA campus promotion with an image or video
-                and preview it before payment.
+                Create your first campus promotion with an image or video and
+                preview it before payment.
               </p>
               <button
                 type="button"
@@ -1311,7 +1411,12 @@ export default function SponsoredAdsManager({
                           </span>
                           <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-0.5 text-[10px] font-bold text-neutral-700">
                             <MapPin className="h-3 w-3" />
-                            {(campaign.target_campuses || ["FUTA"]).join(", ")}
+                            {(
+                              campaign.target_campuses &&
+                              campaign.target_campuses.length > 0
+                                ? campaign.target_campuses
+                                : [ALL_NIGERIA_CAMPUSES_VALUE]
+                            ).join(", ")}
                           </span>
                         </div>
                         <h3 className="text-base font-extrabold text-neutral-950">
@@ -1461,12 +1566,12 @@ export default function SponsoredAdsManager({
                             href={campaign.destination_url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2563EB] hover:underline"
+                            className="inline-flex max-w-full items-center gap-1 break-all text-[11px] font-bold text-[#2563EB] hover:underline"
                           >
-                            <span>
+                            <span className="truncate">
                               {campaign.cta_label} · {campaign.destination_url}
                             </span>
-                            <ArrowUpRight className="h-3 w-3" />
+                            <ArrowUpRight className="h-3 w-3 shrink-0" />
                           </a>
                         )}
                       </div>
@@ -1598,7 +1703,12 @@ export default function SponsoredAdsManager({
                           )}
                         </span>
                         <span>
-                          Campus: {(campaign.target_campuses || ["FUTA"]).join(", ")}
+                          Campus:{" "}
+                          {(campaign.target_campuses &&
+                          campaign.target_campuses.length > 0
+                            ? campaign.target_campuses
+                            : [ALL_NIGERIA_CAMPUSES_VALUE]
+                          ).join(", ")}
                         </span>
                         {campaign.payment_reference && (
                           <span className="font-mono text-[10px]">
@@ -1757,7 +1867,7 @@ export default function SponsoredAdsManager({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-5"
+            className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl space-y-5 sm:p-6"
           >
             <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-4">
               <div>
@@ -1789,10 +1899,14 @@ export default function SponsoredAdsManager({
                   {receiptCampaign.duration_days}-day promotion
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-neutral-500">Target Campus</span>
-                <span className="font-bold text-neutral-900">
-                  {(receiptCampaign.target_campuses || ["FUTA"]).join(", ")}
+              <div className="flex items-start justify-between gap-3">
+                <span className="shrink-0 text-neutral-500">Target Campus</span>
+                <span className="text-right font-bold text-neutral-900">
+                  {(receiptCampaign.target_campuses &&
+                  receiptCampaign.target_campuses.length > 0
+                    ? receiptCampaign.target_campuses
+                    : [ALL_NIGERIA_CAMPUSES_VALUE]
+                  ).join(", ")}
                 </span>
               </div>
               <div className="flex items-center justify-between">

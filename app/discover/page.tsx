@@ -5,9 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import AppShell from "@/components/jomvera/AppShell";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
-import ExplorePanel, {
-  ExploreSearchCategory,
-} from "@/components/jomvera/ExplorePanel";
 import SponsoredAdsManager from "@/components/jomvera/SponsoredAdsManager";
 import {
   BUSINESS_CATEGORIES,
@@ -22,7 +19,8 @@ import {
 } from "@/lib/media/client-compress";
 import { socialStore } from "@/lib/jomvera-store";
 import {
-  SUBSCRIPTION_PLANS,
+  CAMPUS_BUSINESS_PLANS,
+  type CampusBusinessPlanTier,
   type SponsoredAdCampaignId,
 } from "@/types/database";
 import { isSponsoredAdCampaignId } from "@/lib/subscriptions";
@@ -35,7 +33,6 @@ import {
   Flame,
   ArrowRight,
   Tag,
-  Compass,
   Store,
   Loader2,
   Plus,
@@ -50,28 +47,23 @@ import {
 
 function DiscoverBusinessesContent() {
   const searchParams = useSearchParams();
-  const initialExploreQuery = searchParams.get("q") || "";
-  const initialExploreTab =
-    (searchParams.get("tab") as ExploreSearchCategory) || "posts";
   const advertiseParam = searchParams.get("advertise");
   const purposeParam = searchParams.get("purpose");
-  const initialView: "businesses" | "trending" | "ads" =
+  const initialView: "businesses" | "ads" =
     searchParams.get("view") === "ads" ||
     Boolean(advertiseParam) ||
     purposeParam === "promoted_post"
       ? "ads"
-      : searchParams.get("view") === "trending" || Boolean(initialExploreQuery)
-        ? "trending"
-        : "businesses";
+      : "businesses";
   const initialAdPlan: SponsoredAdCampaignId = isSponsoredAdCampaignId(
     advertiseParam
   )
     ? advertiseParam
     : "PROMO_7_DAYS";
 
-  const [discoverView, setDiscoverView] = useState<
-    "businesses" | "trending" | "ads"
-  >(initialView);
+  const [discoverView, setDiscoverView] = useState<"businesses" | "ads">(
+    initialView
+  );
   const [settings] = useState(() => socialStore.getSettings());
   const [businesses, setBusinesses] = useState<BusinessProfile[]>(() =>
     socialStore.getBusinesses()
@@ -81,8 +73,10 @@ function DiscoverBusinessesContent() {
     "all" | BusinessCategoryId
   >("all");
 
-  // Campus Business Listing Modal (isolated ₦5,000/mo — never affects user account badge)
+  // Campus Business Listing Modal (Basic ₦8,000/mo & Premium ₦12,000/mo — isolated from user badge)
   const [listBizOpen, setListBizOpen] = useState(false);
+  const [bizPlanTier, setBizPlanTier] = useState<CampusBusinessPlanTier>("basic");
+  const selectedBizPlan = CAMPUS_BUSINESS_PLANS[bizPlanTier];
   const [bizName, setBizName] = useState("");
   const [bizCategory, setBizCategory] = useState<BusinessCategoryId>("food");
   const [bizType, setBizType] = useState<"Local Business" | "Corporate Brand">(
@@ -197,9 +191,13 @@ function DiscoverBusinessesContent() {
         }
 
         if (active) {
+          const paidPlanParam = params.get("businessPlan");
+          const paidPlanMeta =
+            paidPlanParam === "premium"
+              ? CAMPUS_BUSINESS_PLANS.premium
+              : CAMPUS_BUSINESS_PLANS.basic;
           setBizBanner({
-            message:
-              "Payment verified! Your Campus Business Profile is now live in the Campus Businesses feed on your ₦5,000/month plan. Your personal user account was not changed.",
+            message: `Payment verified! Your ${paidPlanMeta.name} (₦${paidPlanMeta.amount.toLocaleString("en-NG")}/month) is now live in the Campus Businesses feed. Your personal user account was not changed.`,
             slug: data.businessSlug || callbackSlug || null,
           });
         }
@@ -217,6 +215,7 @@ function DiscoverBusinessesContent() {
           params.delete("payment");
           params.delete("purpose");
           params.delete("businessSlug");
+          params.delete("businessPlan");
           const query = params.toString();
           window.history.replaceState(
             {},
@@ -338,6 +337,7 @@ function DiscoverBusinessesContent() {
           planTier: "BUSINESS",
           billingCycle: "monthly",
           businessScope: "campus_listing",
+          businessPlanTier: bizPlanTier,
           businessId: createdBiz.id,
           businessSlug: createdBiz.slug,
           businessName: createdBiz.name,
@@ -393,18 +393,14 @@ function DiscoverBusinessesContent() {
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-5">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
-              {discoverView === "trending"
-                ? "Trending & Explore"
-                : discoverView === "ads"
-                  ? "Jomvera Sponsored Ads"
-                  : "Discover Campus Businesses & Offers"}
+              {discoverView === "ads"
+                ? "Jomvera Sponsored Ads"
+                : "Discover Campus Businesses & Offers"}
             </h1>
             <p className="mt-1 text-xs text-neutral-500 sm:text-sm">
-              {discoverView === "trending"
-                ? "Explore trending campus gist, popular hashtags, suggested creators, and interest feeds."
-                : discoverView === "ads"
-                  ? "Create image or video ads, target FUTA, preview before paying, track impressions & clicks, pause or cancel campaigns, and view receipts."
-                  : "Find food spots, fashion studios, hostels, gadgets, delivery, and student discounts around your university."}
+              {discoverView === "ads"
+                ? "Create image or video ads, target CAMPUS, preview before paying, track impressions & clicks, pause or cancel campaigns, and view receipts."
+                : "Find food spots, fashion studios, hostels, gadgets, delivery, and student discounts around your university."}
             </p>
           </div>
 
@@ -420,8 +416,8 @@ function DiscoverBusinessesContent() {
           </div>
         </div>
 
-        {/* Discover Section Switcher: Businesses & Offers | Sponsored Ads | Trending & Explore */}
-        <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-neutral-200 bg-white p-1.5">
+        {/* Discover Section Switcher: Businesses & Offers | Sponsored Ads */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-neutral-200 bg-white p-1.5">
           <button
             type="button"
             onClick={() => setDiscoverView("businesses")}
@@ -457,37 +453,12 @@ function DiscoverBusinessesContent() {
             />
             <span className="truncate">Sponsored Ads</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => setDiscoverView("trending")}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-extrabold transition ${
-              discoverView === "trending"
-                ? "bg-neutral-950 text-white shadow-xs"
-                : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
-            }`}
-          >
-            <Compass
-              className={`h-4 w-4 shrink-0 ${
-                discoverView === "trending"
-                  ? "text-[#FCBC0C]"
-                  : "text-neutral-400"
-              }`}
-            />
-            <span className="truncate">Trending &amp; Explore</span>
-          </button>
         </div>
 
         {discoverView === "ads" ? (
           <SponsoredAdsManager
             initialCampaignPlan={initialAdPlan}
             callbackPath="/discover"
-          />
-        ) : discoverView === "trending" ? (
-          <ExplorePanel
-            initialQuery={initialExploreQuery}
-            initialTab={initialExploreTab}
-            showHeading={false}
           />
         ) : (
           <>
@@ -539,7 +510,7 @@ function DiscoverBusinessesContent() {
             className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2.5 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#eab00a]"
           >
             <Plus className="h-4 w-4" />
-            <span>List Your Business (₦5,000/mo)</span>
+            <span>List Your Business (From ₦8,000/mo)</span>
           </button>
         </div>
 
@@ -774,16 +745,16 @@ function DiscoverBusinessesContent() {
           <form
             onSubmit={(e) => void handleCreateCampusBusiness(e)}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-lg space-y-3.5 overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-6"
+            className="max-h-[92vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-base font-extrabold text-neutral-950">
+                <h3 className="text-base font-extrabold text-neutral-950 sm:text-lg">
                   List Your Campus Business
                 </h3>
                 <p className="mt-0.5 text-[11px] text-neutral-500">
-                  Appears in the Campus Businesses feed only — keeps your
-                  personal Jomvera account and badge unchanged.
+                  Choose Basic (₦8,000/mo) or Premium (₦12,000/mo) — appears in
+                  Campus Businesses only without altering your personal account.
                 </p>
               </div>
               <button
@@ -791,28 +762,83 @@ function DiscoverBusinessesContent() {
                 disabled={bizSubmitting}
                 onClick={() => setListBizOpen(false)}
                 aria-label="Close modal"
-                className="rounded-full bg-neutral-100 p-1.5 text-neutral-500 hover:text-neutral-950"
+                className="cursor-pointer rounded-full bg-neutral-100 p-1.5 text-neutral-500 hover:text-neutral-950"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-extrabold text-neutral-950">
-                  <CreditCard className="h-3.5 w-3.5 text-[#A36D00]" />
-                  <span>Campus Business Profile Plan</span>
-                </span>
-                <span className="rounded-full bg-neutral-950 px-2.5 py-0.5 text-[11px] font-black text-[#FCBC0C]">
-                  ₦{SUBSCRIPTION_PLANS.BUSINESS.amount.toLocaleString("en-NG")}
-                  /month
-                </span>
-              </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-neutral-700">
-                Includes your dedicated Campus Business page, verified blue
-                business badge on your listing, WhatsApp enquiry button,
-                products/services menu, and business updates.
-              </p>
+            {/* Two Selectable Campus Business Plan Cards: Basic ₦8,000 & Premium ₦12,000 */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {(["basic", "premium"] as const).map((tierKey) => {
+                const plan = CAMPUS_BUSINESS_PLANS[tierKey];
+                const isSelected = bizPlanTier === tierKey;
+                const isPremium = tierKey === "premium";
+                return (
+                  <button
+                    key={tierKey}
+                    type="button"
+                    onClick={() => setBizPlanTier(tierKey)}
+                    className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-4 text-left transition ${
+                      isSelected
+                        ? "border-neutral-950 bg-amber-50/90 ring-2 ring-[#FCBC0C]"
+                        : "border-neutral-200 bg-[#FAFAF8] hover:border-neutral-400"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 text-xs font-black text-neutral-950">
+                          <CreditCard className="h-3.5 w-3.5 text-[#A36D00]" />
+                          <span>{plan.name}</span>
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[9px] font-black uppercase ${
+                            isPremium
+                              ? "bg-[#FCBC0C] text-neutral-950"
+                              : "bg-neutral-950 text-[#FCBC0C]"
+                          }`}
+                        >
+                          {plan.badge}
+                        </span>
+                      </div>
+
+                      <p className="mt-2 text-2xl font-black tracking-tight text-neutral-950">
+                        ₦{plan.amount.toLocaleString("en-NG")}
+                        <span className="text-xs font-bold text-neutral-500">
+                          /month
+                        </span>
+                      </p>
+                      <p className="mt-1 text-[11px] leading-snug text-neutral-600">
+                        {plan.tagline}
+                      </p>
+
+                      <ul className="mt-3 space-y-1.5 border-t border-neutral-200/80 pt-3">
+                        {plan.features.map((feat) => (
+                          <li
+                            key={feat}
+                            className="flex items-start gap-1.5 text-[11px] font-semibold leading-snug text-neutral-800"
+                          >
+                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="mt-3 pt-1">
+                      <span
+                        className={`inline-flex w-full items-center justify-center rounded-full py-1.5 text-[11px] font-extrabold ${
+                          isSelected
+                            ? "bg-neutral-950 text-[#FCBC0C]"
+                            : "border border-neutral-300 bg-white text-neutral-700"
+                        }`}
+                      >
+                        {isSelected ? "Selected Plan ✓" : `Select ${plan.name.split(" ")[0]}`}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
             {bizError && (
@@ -1137,9 +1163,9 @@ function DiscoverBusinessesContent() {
                 </>
               ) : (
                 <span>
-                  Pay ₦
-                  {SUBSCRIPTION_PLANS.BUSINESS.amount.toLocaleString("en-NG")}
-                  /month &amp; Publish Business
+                  Pay ₦{selectedBizPlan.amount.toLocaleString("en-NG")}/month
+                  &amp; Publish {bizPlanTier === "premium" ? "Premium" : "Basic"}{" "}
+                  Business
                 </span>
               )}
             </button>

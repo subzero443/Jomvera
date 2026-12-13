@@ -22,10 +22,11 @@ import {
   Smile,
   Store,
   Calendar,
-  Laugh,
   Video,
-  Gift,
+  Megaphone,
   Users,
+  CheckCircle2,
+  X,
 } from "lucide-react";
 
 type PillarFilter = "all" | Exclude<PillarId, "entertainment">;
@@ -48,10 +49,23 @@ export default function LandingPageClient() {
   const [selectedOpportunity, setSelectedOpportunity] =
     useState<OpportunityItem | null>(null);
   const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [subscribedEmail, setSubscribedEmail] = useState("");
+  const [newsletterPopupOpen, setNewsletterPopupOpen] = useState(false);
   const [newsletterStatus, setNewsletterStatus] = useState<
     "idle" | "loading" | "success" | "error"
   >("idle");
   const footerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!newsletterPopupOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setNewsletterPopupOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [newsletterPopupOpen]);
 
   useEffect(() => {
     const footer = footerRef.current;
@@ -98,25 +112,22 @@ export default function LandingPageClient() {
 
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newsletterEmail.trim()) return;
+    const submitted = newsletterEmail.trim();
+    if (!submitted) return;
     setNewsletterStatus("loading");
     try {
-      const res = await fetch("/api/newsletter", {
+      await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: newsletterEmail }),
+        body: JSON.stringify({ email: submitted }),
       });
-      if (res.ok) {
-        setNewsletterStatus("success");
-        setNewsletterEmail("");
-      } else {
-        // Fallback gracefully if backend DB isn't configured in local preview
-        setNewsletterStatus("success");
-        setNewsletterEmail("");
-      }
     } catch {
+      // Fallback gracefully if backend DB isn't configured in local preview
+    } finally {
+      setSubscribedEmail(submitted);
       setNewsletterStatus("success");
       setNewsletterEmail("");
+      setNewsletterPopupOpen(true);
     }
   };
 
@@ -393,7 +404,7 @@ export default function LandingPageClient() {
         </div>
       </section>
 
-      {/* HOW TO EARN SECTION */}
+      {/* HOW TO EARN & REACH CAMPUS AUDIENCES SECTION */}
       <section
         id="earn"
         className="border-t border-neutral-200/80 bg-[#FAFAF8] py-16 sm:py-24"
@@ -402,104 +413,195 @@ export default function LandingPageClient() {
           <div className="mx-auto max-w-3xl text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-900">
               <Zap className="h-3.5 w-3.5 text-[#E5A00D]" />
-              <span>How to earn</span>
+              <span>How to earn &amp; reach students</span>
             </span>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl">
-              Turn your campus influence into income.
+              Grow as a creator or reach student &amp; campus audiences.
             </h2>
             <p className="mt-3 text-base text-neutral-600 sm:text-lg">
-              Create relatable content, grow an engaged audience and invite friends.
-              Jomvera gives your talent and community more ways to earn.
+              Monetize your campus content as a verified creator, list your
+              local business around campus, or promote directly to students
+              through Jomvera Sponsored Ads.
             </p>
           </div>
 
           <div className="mt-10 grid gap-5 lg:grid-cols-3">
-            {[
-              {
-                icon: Laugh,
-                label: "Post & grow",
-                title: "Earn from memes and campus content",
-                description:
-                  "Share relatable memes, campus gist, videos and polls. Consistent engagement can attract paid opportunities and brand collaborations.",
-                steps: ["Post original content", "Grow your audience", "Unlock paid opportunities"],
-                accent: "bg-amber-50 text-amber-700",
-              },
-              {
-                icon: Video,
-                label: "For creators",
-                title: "Monetize your content and skills",
-                description:
-                  "Turn your audience into income through paid creator projects, sponsored content, live collaborations and creative services.",
-                steps: ["Build a strong profile", "Share your best work", "Receive paid offers"],
-                accent: "bg-violet-50 text-violet-700",
-              },
-              {
-                icon: Gift,
-                label: "Refer friends",
-                title: "Invite 5 friends. Earn ₦3,000.",
-                description:
-                  "Share Jomvera with friends who join and become active. Once five eligible referrals are confirmed, receive ₦3,000.",
-                steps: ["Share your referral link", "Five friends join", "Receive ₦3,000"],
-                accent: "bg-emerald-50 text-emerald-700",
-              },
-            ].map((method) => {
-              const Icon = method.icon;
-              return (
-                <article
-                  key={method.title}
-                  className="flex flex-col rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xs"
-                >
-                  <div className={`flex h-11 w-11 items-center justify-center rounded-2xl ${method.accent}`}>
-                    <Icon className="h-5 w-5" />
+            {/* 1. Jomvera Creator Pro */}
+            <article className="flex flex-col rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xs">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-[#A36D00]">
+                  <Video className="h-5 w-5" />
+                </div>
+                <span className="rounded-full bg-[#FCBC0C] px-3 py-1 text-xs font-black text-neutral-950">
+                  ₦3,500 / month
+                </span>
+              </div>
+              <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#C68400]">
+                Jomvera Creator Pro
+              </p>
+              <h3 className="mt-2 text-xl font-extrabold leading-tight text-neutral-950">
+                Grow &amp; monetize your campus audience
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+                Share relatable memes, campus gist, photos, and short videos.
+                Upgrade to Creator Pro for the verified yellow creator badge,
+                Creator Studio content &amp; monetisation analytics, and wider
+                campus discovery.
+              </p>
+              <ol className="mt-5 space-y-2.5">
+                {[
+                  "Share original campus content & videos",
+                  "Upgrade to Creator Pro (₦3,500/month)",
+                  "Unlock Creator Studio analytics & paid collaborations",
+                ].map((step, index) => (
+                  <li
+                    key={step}
+                    className="flex items-center gap-2.5 text-xs font-bold text-neutral-800"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[10px]">
+                      {index + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </article>
+
+            {/* 2. Campus Business Profile Listing */}
+            <article className="flex flex-col rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xs">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-neutral-950 text-[#FCBC0C]">
+                  <Store className="h-5 w-5" />
+                </div>
+                <span className="rounded-full bg-neutral-950 px-3 py-1 text-xs font-black text-[#FCBC0C]">
+                  ₦8,000 – ₦12,000 / mo
+                </span>
+              </div>
+              <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#C68400]">
+                Campus Business Listing
+              </p>
+              <h3 className="mt-2 text-xl font-extrabold leading-tight text-neutral-950">
+                Put your business in front of students around campus
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+                Food vendors, fashion brands, hostels, barbers, tech services,
+                and delivery shops can launch a dedicated Campus Business page
+                in Discover with photos, videos, WhatsApp link, offers, and
+                catalog—kept separate from your personal account.
+              </p>
+              <ol className="mt-5 space-y-2.5">
+                {[
+                  "Create your dedicated Campus Business page in Discover",
+                  "Choose Basic (₦8,000/mo) or Premium (₦12,000/mo) plan",
+                  "Reach students with WhatsApp orders, offers & followers",
+                ].map((step, index) => (
+                  <li
+                    key={step}
+                    className="flex items-center gap-2.5 text-xs font-bold text-neutral-800"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[10px]">
+                      {index + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </article>
+
+            {/* 3. Jomvera Sponsored Ads */}
+            <article className="flex flex-col rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xs">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-[#A36D00]">
+                  <Megaphone className="h-5 w-5" />
+                </div>
+                <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-black text-[#A36D00]">
+                  From ₦3,000
+                </span>
+              </div>
+              <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#C68400]">
+                Jomvera Sponsored Ads
+              </p>
+              <h3 className="mt-2 text-xl font-extrabold leading-tight text-neutral-950">
+                Promote products, events &amp; brands to campus feeds
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+                Reach student and campus audiences directly in feeds and
+                Discover with clearly labelled Sponsored photo or video posts,
+                WhatsApp or website links, and live impression &amp; click
+                tracking.
+              </p>
+
+              <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3">
+                {[
+                  { duration: "3-day promotion", price: "₦3,000" },
+                  { duration: "7-day promotion", price: "₦5,000" },
+                  { duration: "14-day promotion", price: "₦9,000" },
+                  { duration: "30-day promotion", price: "₦15,000" },
+                ].map((tier) => (
+                  <div
+                    key={tier.duration}
+                    className="rounded-xl border border-neutral-200/80 bg-white px-2.5 py-2"
+                  >
+                    <p className="text-[10px] font-bold text-neutral-500">
+                      {tier.duration}
+                    </p>
+                    <p className="mt-0.5 text-sm font-black text-neutral-950">
+                      {tier.price}
+                    </p>
                   </div>
-                  <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#C68400]">
-                    {method.label}
-                  </p>
-                  <h3 className="mt-2 text-xl font-extrabold leading-tight text-neutral-950">
-                    {method.title}
-                  </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-                    {method.description}
-                  </p>
-                  <ol className="mt-5 space-y-2.5">
-                    {method.steps.map((step, index) => (
-                      <li
-                        key={step}
-                        className="flex items-center gap-2.5 text-xs font-bold text-neutral-800"
-                      >
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-100 text-[10px]">
-                          {index + 1}
-                        </span>
-                        {step}
-                      </li>
-                    ))}
-                  </ol>
-                </article>
-              );
-            })}
+                ))}
+              </div>
+
+              <ol className="mt-4 space-y-2">
+                {[
+                  "Upload ad image/video & add WhatsApp or website link",
+                  "Select target campus & preview before payment",
+                  "Monitor live impressions, clicks & campaign receipts",
+                ].map((step, index) => (
+                  <li
+                    key={step}
+                    className="flex items-center gap-2.5 text-xs font-bold text-neutral-800"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[10px]">
+                      {index + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </article>
           </div>
 
           <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-3xl border border-neutral-200 bg-neutral-950 px-6 py-5 text-center sm:flex-row sm:text-left">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-[#FCBC0C]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#FCBC0C]">
                 <Users className="h-5 w-5" />
               </span>
               <div>
                 <p className="text-sm font-extrabold text-white">
-                  Invite 5 friends. Unlock ₦3,000.
+                  Reach student &amp; campus audiences with transparent pricing.
                 </p>
                 <p className="mt-0.5 text-xs text-neutral-400">
-                  Referral rewards are available after Jomvera verifies eligible sign-ups.
+                  Creator Pro ₦3,500/mo · Campus Business Basic ₦8,000/mo &amp;
+                  Premium ₦12,000/mo · Sponsored Ads ₦3,000–₦15,000 via Paystack.
                 </p>
               </div>
             </div>
-            <Link
-              href="/register"
-              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#FCBC0C] px-5 py-2.5 text-xs font-extrabold text-neutral-950"
-            >
-              <span>Join Jomvera</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <Link
+                href="/subscriptions"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-white/20"
+              >
+                <span>View Plans</span>
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#FCBC0C] px-5 py-2.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#eab00a]"
+              >
+                <span>Get Started</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -610,9 +712,23 @@ export default function LandingPageClient() {
               </p>
 
               {newsletterStatus === "success" ? (
-                <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">
-                  You&apos;re in! Watch your inbox for this week&apos;s curated
-                  Jomvera opportunities & campus highlights.
+                <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-sm font-semibold text-neutral-950 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#E5A00D]" />
+                    <span>
+                      You&apos;re subscribed! Watch{" "}
+                      <span className="font-extrabold">{subscribedEmail}</span>{" "}
+                      for weekly verified scholarships, internships, and top
+                      campus gist.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setNewsletterStatus("idle")}
+                    className="shrink-0 self-start rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950 sm:self-center cursor-pointer"
+                  >
+                    Add another email
+                  </button>
                 </div>
               ) : (
                 <form
@@ -785,6 +901,73 @@ export default function LandingPageClient() {
         opportunity={selectedOpportunity}
         onClose={() => setSelectedOpportunity(null)}
       />
+
+      {/* NEWSLETTER SUBSCRIPTION CONFIRMATION POPUP */}
+      {newsletterPopupOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="newsletter-subscribed-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/65 p-4 backdrop-blur-sm"
+          onClick={() => setNewsletterPopupOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md overflow-hidden rounded-3xl border border-neutral-200 bg-white p-6 text-center shadow-2xl sm:p-7"
+          >
+            <button
+              type="button"
+              onClick={() => setNewsletterPopupOpen(false)}
+              aria-label="Close popup"
+              className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-[#FAFAF8] text-neutral-600 transition hover:border-neutral-950 hover:text-neutral-950 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FCBC0C] text-neutral-950 shadow-[0_10px_28px_rgba(252,188,12,0.4)]">
+              <CheckCircle2 className="h-7 w-7 stroke-[2.4]" />
+            </div>
+
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#A36D00]">
+              Jomvera Drops
+            </span>
+
+            <h3
+              id="newsletter-subscribed-title"
+              className="mt-3 text-2xl font-black tracking-tight text-neutral-950"
+            >
+              You&apos;ve Subscribed!
+            </h3>
+
+            <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+              <span className="font-extrabold text-neutral-950">
+                {subscribedEmail}
+              </span>{" "}
+              is now subscribed to Jomvera Drops. Watch your inbox for weekly
+              verified scholarships, remote internships, paid contracts, and top
+              campus gist.
+            </p>
+
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+              <button
+                type="button"
+                onClick={() => setNewsletterPopupOpen(false)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 py-2.5 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 sm:w-auto cursor-pointer"
+              >
+                <span>Awesome, got it</span>
+              </button>
+              <Link
+                href="/register"
+                onClick={() => setNewsletterPopupOpen(false)}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-6 py-2.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#eab00a] sm:w-auto"
+              >
+                <span>Join Jomvera</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

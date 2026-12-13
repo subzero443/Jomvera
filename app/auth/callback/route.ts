@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
         const handle = user.user_metadata?.handle;
         const destination =
           typeof handle === "string" && handle
-            ? `/${encodeURIComponent(handle)}/profile`
+            ? `/${encodeURIComponent(handle)}/home`
             : "/home";
         return NextResponse.redirect(new URL(destination, request.url));
       }

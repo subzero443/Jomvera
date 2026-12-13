@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/jomvera/AppShell";
 import ProfileMediaEditor from "@/components/jomvera/ProfileMediaEditor";
+import ThemeToggle, { useJomveraTheme } from "@/components/jomvera/ThemeToggle";
 import {
   mergeAuthenticatedProfile,
   socialStore,
@@ -21,8 +22,11 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  Moon,
+  Palette,
   ShieldBan,
   Sparkles,
+  Sun,
   Trash2,
   Trophy,
   User,
@@ -36,6 +40,7 @@ type AccountOverview = {
 };
 
 const SECTION_LINKS = [
+  { id: "appearance", label: "Appearance" },
   { id: "profile", label: "Profile" },
   { id: "creator-studio", label: "Creator Studio" },
   { id: "account", label: "Account" },
@@ -392,6 +397,8 @@ export default function SettingsPage() {
     }
   };
 
+  const { isDark, setTheme } = useJomveraTheme();
+
   const usernameSlug =
     settings.currentUsername && settings.currentUsername !== "member"
       ? encodeURIComponent(settings.currentUsername.toLowerCase())
@@ -439,6 +446,92 @@ export default function SettingsPage() {
             </a>
           ))}
         </nav>
+
+        {/* Appearance & Dark Theme */}
+        <section
+          id="appearance"
+          className="scroll-mt-28 space-y-4 rounded-3xl border border-neutral-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6"
+        >
+          <SectionHeader
+            icon={Palette}
+            title="Appearance & Theme"
+            description="Switch between Jomvera Classic Light and Jomvera Midnight Dark."
+          />
+
+          <div className="flex items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-[#FAFAF8] px-4 py-3.5">
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-neutral-950">
+                Dark Theme
+              </p>
+              <p className="text-xs text-neutral-500">
+                {isDark
+                  ? "Midnight obsidian with Jomvera gold accents is active."
+                  : "Enable obsidian dark mode matched to Jomvera yellow & black."}
+              </p>
+            </div>
+            <ThemeToggle variant="switch" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setTheme("light")}
+              className={`jomvera-theme-preview-light group cursor-pointer rounded-2xl border p-3.5 text-left transition ${
+                !isDark
+                  ? "border-[#FCBC0C] ring-2 ring-[#FCBC0C]/40"
+                  : "border-neutral-200 opacity-80 hover:opacity-100"
+              }`}
+            >
+              <div className="preview-bar mb-2.5 flex items-center justify-between rounded-xl bg-neutral-100 px-2.5 py-2">
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950">
+                  <Sun className="h-3 w-3" />
+                </span>
+                <span className="h-1.5 w-10 rounded-full bg-[#FCBC0C]" />
+              </div>
+              <div className="space-y-1.5">
+                <div className="preview-line h-2 w-3/4 rounded-full bg-neutral-300" />
+                <div className="preview-line h-2 w-1/2 rounded-full bg-neutral-200" />
+              </div>
+              <p className="preview-label mt-3 flex items-center justify-between text-xs font-extrabold text-neutral-950">
+                <span>Light</span>
+                {!isDark && (
+                  <span className="rounded-full bg-[#FCBC0C] px-2 py-0.5 text-[10px] font-black text-neutral-950">
+                    Active
+                  </span>
+                )}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTheme("dark")}
+              className={`group cursor-pointer rounded-2xl border p-3.5 text-left transition ${
+                isDark
+                  ? "border-[#FCBC0C] bg-[#0F0F13] ring-2 ring-[#FCBC0C]/45"
+                  : "border-neutral-800 bg-[#0F0F13] opacity-90 hover:opacity-100"
+              }`}
+            >
+              <div className="mb-2.5 flex items-center justify-between rounded-xl bg-[#1A1A22] px-2.5 py-2">
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950">
+                  <Moon className="h-3 w-3" />
+                </span>
+                <span className="h-1.5 w-10 rounded-full bg-[#FCBC0C]" />
+              </div>
+              <div className="space-y-1.5">
+                <div className="h-2 w-3/4 rounded-full bg-neutral-700" />
+                <div className="h-2 w-1/2 rounded-full bg-neutral-800" />
+              </div>
+              <p className="mt-3 flex items-center justify-between text-xs font-extrabold text-white">
+                <span>Dark</span>
+                {isDark && (
+                  <span className="rounded-full bg-[#FCBC0C] px-2 py-0.5 text-[10px] font-black text-neutral-950">
+                    Active
+                  </span>
+                )}
+              </p>
+            </button>
+          </div>
+        </section>
 
         {/* 1. Profile Appearance & Details */}
         <section

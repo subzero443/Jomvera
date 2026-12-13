@@ -523,10 +523,58 @@ export const SUBSCRIPTION_PLANS: Record<
   },
   BUSINESS: {
     name: "Business Profile",
-    amount: 5000,
+    amount: 8000,
     currency: "NGN",
     benefits:
-      "Turn your normal account into a Verified Business Profile — square brand avatar, royal blue business badge, business category label, and campus advertising tools",
+      "Launch a Verified Campus Business Profile with logo, gallery, WhatsApp orders, student discounts, and campus discovery.",
+  },
+};
+
+export type CampusBusinessPlanTier = "basic" | "premium";
+
+export interface CampusBusinessPlanSpec {
+  id: CampusBusinessPlanTier;
+  name: string;
+  badge: string;
+  amount: number;
+  currency: "NGN";
+  tagline: string;
+  features: readonly string[];
+}
+
+export const CAMPUS_BUSINESS_PLANS: Record<
+  CampusBusinessPlanTier,
+  CampusBusinessPlanSpec
+> = {
+  basic: {
+    id: "basic",
+    name: "Basic Business Profile",
+    badge: "Essential",
+    amount: 8000,
+    currency: "NGN",
+    tagline: "Everything you need to list your business and receive student orders.",
+    features: [
+      "Dedicated Campus Business Profile in Discover (separate from personal account)",
+      "Verified blue business badge, logo, cover photo & photo/video gallery",
+      "Direct WhatsApp order button, phone & campus gate directions",
+      "Products/services catalog, operating hours & student discount banner",
+      "Student follow button & live campus directory search listing",
+    ],
+  },
+  premium: {
+    id: "premium",
+    name: "Premium Business Profile",
+    badge: "Maximum Reach",
+    amount: 12000,
+    currency: "NGN",
+    tagline: "All Basic features plus advanced multi-campus student audience reach.",
+    features: [
+      "Everything included in Basic Business Profile (₦8,000/mo)",
+      "Featured Top Placement in Discover & Trending Campus Spots",
+      "Cross-Campus Audience Reach across FUTA, UNILAG, FUOYE & all Nigerian campuses",
+      "Priority student offer spotlight & direct follower promo updates",
+      "Profile visit, follower & WhatsApp click reach insights + priority support",
+    ],
   },
 };
 
@@ -620,30 +668,284 @@ export type SponsoredAdStatus =
   | "completed"
   | "cancelled";
 
+export const ALL_NIGERIA_CAMPUSES_VALUE = "All Campuses in Nigeria";
+
 export const SPONSORED_AD_CAMPUSES = [
   {
-    code: "FUTA",
-    label: "FUTA (Federal University of Technology, Akure)",
+    code: ALL_NIGERIA_CAMPUSES_VALUE,
+    label: "All Campuses in Nigeria (Nationwide Reach)",
     available: true,
-    note: "Initial launch campus",
+    note: "Nationwide",
+  },
+  {
+    code: "FUTA",
+    label: "FUTA — Federal University of Technology, Akure",
+    available: true,
+    note: "Active",
   },
   {
     code: "UNILAG",
-    label: "UNILAG (University of Lagos)",
-    available: false,
-    note: "Opening next",
+    label: "UNILAG — University of Lagos",
+    available: true,
+    note: "Active",
   },
   {
     code: "FUOYE",
-    label: "FUOYE (Federal University Oye-Ekiti)",
-    available: false,
-    note: "Opening next",
+    label: "FUOYE — Federal University Oye-Ekiti",
+    available: true,
+    note: "Active",
   },
   {
     code: "OAU",
-    label: "OAU (Obafemi Awolowo University)",
-    available: false,
-    note: "Opening next",
+    label: "OAU — Obafemi Awolowo University, Ile-Ife",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UI",
+    label: "UI — University of Ibadan",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UNIBEN",
+    label: "UNIBEN — University of Benin",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UNN",
+    label: "UNN — University of Nigeria, Nsukka",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UNILORIN",
+    label: "UNILORIN — University of Ilorin",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "ABU",
+    label: "ABU — Ahmadu Bello University, Zaria",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UNIPORT",
+    label: "UNIPORT — University of Port Harcourt",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "LASU",
+    label: "LASU — Lagos State University",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "FUNAAB",
+    label: "FUNAAB — Federal University of Agriculture, Abeokuta",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "EKSU",
+    label: "EKSU — Ekiti State University",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "AAUA",
+    label: "AAUA — Adekunle Ajasin University, Akungba",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "OOU",
+    label: "OOU — Olabisi Onabanjo University",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UNIZIK",
+    label: "UNIZIK — Nnamdi Azikiwe University, Awka",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "BUK",
+    label: "BUK — Bayero University, Kano",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UNIJOS",
+    label: "UNIJOS — University of Jos",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "FUTO",
+    label: "FUTO — Federal University of Technology, Owerri",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "FUTMINNA",
+    label: "FUTMINNA — Federal University of Technology, Minna",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "LAUTECH",
+    label: "LAUTECH — Ladoke Akintola University of Technology",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "DELSU",
+    label: "DELSU — Delta State University, Abraka",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UNICAL",
+    label: "UNICAL — University of Calabar",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UNIABUJA",
+    label: "UNIABUJA — University of Abuja",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UNIUYO",
+    label: "UNIUYO — University of Uyo",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "RSU",
+    label: "RSU — Rivers State University",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "MOUAU",
+    label: "MOUAU — Michael Okpara University of Agriculture",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UDUSOK",
+    label: "UDUSOK — Usmanu Danfodiyo University, Sokoto",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "ATBU",
+    label: "ATBU — Abubakar Tafawa Balewa University, Bauchi",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "BSU",
+    label: "BSU — Benue State University",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "KWASU",
+    label: "KWASU — Kwara State University",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "UNIOSUN",
+    label: "UNIOSUN — Osun State University",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "TASUED",
+    label: "TASUED — Tai Solarin University of Education",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "Covenant University",
+    label: "Covenant University, Ota",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "Babcock University",
+    label: "Babcock University, Ilishan-Remo",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "ABUAD",
+    label: "ABUAD — Afe Babalola University, Ado-Ekiti",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "Bowen University",
+    label: "Bowen University, Iwo",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "Bells University",
+    label: "Bells University of Technology, Ota",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "Redeemer's University",
+    label: "Redeemer's University, Ede",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "Landmark University",
+    label: "Landmark University, Omu-Aran",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "Nile University",
+    label: "Nile University of Nigeria, Abuja",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "Pan-Atlantic University",
+    label: "Pan-Atlantic University, Lagos",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "YABATECH",
+    label: "YABATECH — Yaba College of Technology",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "FedPoly Ado",
+    label: "Federal Polytechnic, Ado-Ekiti",
+    available: true,
+    note: "Active",
+  },
+  {
+    code: "Poly Ibadan",
+    label: "The Polytechnic, Ibadan",
+    available: true,
+    note: "Active",
   },
 ] as const;
 

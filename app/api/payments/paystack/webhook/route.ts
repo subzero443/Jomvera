@@ -9,6 +9,7 @@ import {
 } from "@/lib/subscriptions";
 import {
   fulfillSponsoredAdPayment,
+  fulfillSponsoredEventPayment,
   fulfillSubscriptionPayment,
 } from "@/lib/payments/paystack-fulfillment";
 import { SUBSCRIPTION_PLANS } from "@/types/database";
@@ -70,6 +71,21 @@ export async function POST(request: NextRequest) {
 
       if (payment.purpose === "promoted_post") {
         const result = await fulfillSponsoredAdPayment(
+          admin,
+          payment,
+          chargePayload
+        );
+        if (!result.ok) {
+          return NextResponse.json(
+            { error: result.error },
+            { status: result.statusCode }
+          );
+        }
+        return NextResponse.json({ received: true }, { status: 200 });
+      }
+
+      if (payment.purpose === "sponsored_event") {
+        const result = await fulfillSponsoredEventPayment(
           admin,
           payment,
           chargePayload

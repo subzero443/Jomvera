@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(request: NextRequest) {
   try {
@@ -11,6 +12,19 @@ export async function GET(request: NextRequest) {
 
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const countOnly = request.nextUrl.searchParams.get("count") === "1";
+    if (countOnly) {
+      const { count } = await supabase
+        .from("direct_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("recipient_id", user.id)
+        .eq("is_read", false);
+      return NextResponse.json(
+        { unreadCount: count ?? 0 },
+        { headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     const withUsername = (request.nextUrl.searchParams.get("with") || "")
@@ -81,9 +95,7 @@ export async function GET(request: NextRequest) {
           return {
             username: peer.handle,
             displayName: peer.full_name || `@${peer.handle}`,
-            avatarUrl:
-              peer.avatar_url ||
-              "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
+            avatarUrl: peer.avatar_url || null,
             isVerified: Boolean(peer.is_verified),
             isBusinessVerified:
               Boolean(peer.is_verified) &&
@@ -97,7 +109,14 @@ export async function GET(request: NextRequest) {
         })
         .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
-      return NextResponse.json({ conversations });
+      const unreadTotal = conversations.reduce(
+        (sum, conv) => sum + (conv.unreadCount || 0),
+        0
+      );
+      return NextResponse.json(
+        { conversations, unreadTotal },
+        { headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     if (!/^[a-z0-9_]{3,24}$/.test(withUsername)) {
@@ -109,13 +128,19 @@ export async function GET(request: NextRequest) {
 
     const { data: peer } = await supabase
       .from("profiles")
-      .select("id, handle, full_name, avatar_url")
+      .select(
+        "id, handle, full_name, avatar_url, campus, is_verified, subscription_tier, role"
+      )
       .eq("handle", withUsername)
       .is("deleted_at", null)
       .maybeSingle();
 
     if (!peer) {
-      return NextResponse.json({ messages: [] });
+      return NextResponse.json({
+        messages: [],
+        peer: null,
+        notFound: true,
+      });
     }
 
     const { data: rows, error } = await supabase
@@ -125,10 +150,10 @@ export async function GET(request: NextRequest) {
         `and(sender_id.eq.${user.id},recipient_id.eq.${peer.id}),and(sender_id.eq.${peer.id},recipient_id.eq.${user.id})`
       )
       .order("created_at", { ascending: true })
-      .limit(100);
+      .limit(200);
 
     if (error) {
-      return NextResponse.json({ messages: [], schemaPending: true });
+      return NextResponse.json({ messages: [], peer: null, schemaPending: true });
     }
 
     // Mark incoming messages from this peer as read
@@ -139,14 +164,27 @@ export async function GET(request: NextRequest) {
       .eq("recipient_id", user.id)
       .eq("is_read", false);
 
-    return NextResponse.json({
-      messages: (rows || []).map((row) => ({
-        id: row.id,
-        fromMe: row.sender_id === user.id,
-        content: row.content,
-        createdAt: row.created_at,
-      })),
-    });
+    return NextResponse.json(
+      {
+        peer: {
+          username: peer.handle,
+          displayName: peer.full_name || `@${peer.handle}`,
+          avatarUrl: peer.avatar_url || null,
+          campus: peer.campus || "",
+          isVerified: Boolean(peer.is_verified),
+          isBusinessVerified:
+            Boolean(peer.is_verified) &&
+            (peer.subscription_tier === "BUSINESS" || peer.role === "business"),
+        },
+        messages: (rows || []).map((row) => ({
+          id: row.id,
+          fromMe: row.sender_id === user.id,
+          content: row.content,
+          createdAt: row.created_at,
+        })),
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch {
     return NextResponse.json({ messages: [], conversations: [] });
   }
@@ -235,6 +273,71 @@ export async function POST(request: NextRequest) {
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Unable to send message.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const messageId = (request.nextUrl.searchParams.get("id") || "").trim();
+    if (!messageId) {
+      return NextResponse.json(
+        { error: "Message id is required." },
+        { status: 400 }
+      );
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const admin = createAdminClient();
+    const { data: msg } = await admin
+      .from("direct_messages")
+      .select("id, sender_id, recipient_id")
+      .eq("id", messageId)
+      .maybeSingle();
+
+    if (!msg) {
+      return NextResponse.json(
+        { error: "Message not found." },
+        { status: 404 }
+      );
+    }
+
+    if (msg.sender_id !== user.id && msg.recipient_id !== user.id) {
+      return NextResponse.json(
+        { error: "You can only delete messages in your own conversations." },
+        { status: 403 }
+      );
+    }
+
+    const { error: deleteError } = await admin
+      .from("direct_messages")
+      .delete()
+      .eq("id", messageId);
+
+    if (deleteError) {
+      return NextResponse.json(
+        { error: deleteError.message },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      id: messageId,
+      message: "Message deleted.",
+    });
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Unable to delete message.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

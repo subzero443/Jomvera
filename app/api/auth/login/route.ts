@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     const { data: profile } = await supabase
       .from("profiles")
       .select(
-        "role, status, full_name, handle, email, bio, campus, website_url, is_private, is_verified, subscription_tier"
+        "role, status, full_name, handle, email, bio, campus, website_url, avatar_url, banner_url, is_private, is_verified, subscription_tier"
       )
       .eq("id", authData.user.id)
       .single();
@@ -127,13 +127,15 @@ export async function POST(request: NextRequest) {
             bio: profile.bio,
             campus: profile.campus,
             website_url: profile.website_url,
+            avatar_url: profile.avatar_url ?? "",
+            banner_url: profile.banner_url ?? "",
             is_private: profile.is_private,
             is_verified: Boolean(profile.is_verified) || hasPaidSubscription,
             subscription_tier: effectiveSubscriptionTier,
           }
         : null,
       redirectPath: profile?.handle
-        ? `/${encodeURIComponent(profile.handle)}/profile`
+        ? `/${encodeURIComponent(profile.handle)}/home`
         : "/home",
     });
   } catch (err: unknown) {

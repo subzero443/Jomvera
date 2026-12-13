@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyPaystackTransaction } from "@/lib/paystack";
 import {
   fulfillSponsoredAdPayment,
+  fulfillSponsoredEventPayment,
   fulfillSubscriptionPayment,
 } from "@/lib/payments/paystack-fulfillment";
 
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
       .select("id, user_id, reference, amount, currency, purpose, metadata, status")
       .eq("reference", reference)
       .eq("user_id", user.id)
-      .in("purpose", ["subscription", "promoted_post"])
+      .in("purpose", ["subscription", "promoted_post", "sponsored_event"])
       .maybeSingle();
 
     if (paymentError || !payment) {
@@ -109,6 +110,30 @@ export async function GET(request: NextRequest) {
         postId: result.postId,
         campaignPlanId: result.campaignPlanId,
         campaignLabel: result.campaignLabel,
+        durationDays: result.durationDays,
+        paidAt: result.paidAt,
+        expiresAt: result.expiresAt,
+      });
+    }
+
+    if (payment.purpose === "sponsored_event") {
+      const result = await fulfillSponsoredEventPayment(
+        admin,
+        payment,
+        chargePayload
+      );
+      if (!result.ok) {
+        return NextResponse.json(
+          { error: result.error },
+          { status: result.statusCode }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        purpose: "sponsored_event",
+        message: `"${result.title}" is now live as a 7-day Sponsored Event Ad! It will automatically be removed after 7 days.`,
+        eventId: result.eventId,
         durationDays: result.durationDays,
         paidAt: result.paidAt,
         expiresAt: result.expiresAt,

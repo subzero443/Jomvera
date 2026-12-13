@@ -212,6 +212,7 @@ export async function runExpiredVideoCleanup(options?: {
           await admin
             .from("posts")
             .update({
+              deleted_at: nowIso,
               expired_at: post.expired_at || nowIso,
               deletion_status: "retained_external",
               deleted_media_at: nowIso,
@@ -253,10 +254,11 @@ export async function runExpiredVideoCleanup(options?: {
         }
 
         // Mark deleted & clear playable media references while preserving
-        // the post row and all analytics/engagement records (likes, comments, reposts).
-        const { error: updateError } = await admin
+        // a deletion notice record until dismissed by the user or admin.
+        const { data: updatedPostRow, error: updateError } = await admin
           .from("posts")
           .update({
+            deleted_at: nowIso,
             expired_at: post.expired_at || nowIso,
             deletion_status: "deleted",
             deleted_media_at: nowIso,
@@ -265,11 +267,33 @@ export async function runExpiredVideoCleanup(options?: {
             media_items: [],
           })
           .eq("id", post.id)
-          .eq("author_id", post.author_id);
+          .eq("author_id", post.author_id)
+          .select("content")
+          .maybeSingle();
 
         if (updateError) {
           throw new Error(updateError.message);
         }
+
+        const captionSnippet = (updatedPostRow?.content || "Video post")
+          .trim()
+          .slice(0, 72);
+        const formattedDeletedDate = new Date(nowIso).toLocaleString("en-NG", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        });
+
+        await admin.from("notifications").insert([
+          {
+            user_id: post.author_id,
+            title: "Expired Post Auto-Deleted",
+            message: `Your post "${captionSnippet}" reached its duration limit and was automatically deleted on ${formattedDeletedDate}.`,
+            type: "info",
+          },
+        ]);
 
         summary.deleted += 1;
       } catch (postErr: unknown) {

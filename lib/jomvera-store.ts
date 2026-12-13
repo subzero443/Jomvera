@@ -218,10 +218,14 @@ export function mergeAuthenticatedProfile(
   settings: UserSettingsState,
   profile: AuthenticatedProfile
 ): UserSettingsState {
+  const nextUsername =
+    profile.handle || profile.email?.split("@")[0] || "member";
+  const isDifferentAccount =
+    settings.currentUsername.toLowerCase() !== nextUsername.toLowerCase();
+
   return {
     ...settings,
-    currentUsername:
-      profile.handle || profile.email?.split("@")[0] || "member",
+    currentUsername: nextUsername,
     displayName: profile.full_name || "Jomvera Member",
     email: profile.email || "",
     isVerified: Boolean(profile.is_verified),
@@ -229,22 +233,30 @@ export function mergeAuthenticatedProfile(
       profile.subscription_tier !== undefined &&
       profile.subscription_tier !== null
         ? profile.subscription_tier
-        : settings.subscriptionTier || "STANDARD",
+        : isDifferentAccount
+          ? "STANDARD"
+          : settings.subscriptionTier || "STANDARD",
     businessCategory:
       profile.business_category !== undefined
         ? profile.business_category || ""
-        : settings.businessCategory || "",
+        : isDifferentAccount
+          ? ""
+          : settings.businessCategory || "",
     bio: profile.bio || "",
     campus: profile.campus || "",
     website: profile.website_url || "",
     avatarUrl:
       profile.avatar_url !== undefined
         ? profile.avatar_url || ""
-        : settings.avatarUrl || "",
+        : isDifferentAccount
+          ? ""
+          : settings.avatarUrl || "",
     bannerUrl:
       profile.banner_url !== undefined
         ? profile.banner_url || ""
-        : settings.bannerUrl || "",
+        : isDifferentAccount
+          ? ""
+          : settings.bannerUrl || "",
     isPrivate: Boolean(profile.is_private),
   };
 }

@@ -1,7 +1,56 @@
-import type {
-  SponsoredAdDestinationType,
-  SponsoredAdStatus,
+import {
+  ALL_NIGERIA_CAMPUSES_VALUE,
+  type SponsoredAdDestinationType,
+  type SponsoredAdStatus,
 } from "@/types/database";
+
+export function normalizeTargetCampusInput(rawInput: unknown): {
+  label: string;
+  campuses: string[];
+} {
+  const raw = typeof rawInput === "string" ? rawInput.trim() : "";
+  if (!raw) {
+    return {
+      label: ALL_NIGERIA_CAMPUSES_VALUE,
+      campuses: [ALL_NIGERIA_CAMPUSES_VALUE],
+    };
+  }
+
+  const parts = Array.from(
+    new Set(
+      raw
+        .split(",")
+        .map((item) => item.trim().slice(0, 64))
+        .filter((item) => item.length > 0)
+    )
+  ).slice(0, 10);
+
+  if (parts.length === 0) {
+    return {
+      label: ALL_NIGERIA_CAMPUSES_VALUE,
+      campuses: [ALL_NIGERIA_CAMPUSES_VALUE],
+    };
+  }
+
+  if (
+    parts.some(
+      (item) =>
+        item.toLowerCase() === ALL_NIGERIA_CAMPUSES_VALUE.toLowerCase() ||
+        item.toLowerCase() === "all campuses" ||
+        item.toLowerCase() === "all"
+    )
+  ) {
+    return {
+      label: ALL_NIGERIA_CAMPUSES_VALUE,
+      campuses: [ALL_NIGERIA_CAMPUSES_VALUE],
+    };
+  }
+
+  return {
+    label: parts.join(", ").slice(0, 120),
+    campuses: parts,
+  };
+}
 
 export function normalizeDestinationUrl(
   type: SponsoredAdDestinationType,

@@ -73,7 +73,7 @@ function renderRichCaption(caption: string) {
       return (
         <Link
           key={idx}
-          href={`/explore?q=${encodeURIComponent(part)}&tab=hashtags`}
+          href={`/home?q=${encodeURIComponent(part)}`}
           className="font-semibold text-[#C68400] hover:underline"
         >
           {part}
@@ -378,21 +378,20 @@ export default function PostCard({
       ref={cardRef}
       className={`border-b border-neutral-200/80 px-4 py-4 transition sm:px-6 ${
         post.isSponsored
-          ? "bg-amber-50/30 hover:bg-amber-50/50"
+          ? "jomvera-sponsored-post bg-amber-50/30 hover:bg-amber-50/50"
           : "bg-white hover:bg-neutral-50/40"
       }`}
     >
       {post.isSponsored && (
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px]">
+        <div className="jomvera-sponsored-banner mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px]">
           <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-950">
             <span className="rounded-full bg-[#FCBC0C] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
               Sponsored
             </span>
             <Megaphone className="h-3.5 w-3.5 text-[#E5A00D]" />
-            <span>{post.sponsorMeta?.adFormat || "Sponsored Post"}</span>
           </span>
           {post.sponsorMeta && post.sponsorMeta.targetCampuses.length > 0 && (
-            <span className="font-semibold text-amber-800">
+            <span className="max-w-full truncate font-semibold text-amber-800">
               {post.sponsorMeta.targetCampuses.join(", ")}
             </span>
           )}

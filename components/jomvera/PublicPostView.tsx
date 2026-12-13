@@ -50,7 +50,7 @@ function renderRichCaption(caption: string) {
       return (
         <Link
           key={idx}
-          href={`/explore?q=${encodeURIComponent(part)}&tab=hashtags`}
+          href={`/home?q=${encodeURIComponent(part)}`}
           className="font-semibold text-[#C68400] hover:underline"
         >
           {part}

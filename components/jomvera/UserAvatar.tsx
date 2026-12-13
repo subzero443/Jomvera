@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { User } from "lucide-react";
 
 interface UserAvatarProps {
   src?: string | null;
@@ -9,22 +10,6 @@ interface UserAvatarProps {
   shape?: "circle" | "business";
   className?: string;
   textClassName?: string;
-}
-
-function getInitials(name: string, handle?: string): string {
-  const cleanName = (name || "").replace(/^@/, "").trim();
-  const words = cleanName.split(/\s+/).filter(Boolean);
-  if (words.length >= 2) {
-    return `${words[0][0]}${words[1][0]}`.toUpperCase();
-  }
-  if (cleanName.length >= 2) {
-    return cleanName.slice(0, 2).toUpperCase();
-  }
-  const cleanHandle = (handle || "").replace(/^@/, "").trim();
-  if (cleanHandle.length >= 2) {
-    return cleanHandle.slice(0, 2).toUpperCase();
-  }
-  return "JM";
 }
 
 function isRealUserAvatarSrc(src?: string | null): src is string {
@@ -41,10 +26,8 @@ function isRealUserAvatarSrc(src?: string | null): src is string {
 export default function UserAvatar({
   src,
   name,
-  handle,
   shape = "circle",
   className = "h-11 w-11",
-  textClassName = "text-xs",
 }: UserAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const validSrc =
@@ -71,10 +54,10 @@ export default function UserAvatar({
   return (
     <span
       role="img"
-      aria-label={name}
-      className={`${className} ${radiusClass} ${textClassName} inline-flex shrink-0 select-none items-center justify-center bg-gradient-to-br from-neutral-900 to-neutral-700 font-extrabold tracking-tight text-[#FCBC0C]`}
+      aria-label={`${name} blank avatar`}
+      className={`${className} ${radiusClass} inline-flex shrink-0 select-none items-center justify-center bg-neutral-200/80 text-neutral-400`}
     >
-      {getInitials(name, handle)}
+      <User className="h-[48%] w-[48%] stroke-[1.75]" aria-hidden="true" />
     </span>
   );
 }

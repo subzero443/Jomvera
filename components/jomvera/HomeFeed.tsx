@@ -8,9 +8,11 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import AppShell from "@/components/jomvera/AppShell";
+import HomeComposeDialog from "@/components/jomvera/HomeComposeDialog";
 import PostCard from "@/components/jomvera/PostCard";
+import ThemeToggle from "@/components/jomvera/ThemeToggle";
+import type { ActivePublicProfile } from "@/app/api/profiles/route";
 import { MEDIA_CONFIG } from "@/lib/media-config";
 import {
   SocialPost,
@@ -172,7 +174,6 @@ function mapFeedPost(row: FeedPostRow): SocialPost {
 }
 
 export default function HomeFeedPage() {
-  const router = useRouter();
   const isClientReady = useSyncExternalStore(
     subscribeToHydration,
     getHydrationSnapshot,
@@ -206,6 +207,60 @@ export default function HomeFeedPage() {
   const [serverPage, setServerPage] = useState(1);
   const [serverHasMore, setServerHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [activeProfiles, setActiveProfiles] = useState<ActivePublicProfile[]>(
+    []
+  );
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [publishedToast, setPublishedToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handlePostPublished = (createdPost: SocialPost) => {
+    setPosts((prev) => {
+      const next = [createdPost, ...prev.filter((p) => p.id !== createdPost.id)];
+      socialStore.savePosts(next);
+      return next;
+    });
+    setFeedTab("foryou");
+    setSearchQuery("");
+    setPublishedToast("Your post is live on Jomvera!");
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setPublishedToast(null);
+    }, 3500);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    let active = true;
+    const loadActiveProfiles = async () => {
+      try {
+        const res = await fetch("/api/profiles?limit=24", {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const json: { profiles?: ActivePublicProfile[] } = await res.json();
+        if (active && Array.isArray(json.profiles)) {
+          setActiveProfiles(json.profiles);
+        }
+      } catch {
+        // Ignore quietly if offline
+      }
+    };
+    void loadActiveProfiles();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -293,6 +348,16 @@ export default function HomeFeedPage() {
 
   const currentUsername =
     settings.currentUsername || DEFAULT_SETTINGS.currentUsername;
+
+  const avatarByHandle = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of activeProfiles) {
+      if (p.avatarUrl) {
+        map.set(p.username.toLowerCase(), p.avatarUrl);
+      }
+    }
+    return map;
+  }, [activeProfiles]);
 
   const visiblePosts = useMemo(() => {
     return posts.filter((post) => {
@@ -616,8 +681,7 @@ export default function HomeFeedPage() {
           id: `c-${Date.now()}`,
           authorName: settings.displayName,
           authorHandle: currentUsername,
-          authorAvatar:
-            "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
+          authorAvatar: settings.avatarUrl || "",
           content,
           createdAt: "Just now",
         };
@@ -686,10 +750,10 @@ export default function HomeFeedPage() {
             <span>Ranked Trending</span>
           </h2>
           <Link
-            href="/discover?view=trending"
+            href="/discover"
             className="text-xs font-bold text-[#E5A00D] hover:underline"
           >
-            See all
+            Discover
           </Link>
         </div>
 
@@ -697,7 +761,7 @@ export default function HomeFeedPage() {
           {trendingTop.map((post) => (
             <Link
               key={post.id}
-              href="/discover?view=trending"
+              href={`/post/${encodeURIComponent(post.id)}`}
               className="block rounded-2xl border border-neutral-100 bg-[#FAFAF8] p-3 transition hover:border-amber-200"
             >
               <div className="flex items-center justify-between text-[11px] font-bold text-neutral-500">
@@ -750,14 +814,36 @@ export default function HomeFeedPage() {
       currentUsername={currentUsername}
       rightRail={rightRail}
     >
-      <Link
-        href={`/${encodeURIComponent(currentUsername.toLowerCase())}/create`}
+      <button
+        type="button"
+        onClick={() => setComposeOpen(true)}
         aria-label="Create post"
         title="Create post"
-        className="fixed bottom-24 right-4 z-20 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950 shadow-lg shadow-neutral-950/20 transition hover:scale-105 hover:bg-[#eab00a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:right-6 lg:bottom-8 lg:right-8"
+        className="fixed bottom-24 right-4 z-20 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950 shadow-xl shadow-neutral-950/20 ring-2 ring-white/80 transition hover:scale-105 hover:bg-[#eab00a] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:right-6 sm:h-13 sm:w-auto sm:gap-2 sm:px-5 lg:bottom-8 lg:right-8"
       >
-        <Plus aria-hidden="true" className="h-7 w-7" />
-      </Link>
+        <Plus aria-hidden="true" className="h-6 w-6 stroke-[2.6]" />
+        <span className="hidden text-sm font-black tracking-tight sm:inline">
+          Post
+        </span>
+      </button>
+
+      {publishedToast && (
+        <div
+          role="status"
+          className="fixed left-1/2 top-16 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#FCBC0C]/40 bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white shadow-2xl lg:top-5"
+        >
+          <CheckCircle2 className="h-4 w-4 text-[#FCBC0C]" />
+          <span>{publishedToast}</span>
+        </div>
+      )}
+
+      <HomeComposeDialog
+        isOpen={composeOpen}
+        onClose={() => setComposeOpen(false)}
+        settings={settings}
+        currentUsername={currentUsername}
+        onPostPublished={handlePostPublished}
+      />
       {/* Sticky Feed / Following Tabs + Responsive Search Button */}
       <div className="sticky top-12 z-20 border-b border-neutral-200 bg-white/95 backdrop-blur-md lg:top-0">
         <div className="flex items-center">
@@ -792,7 +878,8 @@ export default function HomeFeedPage() {
             </button>
           </div>
 
-          <div className="shrink-0 pr-3 sm:pr-4">
+          <div className="flex shrink-0 items-center gap-1.5 pr-3 sm:gap-2 sm:pr-4">
+            <ThemeToggle variant="compact" />
             <button
               type="button"
               onClick={() => {
@@ -830,13 +917,6 @@ export default function HomeFeedPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              const q = searchQuery.trim();
-              if (!q) return;
-              const target =
-                currentUsername && currentUsername !== "member"
-                  ? `/${encodeURIComponent(currentUsername.toLowerCase())}/discover?view=trending&q=${encodeURIComponent(q)}`
-                  : `/discover?view=trending&q=${encodeURIComponent(q)}`;
-              router.push(target);
             }}
             className="border-t border-neutral-100 bg-[#FAFAF8]/95 px-3 py-2.5 sm:px-4"
           >
@@ -863,13 +943,6 @@ export default function HomeFeedPage() {
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
-              <button
-                type="submit"
-                disabled={!searchQuery.trim()}
-                className="shrink-0 rounded-full bg-neutral-950 px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-neutral-800 disabled:opacity-40"
-              >
-                Explore
-              </button>
             </div>
           </form>
         )}
@@ -885,46 +958,44 @@ export default function HomeFeedPage() {
           </p>
           <p className="mt-1 text-xs text-neutral-500">
             {searchQuery.trim()
-              ? "Try a different keyword or search across all people, posts, and hashtags in Explore."
+              ? "Try a different keyword or clear the search filter."
               : feedTab === "following"
-                ? "Follow creators in Discover or switch back to Feed."
+                ? "Follow creators on Jomvera or switch back to Feed."
                 : "Be the first to share a campus story."}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {searchQuery.trim() && (
+            {searchQuery.trim() ? (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-extrabold text-neutral-900"
+                className="rounded-full bg-[#FCBC0C] px-5 py-2 text-xs font-extrabold text-neutral-950"
               >
                 Clear search
               </button>
+            ) : (
+              <Link
+                href="/discover"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#FCBC0C] px-5 py-2 text-xs font-extrabold text-neutral-950"
+              >
+                <span>Open Discover</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             )}
-            <Link
-              href={
-                searchQuery.trim()
-                  ? `/discover?view=trending&q=${encodeURIComponent(searchQuery.trim())}`
-                  : "/discover?view=trending"
-              }
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#FCBC0C] px-5 py-2 text-xs font-extrabold text-neutral-950"
-            >
-              <span>
-                {searchQuery.trim()
-                  ? "Search All Jomvera"
-                  : "Explore Creators"}
-              </span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
           </div>
         </div>
       ) : (
         <div>
           {paginatedPosts.map((post) => {
-            const isOwnPost =
-              post.authorHandle.toLowerCase() === currentUsername.toLowerCase();
+            const handleLower = post.authorHandle.toLowerCase();
+            const isOwnPost = handleLower === currentUsername.toLowerCase();
+            const liveProfileAvatar = avatarByHandle.get(handleLower);
+            const resolvedAvatar =
+              post.authorAvatar ||
+              liveProfileAvatar ||
+              (isOwnPost ? settings.avatarUrl || "" : "");
             const resolvedPost =
-              isOwnPost && !post.authorAvatar && settings.avatarUrl
-                ? { ...post, authorAvatar: settings.avatarUrl }
+              resolvedAvatar !== post.authorAvatar
+                ? { ...post, authorAvatar: resolvedAvatar }
                 : post;
             return (
               <PostCard

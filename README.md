@@ -281,5 +281,4 @@ You do **not** need to manually copy and paste SQL queries into the Supabase Web
    ```
    The script directly applies all table schemas, RLS policies, functions, triggers, and full-text indexes to your live Supabase database in seconds!
 
-
-
+make the sponsored ads post to be black when changed to black theme

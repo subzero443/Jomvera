@@ -382,17 +382,23 @@ alter table public.opportunities add column if not exists short_title text;
 alter table public.opportunities add column if not exists highlights text[] default '{}'::text[] not null;
 alter table public.opportunities add column if not exists eligibility text[] default '{}'::text[] not null;
 alter table public.opportunities add column if not exists tags text[] default '{}'::text[] not null;
+alter table public.opportunities add column if not exists deadline_at timestamp with time zone;
 alter table public.opportunities add column if not exists updated_at timestamp with time zone default timezone('utc'::text, now()) not null;
 
 create unique index if not exists idx_opportunities_slug on public.opportunities(slug);
 create index if not exists idx_opportunities_pillar on public.opportunities(pillar);
 create index if not exists idx_opportunities_status on public.opportunities(status);
+create index if not exists idx_opportunities_deadline_at on public.opportunities(deadline_at) where deadline_at is not null;
 
 alter table public.opportunities enable row level security;
 
 drop policy if exists "Open opportunities are viewable by everyone" on public.opportunities;
 create policy "Open opportunities are viewable by everyone"
-  on public.opportunities for select using (status = 'open' or auth.uid() = poster_id or public.is_super_admin());
+  on public.opportunities for select using (
+    (status = 'open' and (deadline_at is null or deadline_at > timezone('utc'::text, now())))
+    or auth.uid() = poster_id
+    or public.is_super_admin()
+  );
 
 drop policy if exists "Business accounts can post opportunities" on public.opportunities;
 create policy "Business accounts can post opportunities"
@@ -401,6 +407,42 @@ create policy "Business accounts can post opportunities"
 drop policy if exists "Posters can update their own opportunities" on public.opportunities;
 create policy "Posters can update their own opportunities"
   on public.opportunities for update using (auth.uid() = poster_id or public.is_super_admin());
+
+drop policy if exists "Posters can delete their own opportunities" on public.opportunities;
+create policy "Posters can delete their own opportunities"
+  on public.opportunities for delete using (auth.uid() = poster_id or public.is_super_admin());
+
+create or replace function public.cleanup_expired_opportunities()
+returns int
+language plpgsql
+security definer
+as $$
+declare
+  v_deleted int := 0;
+begin
+  delete from public.opportunities
+  where deadline_at is not null
+    and deadline_at <= timezone('utc'::text, now());
+  get diagnostics v_deleted = row_count;
+  return v_deleted;
+end;
+$$;
+
+do $$
+begin
+  if exists (select 1 from pg_namespace where nspname = 'cron') then
+    if exists (select 1 from cron.job where jobname = 'jomvera-cleanup-expired-opportunities') then
+      perform cron.unschedule('jomvera-cleanup-expired-opportunities');
+    end if;
+    perform cron.schedule(
+      'jomvera-cleanup-expired-opportunities',
+      '*/15 * * * *',
+      'select public.cleanup_expired_opportunities();'
+    );
+  end if;
+exception when others then
+  null;
+end $$;
 
 drop trigger if exists trg_opportunities_updated_at on public.opportunities;
 create trigger trg_opportunities_updated_at
@@ -1091,11 +1133,11 @@ begin
   end if;
 end $$;
 drop type if exists public.payment_purpose;
-update public.payments set purpose = 'subscription' where purpose not in ('subscription', 'promoted_post', 'opportunity_boost') or purpose is null;
+update public.payments set purpose = 'subscription' where purpose not in ('subscription', 'promoted_post', 'opportunity_boost', 'sponsored_event') or purpose is null;
 alter table public.payments alter column purpose set default 'subscription';
 alter table public.payments
   add constraint payments_purpose_check
-  check (purpose in ('subscription', 'promoted_post', 'opportunity_boost'));
+  check (purpose in ('subscription', 'promoted_post', 'opportunity_boost', 'sponsored_event'));
 
 alter table public.payments enable row level security;
 
@@ -1613,20 +1655,69 @@ alter table public.campus_events
   add column if not exists campus_id uuid references public.campuses(id) on delete set null,
   add column if not exists starts_at timestamp with time zone,
   add column if not exists ends_at timestamp with time zone,
+  add column if not exists expires_at timestamp with time zone,
+  add column if not exists payment_reference text,
+  add column if not exists payment_status text not null default 'paid',
+  add column if not exists amount_paid numeric(12, 2) not null default 5000,
   add column if not exists ticket_price_amount numeric(12, 2),
   add column if not exists currency text not null default 'NGN',
   add column if not exists status text not null default 'published';
 
+create unique index if not exists idx_campus_events_payment_reference
+  on public.campus_events(payment_reference) where payment_reference is not null;
+create index if not exists idx_campus_events_expires_at
+  on public.campus_events(expires_at) where expires_at is not null;
+
 alter table public.campus_events drop constraint if exists campus_events_status_check;
 alter table public.campus_events
   add constraint campus_events_status_check
-  check (status in ('pending_review', 'published', 'cancelled'));
+  check (status in ('pending_payment', 'pending_review', 'published', 'cancelled'));
 
 drop policy if exists "Campus events are viewable by everyone" on public.campus_events;
 create policy "Campus events are viewable by everyone"
   on public.campus_events for select using (
-    status = 'published' or organizer_id = auth.uid() or public.is_super_admin()
+    (status = 'published' and (expires_at is null or expires_at > timezone('utc'::text, now())))
+    or organizer_id = auth.uid()
+    or public.is_super_admin()
   );
+
+drop policy if exists "Organizers can delete their own campus events" on public.campus_events;
+create policy "Organizers can delete their own campus events"
+  on public.campus_events for delete using (
+    organizer_id = auth.uid() or public.is_super_admin()
+  );
+
+create or replace function public.cleanup_expired_campus_events()
+returns int
+language plpgsql
+security definer
+as $$
+declare
+  v_deleted int := 0;
+begin
+  delete from public.campus_events
+  where expires_at is not null
+    and expires_at <= timezone('utc'::text, now());
+  get diagnostics v_deleted = row_count;
+  return v_deleted;
+end;
+$$;
+
+do $$
+begin
+  if exists (select 1 from pg_namespace where nspname = 'cron') then
+    if exists (select 1 from cron.job where jobname = 'jomvera-cleanup-expired-campus-events') then
+      perform cron.unschedule('jomvera-cleanup-expired-campus-events');
+    end if;
+    perform cron.schedule(
+      'jomvera-cleanup-expired-campus-events',
+      '*/15 * * * *',
+      'select public.cleanup_expired_campus_events();'
+    );
+  end if;
+exception when others then
+  null;
+end $$;
 
 update public.campus_events e
 set campus_id = c.id
@@ -2036,7 +2127,11 @@ alter table public.admin_actions alter column target_id drop not null;
 alter table public.admin_actions drop constraint if exists admin_actions_target_type_check;
 alter table public.admin_actions
   add constraint admin_actions_target_type_check
-  check (target_type in ('post', 'profile', 'report', 'business', 'event', 'campus', 'advertisement', 'campaign', 'referral', 'earning', 'setting'));
+  check (target_type in (
+    'post', 'profile', 'user', 'report', 'business', 'event', 'campus',
+    'advertisement', 'sponsored_ad', 'campaign', 'referral', 'earning',
+    'setting', 'comment', 'direct_message', 'opportunity', 'system'
+  ));
 
 alter table public.admin_actions enable row level security;
 

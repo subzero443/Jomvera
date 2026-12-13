@@ -1,14 +1,14 @@
-import AuthenticatedUserRoute from "@/components/jomvera/AuthenticatedUserRoute";
-import ExplorePage from "@/app/explore/page";
+import { redirect } from "next/navigation";
 
-export default function UserExplorePage({
+export default async function UserExplorePage({
   params,
 }: {
   params: Promise<{ username: string }>;
 }) {
-  return (
-    <AuthenticatedUserRoute params={params} section="explore">
-      <ExplorePage />
-    </AuthenticatedUserRoute>
-  );
+  const { username } = await params;
+  const cleaned = decodeURIComponent(username || "").trim().toLowerCase();
+  if (cleaned) {
+    redirect(`/${encodeURIComponent(cleaned)}/discover`);
+  }
+  redirect("/discover");
 }

@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       redirectPath: handle
-        ? `/${encodeURIComponent(handle)}/profile`
+        ? `/${encodeURIComponent(handle)}/home`
         : "/home",
     });
   } catch (error: unknown) {

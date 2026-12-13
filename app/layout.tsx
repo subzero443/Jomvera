@@ -33,13 +33,22 @@ export const viewport: Viewport = {
   themeColor: "#FCBC0C",
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("jomvera-theme");if(t==="dark"){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#09090B");}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="font-sans h-full antialiased scroll-smooth">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className="font-sans h-full antialiased scroll-smooth"
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-[#FAFAF8] text-neutral-900 font-sans">
         {children}
       </body>

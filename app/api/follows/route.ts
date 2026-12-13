@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { ensureSocialNotification } from "@/lib/notifications/social-notifications";
 
 export async function POST(request: NextRequest) {
   try {
@@ -66,19 +68,51 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const [{ count: targetFollowersCount }, { count: targetFollowingCount }] =
-      await Promise.all([
-        supabase
-          .from("follows")
-          .select("follower_id", { count: "exact", head: true })
-          .eq("following_id", target.id)
-          .eq("status", "accepted"),
-        supabase
-          .from("follows")
-          .select("following_id", { count: "exact", head: true })
-          .eq("follower_id", target.id)
-          .eq("status", "accepted"),
-      ]);
+    const admin = createAdminClient();
+    const [
+      { count: targetFollowersCount },
+      { count: targetFollowingCount },
+      { count: actorFollowingCount },
+    ] = await Promise.all([
+      admin
+        .from("follows")
+        .select("follower_id", { count: "exact", head: true })
+        .eq("following_id", target.id)
+        .eq("status", "accepted"),
+      admin
+        .from("follows")
+        .select("following_id", { count: "exact", head: true })
+        .eq("follower_id", target.id)
+        .eq("status", "accepted"),
+      admin
+        .from("follows")
+        .select("following_id", { count: "exact", head: true })
+        .eq("follower_id", user.id)
+        .eq("status", "accepted"),
+    ]);
+
+    await Promise.all([
+      admin
+        .from("profiles")
+        .update({ followers_count: targetFollowersCount ?? 0 })
+        .eq("id", target.id),
+      admin
+        .from("profiles")
+        .update({ following_count: actorFollowingCount ?? 0 })
+        .eq("id", user.id),
+    ]);
+
+    if (body.enabled) {
+      await ensureSocialNotification({
+        userId: target.id,
+        actorId: user.id,
+        type: "follow",
+        title: "New follower",
+        message: target.is_private
+          ? "requested to follow you"
+          : "started following you",
+      });
+    }
 
     return NextResponse.json({
       success: true,

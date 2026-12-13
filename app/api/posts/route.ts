@@ -11,7 +11,9 @@ import {
 import {
   extractOwnedPathsFromPost,
   filterUnsharedDeletablePaths,
+  runExpiredVideoCleanup,
 } from "@/lib/media/video-expiry";
+import { notifyMentionedHandles } from "@/lib/notifications/social-notifications";
 
 type PostMediaInput = {
   id?: string;
@@ -76,10 +78,69 @@ export async function GET(request: NextRequest) {
     const from = (page - 1) * limit;
     const to = from + limit - 1;
 
+    const authorHandleParam = (request.nextUrl.searchParams.get("author") || "")
+      .trim()
+      .replace(/^@/, "")
+      .toLowerCase();
+    const mediaTypeParam = (request.nextUrl.searchParams.get("mediaType") || "")
+      .trim()
+      .toLowerCase();
+    const includeExpiredNotices =
+      request.nextUrl.searchParams.get("includeExpiredNotices") === "1";
+
     const nowIso = new Date().toISOString();
 
+    // Automatically clean up any expired posts/videos whose duration has elapsed
+    try {
+      const admin = createAdminClient();
+      const { count: dueCount } = await admin
+        .from("posts")
+        .select("id", { count: "exact", head: true })
+        .not("expires_at", "is", null)
+        .lte("expires_at", nowIso)
+        .in("deletion_status", ["active", "pending_deletion", "failed"]);
+      if ((dueCount ?? 0) > 0) {
+        await runExpiredVideoCleanup({
+          batchSize: 15,
+          triggeredBy: "feed_auto",
+        });
+      }
+    } catch {
+      // Non-fatal; feed query below still excludes expired posts strictly
+    }
+
+    let authorIdFilter: string | null = null;
+    if (authorHandleParam) {
+      if (!/^[a-z0-9_]{3,24}$/.test(authorHandleParam)) {
+        return NextResponse.json({
+          posts: [],
+          likedPostIds: [],
+          repostedPostIds: [],
+          followingHandles: [],
+          hasMore: false,
+        });
+      }
+      const { data: authorRow } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("handle", authorHandleParam)
+        .is("deleted_at", null)
+        .maybeSingle();
+
+      if (!authorRow) {
+        return NextResponse.json({
+          posts: [],
+          likedPostIds: [],
+          repostedPostIds: [],
+          followingHandles: [],
+          hasMore: false,
+        });
+      }
+      authorIdFilter = authorRow.id;
+    }
+
     // Deleted & expired content is strictly excluded server-side from ordinary feed queries
-    const { data, error, count } = await supabase
+    let postsQuery = supabase
       .from("posts")
       .select(
         "id, author_id, pillar, content_type, content, media_url, media_type, media_items, hashtags, mentions, likes_count, comments_count, reposts_count, shares_count, is_sponsored, sponsor_meta, target_campus, storage_provider, storage_path, expires_at, expired_at, deletion_status, deleted_at, created_at, author:profiles!posts_author_id_fkey(full_name, handle, avatar_url, is_verified, subscription_tier, campus, is_private)",
@@ -90,8 +151,16 @@ export async function GET(request: NextRequest) {
       .eq("deletion_status", "active")
       .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
       .eq("status", "published")
-      .order("created_at", { ascending: false })
-      .range(from, to);
+      .order("created_at", { ascending: false });
+
+    if (authorIdFilter) {
+      postsQuery = postsQuery.eq("author_id", authorIdFilter);
+    }
+    if (mediaTypeParam === "video") {
+      postsQuery = postsQuery.in("content_type", ["short_video", "long_video"]);
+    }
+
+    const { data, error, count } = await postsQuery.range(from, to);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
@@ -153,8 +222,64 @@ export async function GET(request: NextRequest) {
         .filter((handle): handle is string => Boolean(handle));
     }
 
+    const normalizedPosts = (data || []).map((post) => ({
+      ...post,
+      author: Array.isArray(post.author)
+        ? post.author[0] ?? null
+        : post.author ?? null,
+    }));
+
+    let expiredDeletedNotices: Array<{
+      id: string;
+      caption: string;
+      authorName: string;
+      authorHandle: string;
+      expiresAt: string | null;
+      deletedAt: string | null;
+    }> = [];
+
+    if (includeExpiredNotices && user && authorIdFilter === user.id) {
+      try {
+        const admin = createAdminClient();
+        const { data: expiredRows } = await admin
+          .from("posts")
+          .select(
+            "id, content, expires_at, expired_at, deleted_media_at, deleted_at, deletion_status, author:profiles!posts_author_id_fkey(full_name, handle)"
+          )
+          .eq("author_id", user.id)
+          .not("expires_at", "is", null)
+          .or(
+            `deletion_status.eq.deleted,deletion_status.eq.retained_external,expired_at.not.is.null,expires_at.lte.${nowIso}`
+          )
+          .order("expires_at", { ascending: false })
+          .limit(20);
+
+        expiredDeletedNotices = (expiredRows || []).map((row) => {
+          const authorObj = Array.isArray(row.author)
+            ? row.author[0] ?? null
+            : row.author ?? null;
+          return {
+            id: row.id,
+            caption: (row.content || "Video post").trim(),
+            authorName: authorObj?.full_name || "You",
+            authorHandle: authorObj?.handle || authorHandleParam,
+            expiresAt: row.expires_at || null,
+            deletedAt:
+              row.deleted_media_at ||
+              row.deleted_at ||
+              row.expired_at ||
+              row.expires_at ||
+              null,
+          };
+        });
+      } catch {
+        expiredDeletedNotices = [];
+      }
+    }
+
     return NextResponse.json({
-      posts: data || [],
+      posts: normalizedPosts,
+      expiredDeletedNotices,
       likedPostIds,
       repostedPostIds,
       followingHandles,
@@ -473,6 +598,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
+    if (mentions.length > 0 && data?.id) {
+      await notifyMentionedHandles({
+        actorId: user.id,
+        postId: data.id,
+        handles: mentions,
+        contextLabel: "post",
+      });
+    }
+
     return NextResponse.json({ success: true, post: data }, { status: 201 });
   } catch (err: unknown) {
     if (uploadedPathsForCleanup.length > 0) {
@@ -551,6 +685,28 @@ export async function DELETE(request: NextRequest) {
           }
         }
       }
+    }
+
+    const permanentDelete =
+      request.nextUrl.searchParams.get("permanent") === "1";
+
+    if (permanentDelete) {
+      const admin = createAdminClient();
+      const { error: permError } = await admin
+        .from("posts")
+        .delete()
+        .eq("id", postId)
+        .eq("author_id", user.id);
+
+      if (permError) {
+        return NextResponse.json({ error: permError.message }, { status: 400 });
+      }
+
+      return NextResponse.json({
+        success: true,
+        permanent: true,
+        message: "Deleted post notice permanently removed.",
+      });
     }
 
     // Soft-delete preserves engagement/analytics records while hiding the post immediately

@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import JomveraLogo from "@/components/JomveraLogo";
 import SignOutButton from "@/components/jomvera/SignOutButton";
 import { AccountEntrySplash } from "@/components/jomvera/JomveraAnimatedSplash";
 import {
@@ -11,6 +10,7 @@ import {
   Store,
   GraduationCap,
   Bell,
+  MessageCircle,
   User,
   Settings,
   Sparkles,
@@ -37,6 +37,19 @@ interface AppShellProps {
   rightRail?: React.ReactNode;
 }
 
+function JDotMark({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label="Jomvera Home"
+      className="inline-flex select-none items-baseline text-[32px] font-black leading-none tracking-tight transition hover:opacity-90 focus:outline-none sm:text-[36px]"
+    >
+      <span className="text-[#FCBC0C]">J</span>
+      <span className="text-neutral-950">.</span>
+    </Link>
+  );
+}
+
 function BackButton({ onClick }: { onClick: () => void }) {
   return (
     <button
@@ -57,6 +70,7 @@ const USER_SCOPED_SECTIONS = new Set([
   "opportunities",
   "activity",
   "notifications",
+  "messages",
   "profile",
   "create",
   "creators",
@@ -113,13 +127,16 @@ export default function AppShell({
   const isActivityPage = /^(?:\/[^/]+)?\/(?:activity|notifications)$/.test(
     pathname
   );
+  const isMessagesPage = /^(?:\/[^/]+)?\/messages$/.test(pathname);
   const isSettingsPage =
     pathname === "/settings" || /^\/[^/]+\/settings$/.test(pathname);
   const hidePostAndSettings =
+    isHomePage ||
     isCreatorStudioPage ||
     isOpportunitiesPage ||
     isDiscoverPage ||
     isActivityPage ||
+    isMessagesPage ||
     isSettingsPage;
   const isSubscriptionsPage =
     pathname === "/subscriptions" || /^\/[^/]+\/subscriptions$/.test(pathname);
@@ -128,6 +145,7 @@ export default function AppShell({
   const [fetchedUnreadCount, setFetchedUnreadCount] = React.useState<
     number | null
   >(null);
+  const [unreadMessagesCount, setUnreadMessagesCount] = React.useState(0);
   const [subscriptionPromptOpen, setSubscriptionPromptOpen] =
     React.useState(false);
   const [bottomNavVisible, setBottomNavVisible] = React.useState(true);
@@ -158,20 +176,27 @@ export default function AppShell({
     let active = true;
     const loadUnreadCount = async () => {
       try {
-        const response = await fetch("/api/notifications?count=1", {
-          cache: "no-store",
-        });
-        if (response.status === 401) return;
+        const [notifRes, msgRes] = await Promise.all([
+          fetch("/api/notifications?count=1", { cache: "no-store" }),
+          fetch("/api/messages?count=1", { cache: "no-store" }),
+        ]);
 
-        const result: { unreadCount?: number; error?: string } =
-          await response.json();
-        if (!response.ok || typeof result.unreadCount !== "number") {
-          throw new Error(result.error || "Unable to load notification count.");
+        if (notifRes.ok) {
+          const result: { unreadCount?: number } = await notifRes.json();
+          if (active && typeof result.unreadCount === "number") {
+            setFetchedUnreadCount(result.unreadCount);
+          }
         }
-        if (active) setFetchedUnreadCount(result.unreadCount);
+
+        if (msgRes.ok) {
+          const msgResult: { unreadCount?: number } = await msgRes.json();
+          if (active && typeof msgResult.unreadCount === "number") {
+            setUnreadMessagesCount(msgResult.unreadCount);
+          }
+        }
       } catch (error: unknown) {
         if (active) {
-          console.error("Unable to load notification count.", error);
+          console.error("Unable to load unread counts.", error);
         }
       }
     };
@@ -203,6 +228,7 @@ export default function AppShell({
       isSubscriptionsPage ||
       isProfilePage ||
       isCreatorStudioPage ||
+      isMessagesPage ||
       window.sessionStorage.getItem(SUBSCRIPTION_PROMPT_SESSION_KEY)
     ) {
       return;
@@ -239,7 +265,13 @@ export default function AppShell({
     return () => {
       active = false;
     };
-  }, [isHomePage, isSubscriptionsPage, isProfilePage, isCreatorStudioPage]);
+  }, [
+    isHomePage,
+    isSubscriptionsPage,
+    isProfilePage,
+    isCreatorStudioPage,
+    isMessagesPage,
+  ]);
 
   const signOut = async () => {
     setLoggingOut(true);
@@ -270,6 +302,7 @@ export default function AppShell({
   const homeHref = userHref("home");
   const discoverHref = userHref("discover");
   const opportunitiesHref = userHref("opportunities");
+  const messagesHref = userHref("messages");
   const activityHref = userHref("activity");
   const profileHref = resolvedUsername
     ? `/${encodeURIComponent(resolvedUsername)}/profile`
@@ -280,7 +313,7 @@ export default function AppShell({
   const subscriptionsHref = userHref("subscriptions");
   const settingsHref = userHref("settings");
 
-  // Primary 5-tab platform navigation: Home, Discover, Opportunities, Activity, Profile
+  // Primary platform navigation: Home, Discover, Opportunities, Messages, Activity, Profile
   const primaryNav = [
     { label: "Home", section: "home", href: homeHref, icon: Home },
     { label: "Discover", section: "discover", href: discoverHref, icon: Store },
@@ -289,6 +322,13 @@ export default function AppShell({
       section: "opportunities",
       href: opportunitiesHref,
       icon: GraduationCap,
+    },
+    {
+      label: "Inbox",
+      section: "messages",
+      href: messagesHref,
+      icon: MessageCircle,
+      badge: isMessagesPage ? 0 : unreadMessagesCount,
     },
     {
       label: "Activity",
@@ -327,6 +367,7 @@ export default function AppShell({
     ...(!isProfilePage &&
     !isHomePage &&
     !isActivityPage &&
+    !isMessagesPage &&
     !isSubscriptionsPage &&
     !isSettingsPage
       ? [
@@ -357,6 +398,7 @@ export default function AppShell({
     if (section === "home") return normalized === "/home";
     if (section === "discover") return normalized.startsWith("/discover");
     if (section === "opportunities") return normalized.startsWith("/opportunities");
+    if (section === "messages") return normalized.startsWith("/messages");
     if (section === "activity") {
       return normalized === "/activity" || normalized === "/notifications";
     }
@@ -370,10 +412,12 @@ export default function AppShell({
     <div className="min-h-screen bg-[#FAFAF8] text-neutral-950">
       <AccountEntrySplash />
       {/* Mobile Top Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-neutral-200 bg-white/95 px-3 py-2.5 backdrop-blur-md sm:px-4 lg:hidden">
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="sticky top-0 z-30 relative flex min-h-[54px] items-center justify-between gap-2 border-b border-neutral-200 bg-white/95 px-3 py-2 backdrop-blur-md sm:px-4 lg:hidden">
+        <div className="flex min-w-9 items-center gap-2">
           {showBackButton && <BackButton onClick={handleBack} />}
-          <JomveraLogo size="xs" whiteBg={false} href={homeHref} />
+        </div>
+        <div className="absolute left-1/2 -translate-x-1/2">
+          <JDotMark href={homeHref} />
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {!isHomePage && !isProfilePage && !hidePostAndSettings && (
@@ -391,6 +435,7 @@ export default function AppShell({
             !isProfilePage &&
             !isCreatorStudioPage &&
             !isActivityPage &&
+            !isMessagesPage &&
             !isSubscriptionsPage &&
             !isSettingsPage && (
               <Link
@@ -423,10 +468,12 @@ export default function AppShell({
         {/* Desktop Left Navigation Rail */}
         <aside className="sticky top-0 hidden h-screen flex-col justify-between border-r border-neutral-200/80 bg-white px-4 py-6 lg:col-span-3 lg:flex">
           <div>
-            <div className="flex items-center justify-between gap-2 px-2">
-              <div className="flex min-w-0 items-center gap-2">
+            <div className="relative flex min-h-11 items-center justify-between gap-2 px-2">
+              <div className="flex min-w-9 items-center gap-2">
                 {showBackButton && <BackButton onClick={handleBack} />}
-                <JomveraLogo size="sm" whiteBg={false} href={homeHref} />
+              </div>
+              <div className="absolute left-1/2 -translate-x-1/2">
+                <JDotMark href={homeHref} />
               </div>
               <SignOutButton
                 variant="sidebar"
@@ -435,8 +482,8 @@ export default function AppShell({
                 title={logoutError || undefined}
               />
             </div>
-            <p className="mt-1 px-2 text-[11px] font-semibold text-neutral-500">
-                Campus content, businesses &amp; opportunities.
+            <p className="mt-1.5 px-2 text-center text-[11px] font-semibold text-neutral-500">
+              Campus content, businesses &amp; opportunities.
             </p>
 
             <nav className="mt-6 space-y-1">
@@ -552,11 +599,11 @@ export default function AppShell({
         )}
       </div>
 
-      {/* Mobile Bottom Navigation Bar: Home, Discover, Opportunities, Activity, Profile */}
+      {/* Mobile Bottom Navigation Bar: Home, Discover, Opportunities, Messages, Activity, Profile */}
       <nav
         aria-label="Primary navigation"
         aria-hidden={!bottomNavVisible}
-        className={`fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 gap-1 rounded-2xl border border-neutral-200/80 bg-white/95 p-1.5 shadow-xl shadow-neutral-950/10 backdrop-blur-xl transition-all duration-300 ease-out lg:hidden ${
+        className={`fixed inset-x-3 bottom-3 z-30 grid grid-cols-6 gap-1 rounded-2xl border border-neutral-200/80 bg-white/95 p-1.5 shadow-xl shadow-neutral-950/10 backdrop-blur-xl transition-all duration-300 ease-out lg:hidden ${
           bottomNavVisible
             ? "translate-y-0 opacity-100"
             : "pointer-events-none translate-y-24 opacity-0"

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const SOCIAL_NOTIFICATION_TYPES = [
   "follow",
@@ -68,15 +69,16 @@ export async function GET(request: NextRequest) {
       new Set((rows || []).flatMap((row) => (row.post_id ? [row.post_id] : [])))
     );
 
+    const admin = createAdminClient();
     const [actorsResult, postsResult] = await Promise.all([
       actorIds.length
-        ? supabase
+        ? admin
             .from("profiles")
-            .select("id, handle, full_name, avatar_url")
+            .select("id, handle, full_name")
             .in("id", actorIds)
         : Promise.resolve({ data: [], error: null }),
       postIds.length
-        ? supabase.from("posts").select("id, content").in("id", postIds)
+        ? admin.from("posts").select("id, content").in("id", postIds)
         : Promise.resolve({ data: [], error: null }),
     ]);
 
@@ -94,38 +96,55 @@ export async function GET(request: NextRequest) {
       (postsResult.data || []).map((post) => [post.id, post])
     );
 
-    return NextResponse.json({
-      unreadCount: count || 0,
-      notifications: (rows || []).flatMap((row) => {
-        if (
-          !SOCIAL_NOTIFICATION_TYPES.includes(
-            row.type as (typeof SOCIAL_NOTIFICATION_TYPES)[number]
-          )
-        ) {
-          return [];
-        }
+    const notificationsList = (rows || []).flatMap((row) => {
+      if (
+        !SOCIAL_NOTIFICATION_TYPES.includes(
+          row.type as (typeof SOCIAL_NOTIFICATION_TYPES)[number]
+        )
+      ) {
+        return [];
+      }
 
-        const actor = row.actor_id ? actors.get(row.actor_id) : undefined;
-        const post = row.post_id ? posts.get(row.post_id) : undefined;
-        return [
-          {
-            id: row.id,
-            type: row.type,
-            actors: [
-              {
-                name: actor?.full_name || actor?.handle || "Jomvera member",
-                username: actor?.handle || "member",
-                avatar: actor?.avatar_url || "",
-              },
-            ],
-            postId: row.post_id || undefined,
-            postPreview: post?.content?.slice(0, 120) || undefined,
-            timestamp: row.created_at,
-            isRead: row.is_read,
-          },
-        ];
-      }),
+      const actor = row.actor_id ? actors.get(row.actor_id) : undefined;
+      const post = row.post_id ? posts.get(row.post_id) : undefined;
+      return [
+        {
+          id: row.id,
+          type: row.type as (typeof SOCIAL_NOTIFICATION_TYPES)[number],
+          actors: [
+            {
+              name: actor?.full_name || actor?.handle || "Jomvera member",
+              username: actor?.handle || "member",
+              avatar: "",
+            },
+          ],
+          message: row.message || undefined,
+          postId: row.post_id || undefined,
+          postPreview: post?.content?.slice(0, 120) || undefined,
+          timestamp: row.created_at,
+          isRead: row.is_read,
+        },
+      ];
     });
+
+    const counts = {
+      total: notificationsList.length,
+      unread: count || 0,
+      follow: notificationsList.filter((n) => n.type === "follow").length,
+      like: notificationsList.filter((n) => n.type === "like").length,
+      comment: notificationsList.filter((n) => n.type === "comment").length,
+      repost: notificationsList.filter((n) => n.type === "repost").length,
+      mention: notificationsList.filter((n) => n.type === "mention").length,
+    };
+
+    return NextResponse.json(
+      {
+        unreadCount: count || 0,
+        counts,
+        notifications: notificationsList,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error: unknown) {
     const message =
       error instanceof Error ? error.message : "Unable to load notifications.";

@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import AppShell from "@/components/jomvera/AppShell";
 import PostCard from "@/components/jomvera/PostCard";
 import ProfileMediaEditor from "@/components/jomvera/ProfileMediaEditor";
@@ -20,6 +21,7 @@ import {
   socialStore,
 } from "@/lib/jomvera-store";
 import { isPostExpired } from "@/lib/media/video-expiry-helpers";
+import type { SocialPost } from "@/lib/jomvera-social";
 import { OPPORTUNITIES } from "@/lib/jomvera-data";
 import { BUSINESS_PROFILE_CATEGORIES } from "@/types/database";
 import { BUSINESS_SUBSCRIPTION_ENABLED } from "@/lib/subscriptions";
@@ -39,7 +41,22 @@ import {
   UserPlus,
   UserCheck,
   Users,
+  Clock,
+  Trash2,
+  LayoutGrid,
+  Repeat2,
+  Heart,
+  Bookmark,
 } from "lucide-react";
+
+interface ExpiredDeletedPostNotice {
+  id: string;
+  caption: string;
+  authorName: string;
+  authorHandle: string;
+  expiresAt: string | null;
+  deletedAt: string | null;
+}
 
 interface ConnectionCardUser {
   id: string;
@@ -88,6 +105,7 @@ function CreatorProfileContent({
   username,
   viewerUsername,
 }: CreatorProfilePageProps) {
+  const router = useRouter();
   const rawUsername = username.toLowerCase();
 
   const isClientReady = useSyncExternalStore(
@@ -101,6 +119,15 @@ function CreatorProfileContent({
   }));
   const [creators, setCreators] = useState(() => socialStore.getCreators());
   const [posts, setPosts] = useState(() => socialStore.getPosts());
+  const [expiredDeletedNotices, setExpiredDeletedNotices] = useState<
+    ExpiredDeletedPostNotice[]
+  >([]);
+  const [dismissingNoticeId, setDismissingNoticeId] = useState<string | null>(
+    null
+  );
+  const [remoteProfilePosts, setRemoteProfilePosts] = useState<SocialPost[]>(
+    []
+  );
   const [following, setFollowing] = useState(() => socialStore.getFollowing());
   const [likedIds, setLikedIds] = useState(() => socialStore.getLikedIds());
   const [repostedIds, setRepostedIds] = useState(() =>
@@ -254,9 +281,7 @@ function CreatorProfileContent({
         ? settings.displayName
         : remoteMedia.fullName || `@${rawUsername}`,
       avatar:
-        (isOwner ? settings.avatarUrl : "") ||
-        remoteMedia.avatarUrl ||
-        "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
+        (isOwner ? settings.avatarUrl : "") || remoteMedia.avatarUrl || "",
       banner:
         (isOwner ? settings.bannerUrl : "") ||
         remoteMedia.bannerUrl ||
@@ -298,14 +323,39 @@ function CreatorProfileContent({
 
   const userPosts = useMemo(() => {
     if (!canViewContent) return [];
-    return posts.filter(
-      (p) =>
-        !p.deletedAt &&
-        !isPostExpired(p) &&
-        p.contentType !== "long_video" &&
-        p.authorHandle.toLowerCase() === profile.username.toLowerCase()
-    );
-  }, [posts, profile.username, canViewContent]);
+    const livePosts = remoteProfilePosts
+      .filter(
+        (p) =>
+          !p.deletedAt &&
+          !isPostExpired(p) &&
+          p.contentType !== "long_video"
+      )
+      .map((p) => ({
+        ...p,
+        authorAvatar: p.authorAvatar || profile.avatar || "",
+      }));
+    const liveIds = new Set(livePosts.map((p) => p.id));
+    const localMatches = posts
+      .filter(
+        (p) =>
+          !liveIds.has(p.id) &&
+          !p.deletedAt &&
+          !isPostExpired(p) &&
+          p.contentType !== "long_video" &&
+          p.authorHandle.toLowerCase() === profile.username.toLowerCase()
+      )
+      .map((p) => ({
+        ...p,
+        authorAvatar: p.authorAvatar || profile.avatar || "",
+      }));
+    return [...livePosts, ...localMatches];
+  }, [
+    remoteProfilePosts,
+    posts,
+    profile.username,
+    profile.avatar,
+    canViewContent,
+  ]);
 
   const tabPosts = useMemo(() => {
     const isAllowedPost = (p: (typeof posts)[number]) =>
@@ -417,6 +467,125 @@ function CreatorProfileContent({
     };
 
     void loadPublicVerification();
+    return () => {
+      active = false;
+    };
+  }, [rawUsername]);
+
+  // Fetch this user's live posts from Supabase so visitors always see active posts & avatars
+  useEffect(() => {
+    let active = true;
+    const loadProfilePosts = async () => {
+      try {
+        const res = await fetch(
+          `/api/posts?author=${encodeURIComponent(rawUsername)}&limit=20&includeExpiredNotices=1`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) return;
+        const json: {
+          expiredDeletedNotices?: ExpiredDeletedPostNotice[];
+          likedPostIds?: string[];
+          repostedPostIds?: string[];
+          posts?: Array<{
+            id: string;
+            author_id: string;
+            pillar: SocialPost["pillar"];
+            content_type: SocialPost["contentType"];
+            content: string;
+            media_items?: SocialPost["media"];
+            hashtags?: string[];
+            mentions?: string[];
+            likes_count?: number;
+            comments_count?: number;
+            reposts_count?: number;
+            shares_count?: number;
+            is_sponsored?: boolean;
+            created_at: string;
+            deleted_at?: string | null;
+            expires_at?: string | null;
+            expired_at?: string | null;
+            storage_provider?: SocialPost["storageProvider"];
+            storage_path?: string | null;
+            deletion_status?: SocialPost["deletionStatus"];
+            author?: {
+              full_name?: string | null;
+              handle?: string | null;
+              avatar_url?: string | null;
+              is_verified?: boolean | null;
+              subscription_tier?: string | null;
+              campus?: string | null;
+              is_private?: boolean | null;
+            } | null;
+          }>;
+        } = await res.json();
+
+        if (!active || !Array.isArray(json.posts)) return;
+
+        if (Array.isArray(json.expiredDeletedNotices)) {
+          setExpiredDeletedNotices(json.expiredDeletedNotices);
+        }
+        if (Array.isArray(json.likedPostIds)) {
+          setLikedIds(json.likedPostIds);
+        }
+        if (Array.isArray(json.repostedPostIds)) {
+          setRepostedIds(json.repostedPostIds);
+        }
+
+        const mapped: SocialPost[] = json.posts.map((row) => {
+          const ageMinutes = Math.max(
+            0,
+            Math.floor((Date.now() - new Date(row.created_at).getTime()) / 60000)
+          );
+          const timestampLabel =
+            ageMinutes < 1
+              ? "Just now"
+              : ageMinutes < 60
+                ? `${ageMinutes}m`
+                : ageMinutes < 1440
+                  ? `${Math.floor(ageMinutes / 60)}h`
+                  : `${Math.floor(ageMinutes / 1440)}d`;
+          return {
+            id: row.id,
+            authorId: row.author_id,
+            authorName:
+              row.author?.full_name || row.author?.handle || `@${rawUsername}`,
+            authorHandle: row.author?.handle || rawUsername,
+            authorAvatar: row.author?.avatar_url || "",
+            authorBadge: row.author?.is_verified
+              ? row.author.subscription_tier === "BUSINESS"
+                ? "Business"
+                : "Verified"
+              : null,
+            authorCampus: row.author?.campus || undefined,
+            isPrivateAuthor: Boolean(row.author?.is_private),
+            isSponsored: Boolean(row.is_sponsored),
+            pillar: row.pillar || "entertainment",
+            contentType: row.content_type,
+            caption: row.content || "",
+            hashtags: row.hashtags || [],
+            mentions: row.mentions || [],
+            media: row.media_items || [],
+            likesCount: row.likes_count || 0,
+            commentsCount: row.comments_count || 0,
+            repostsCount: row.reposts_count || 0,
+            sharesCount: row.shares_count || 0,
+            createdAtIso: row.created_at,
+            timestampLabel,
+            deletedAt: row.deleted_at ?? null,
+            expiresAt: row.expires_at ?? null,
+            expiredAt: row.expired_at ?? null,
+            storageProvider: row.storage_provider ?? null,
+            storagePath: row.storage_path ?? null,
+            deletionStatus: row.deletion_status ?? "active",
+            comments: [],
+          };
+        });
+        setRemoteProfilePosts(mapped);
+      } catch {
+        // Keep local fallback quietly
+      }
+    };
+    void loadProfilePosts();
     return () => {
       active = false;
     };
@@ -842,17 +1011,22 @@ function CreatorProfileContent({
   };
 
   const handleOpenMessages = async () => {
-    setMessageOpen(true);
+    const myHandle =
+      settings.currentUsername && settings.currentUsername !== "member"
+        ? settings.currentUsername.toLowerCase()
+        : "";
+    const baseMessagesPath = myHandle
+      ? `/${encodeURIComponent(myHandle)}/messages`
+      : "/messages";
+
     if (isOwner) {
-      await loadInboxConversations();
+      router.push(baseMessagesPath);
       return;
     }
-    await loadThreadForPeer({
-      username: profile.username,
-      displayName: profile.displayName,
-      avatarUrl: profile.avatar,
-      isBusinessVerified: profile.isBusinessVerified,
-    });
+
+    router.push(
+      `${baseMessagesPath}?with=${encodeURIComponent(profile.username)}`
+    );
   };
 
   const handleStartNewChat = async (e: React.FormEvent) => {
@@ -874,9 +1048,7 @@ function CreatorProfileContent({
     await loadThreadForPeer({
       username: cleaned,
       displayName: existingConv?.displayName || `@${cleaned}`,
-      avatarUrl:
-        existingConv?.avatarUrl ||
-        "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
+      avatarUrl: existingConv?.avatarUrl || "",
       isBusinessVerified: existingConv?.isBusinessVerified,
     });
   };
@@ -1016,19 +1188,31 @@ function CreatorProfileContent({
                   : "rounded-full border border-white/80 bg-white/45"
               }`}
             >
-              <Image
-                src={profile.avatar}
-                alt={profile.displayName}
-                width={96}
-                height={96}
-                unoptimized
-                className={`h-full w-full border border-white/80 bg-white object-cover transition group-hover:brightness-95 ${
-                  profile.isBusinessVerified ? "rounded-[1.25rem]" : "rounded-full"
-                }`}
-              />
+              {profile.avatar ? (
+                <Image
+                  src={profile.avatar}
+                  alt={profile.displayName}
+                  width={96}
+                  height={96}
+                  unoptimized
+                  className={`h-full w-full border border-white/80 bg-white object-cover transition group-hover:brightness-95 ${
+                    profile.isBusinessVerified
+                      ? "rounded-[1.25rem]"
+                      : "rounded-full"
+                  }`}
+                />
+              ) : (
+                <UserAvatar
+                  src={null}
+                  name={profile.displayName}
+                  handle={profile.username}
+                  shape={profile.isBusinessVerified ? "business" : "circle"}
+                  className="h-full w-full"
+                />
+              )}
             </button>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 self-end pb-1">
+            <div className="flex min-w-0 shrink-0 items-center justify-end gap-1.5 self-end pb-1 sm:gap-2">
               {isOwner ? (
                 <>
                   <button
@@ -1042,7 +1226,7 @@ function CreatorProfileContent({
                       setEditError("");
                       setEditOpen(true);
                     }}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-xs font-extrabold text-neutral-950 transition hover:bg-neutral-50 sm:px-4"
+                    className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 text-xs font-extrabold text-neutral-950 transition hover:bg-neutral-50 sm:h-10 sm:px-4"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     <span>Edit profile</span>
@@ -1050,7 +1234,7 @@ function CreatorProfileContent({
                   <Link
                     href="/settings"
                     aria-label="Privacy and account settings"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-300 bg-white text-neutral-700 transition hover:bg-neutral-50"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neutral-300 bg-white text-neutral-700 transition hover:bg-neutral-50 sm:h-10 sm:w-10"
                   >
                     <Settings className="h-4 w-4" />
                   </Link>
@@ -1060,9 +1244,9 @@ function CreatorProfileContent({
                   <button
                     type="button"
                     onClick={() => void handleOpenMessages()}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-extrabold text-neutral-950 transition hover:bg-neutral-50"
+                    className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 text-xs font-extrabold text-neutral-950 transition hover:bg-neutral-50 sm:h-10 sm:px-4"
                   >
-                    <MessageCircle className="h-3.5 w-3.5" />
+                    <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                     <span>Message</span>
                   </button>
                   <button
@@ -1071,10 +1255,10 @@ function CreatorProfileContent({
                       followBusyHandle === profile.username.toLowerCase()
                     }
                     onClick={() => void toggleFollow(profile.username)}
-                    className={`rounded-full px-5 py-2 text-xs font-extrabold transition cursor-pointer disabled:opacity-60 ${
+                    className={`inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full px-4 text-xs font-extrabold transition disabled:opacity-60 sm:h-10 sm:px-5 ${
                       isFollowing || remoteIsPendingFollow
-                        ? "min-h-10 border border-neutral-300 bg-white px-5 text-neutral-950"
-                        : "min-h-10 bg-neutral-950 px-5 text-white hover:bg-neutral-800"
+                        ? "border border-neutral-300 bg-white text-neutral-950 hover:bg-neutral-50"
+                        : "bg-neutral-950 text-white hover:bg-neutral-800"
                     }`}
                   >
                     {remoteIsPendingFollow
@@ -1240,33 +1424,47 @@ function CreatorProfileContent({
           )}
         </section>
 
-        {/* Content Tabs */}
+        {/* Content Tabs (Icon-Illustrated Mobile-Nav Style) */}
         <div
           ref={postsSectionRef}
-          className="mt-4 scroll-mt-20 grid grid-cols-4 gap-1 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-sm sm:gap-2 sm:p-2"
+          role="tablist"
+          aria-label="Profile content sections"
+          className="mt-4 scroll-mt-20 grid grid-cols-4 gap-1.5 rounded-2xl border border-neutral-200/80 bg-white p-1.5 shadow-sm"
         >
           {(
             [
-              { id: "posts", label: "Posts" },
-              { id: "reposts", label: "Reposts" },
-              { id: "likes", label: "Likes" },
-              { id: "saved", label: "Saved" },
+              { id: "posts", label: "Posts", icon: LayoutGrid },
+              { id: "reposts", label: "Reposts", icon: Repeat2 },
+              { id: "likes", label: "Likes", icon: Heart },
+              { id: "saved", label: "Saved", icon: Bookmark },
             ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              aria-pressed={activeTab === tab.id}
-              className={`min-h-10 min-w-0 whitespace-nowrap rounded-xl px-1.5 py-2.5 text-[10px] font-extrabold transition sm:px-3 sm:text-xs ${
-                activeTab === tab.id
-                  ? "bg-neutral-950 text-white shadow-sm"
-                  : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={tab.label}
+                title={tab.label}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex min-w-0 cursor-pointer items-center justify-center rounded-xl px-1 py-3 transition-colors ${
+                  active
+                    ? "bg-neutral-950 text-white shadow-xs"
+                    : "text-neutral-950 hover:bg-neutral-100"
+                }`}
+              >
+                <Icon
+                  aria-hidden="true"
+                  className={`h-5 w-5 sm:h-6 sm:w-6 ${
+                    active ? "text-white" : "text-neutral-950"
+                  }`}
+                />
+              </button>
+            );
+          })}
         </div>
 
         {/* Content Area with Private Account Protection */}
@@ -1283,6 +1481,7 @@ function CreatorProfileContent({
             </p>
           </div>
         ) : tabPosts.length === 0 &&
+          !(activeTab === "posts" && isOwner && expiredDeletedNotices.length > 0) &&
           !(activeTab === "saved" && isOwner && savedOppIds.length > 0) ? (
           <div className="p-12 text-center text-xs text-neutral-500">
             {activeTab === "likes"
@@ -1293,6 +1492,76 @@ function CreatorProfileContent({
           </div>
         ) : (
           <div>
+            {activeTab === "posts" &&
+              isOwner &&
+              expiredDeletedNotices.length > 0 && (
+                <div className="border-b border-neutral-200 bg-[#FAFAF8] p-4 sm:px-6 space-y-2.5">
+                  <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-rose-700">
+                    <Clock className="h-3.5 w-3.5" />
+                    <span>
+                      Auto-Deleted Expired Posts ({expiredDeletedNotices.length})
+                    </span>
+                  </p>
+                  <div className="space-y-2">
+                    {expiredDeletedNotices.map((notice) => {
+                      const deletedDateLabel = notice.deletedAt
+                        ? new Date(notice.deletedAt).toLocaleString("en-NG", {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })
+                        : "recently";
+                      return (
+                        <div
+                          key={notice.id}
+                          className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-xs text-rose-950"
+                        >
+                          <p className="min-w-0 flex-1 font-semibold leading-snug">
+                            <strong>Post Deleted:</strong> Post &ldquo;
+                            {notice.caption.slice(0, 72)}&rdquo; by{" "}
+                            {notice.authorName} (@{notice.authorHandle}) reached
+                            its duration time and was automatically deleted on{" "}
+                            <span className="font-extrabold">
+                              {deletedDateLabel}
+                            </span>
+                            .
+                          </p>
+                          <button
+                            type="button"
+                            disabled={dismissingNoticeId === notice.id}
+                            onClick={async () => {
+                              setDismissingNoticeId(notice.id);
+                              try {
+                                const res = await fetch(
+                                  `/api/posts?id=${encodeURIComponent(notice.id)}&permanent=1`,
+                                  { method: "DELETE" }
+                                );
+                                if (res.ok) {
+                                  setExpiredDeletedNotices((prev) =>
+                                    prev.filter((item) => item.id !== notice.id)
+                                  );
+                                }
+                              } finally {
+                                setDismissingNoticeId(null);
+                              }
+                            }}
+                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-rose-600 px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-rose-700 disabled:opacity-50"
+                          >
+                            {dismissingNoticeId === notice.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3 w-3" />
+                            )}
+                            <span>Delete Notice</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             {activeTab === "saved" && isOwner && savedOppIds.length > 0 && (
               <div className="border-b border-neutral-200 bg-[#FAFAF8] p-4 sm:px-6 space-y-2.5">
                 <p className="text-xs font-extrabold uppercase tracking-wider text-neutral-500">
@@ -1342,32 +1611,117 @@ function CreatorProfileContent({
                   post.authorHandle.toLowerCase() === rawUsername
                 }
                 onToggleLike={(id) => {
-                  const next = likedIds.includes(id)
+                  const wasLiked = likedIds.includes(id);
+                  const next = wasLiked
                     ? likedIds.filter((i) => i !== id)
                     : [...likedIds, id];
                   setLikedIds(next);
                   socialStore.saveLikedIds(next);
+
+                  const delta = wasLiked ? -1 : 1;
+                  setRemoteProfilePosts((prev) =>
+                    prev.map((item) =>
+                      item.id === id
+                        ? {
+                            ...item,
+                            likesCount: Math.max(0, item.likesCount + delta),
+                          }
+                        : item
+                    )
+                  );
+                  setPosts((prev) => {
+                    const updated = prev.map((item) =>
+                      item.id === id
+                        ? {
+                            ...item,
+                            likesCount: Math.max(0, item.likesCount + delta),
+                          }
+                        : item
+                    );
+                    socialStore.savePosts(updated);
+                    return updated;
+                  });
+
+                  void fetch(`/api/posts/${encodeURIComponent(id)}/interactions`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "like", enabled: !wasLiked }),
+                  })
+                    .then((res) => (res.ok ? res.json() : null))
+                    .then((data: { likesCount?: number } | null) => {
+                      if (data && typeof data.likesCount === "number") {
+                        const exact = data.likesCount;
+                        setRemoteProfilePosts((prev) =>
+                          prev.map((item) =>
+                            item.id === id
+                              ? { ...item, likesCount: exact }
+                              : item
+                          )
+                        );
+                      }
+                    })
+                    .catch(() => {});
                 }}
                 onToggleRepost={(id) => {
-                  const next = repostedIds.includes(id)
+                  const wasReposted = repostedIds.includes(id);
+                  const next = wasReposted
                     ? repostedIds.filter((i) => i !== id)
                     : [...repostedIds, id];
                   setRepostedIds(next);
                   socialStore.saveRepostedIds(next);
-                  const isReposting = !repostedIds.includes(id);
-                  const updatedPosts = posts.map((post) =>
-                    post.id === id
-                      ? {
-                          ...post,
-                          repostsCount: Math.max(
-                            0,
-                            post.repostsCount + (isReposting ? 1 : -1)
-                          ),
-                        }
-                      : post
+
+                  const delta = wasReposted ? -1 : 1;
+                  setRemoteProfilePosts((prev) =>
+                    prev.map((item) =>
+                      item.id === id
+                        ? {
+                            ...item,
+                            repostsCount: Math.max(
+                              0,
+                              item.repostsCount + delta
+                            ),
+                          }
+                        : item
+                    )
                   );
-                  setPosts(updatedPosts);
-                  socialStore.savePosts(updatedPosts);
+                  setPosts((prev) => {
+                    const updated = prev.map((item) =>
+                      item.id === id
+                        ? {
+                            ...item,
+                            repostsCount: Math.max(
+                              0,
+                              item.repostsCount + delta
+                            ),
+                          }
+                        : item
+                    );
+                    socialStore.savePosts(updated);
+                    return updated;
+                  });
+
+                  void fetch(`/api/posts/${encodeURIComponent(id)}/interactions`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      action: "repost",
+                      enabled: !wasReposted,
+                    }),
+                  })
+                    .then((res) => (res.ok ? res.json() : null))
+                    .then((data: { repostsCount?: number } | null) => {
+                      if (data && typeof data.repostsCount === "number") {
+                        const exact = data.repostsCount;
+                        setRemoteProfilePosts((prev) =>
+                          prev.map((item) =>
+                            item.id === id
+                              ? { ...item, repostsCount: exact }
+                              : item
+                          )
+                        );
+                      }
+                    })
+                    .catch(() => {});
                 }}
                 onToggleSave={(id) => {
                   const next = savedPostIds.includes(id)
@@ -1378,26 +1732,58 @@ function CreatorProfileContent({
                 }}
                 onToggleFollow={toggleFollow}
                 onAddComment={(id, content) => {
-                  const next = posts.map((p) =>
-                    p.id === id
-                      ? {
-                          ...p,
-                          comments: [
-                            ...p.comments,
-                            {
-                              id: `c-${Date.now()}`,
-                              authorName: settings.displayName,
-                              authorHandle: settings.currentUsername,
-                              authorAvatar: profile.avatar,
-                              content,
-                              createdAt: "Just now",
-                            },
-                          ],
-                        }
-                      : p
+                  const optimisticComment = {
+                    id: `c-${Date.now()}`,
+                    authorName: settings.displayName,
+                    authorHandle: settings.currentUsername,
+                    authorAvatar: settings.avatarUrl || "",
+                    content,
+                    createdAt: "Just now",
+                  };
+                  setRemoteProfilePosts((prev) =>
+                    prev.map((p) =>
+                      p.id === id
+                        ? {
+                            ...p,
+                            commentsCount: (p.commentsCount || 0) + 1,
+                            comments: [...p.comments, optimisticComment],
+                          }
+                        : p
+                    )
                   );
-                  setPosts(next);
-                  socialStore.savePosts(next);
+                  setPosts((prev) => {
+                    const updated = prev.map((p) =>
+                      p.id === id
+                        ? {
+                            ...p,
+                            commentsCount: (p.commentsCount || 0) + 1,
+                            comments: [...p.comments, optimisticComment],
+                          }
+                        : p
+                    );
+                    socialStore.savePosts(updated);
+                    return updated;
+                  });
+
+                  void fetch(`/api/posts/${encodeURIComponent(id)}/interactions`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "comment", content }),
+                  })
+                    .then((res) => (res.ok ? res.json() : null))
+                    .then((data: { commentsCount?: number } | null) => {
+                      if (data && typeof data.commentsCount === "number") {
+                        const exact = data.commentsCount;
+                        setRemoteProfilePosts((prev) =>
+                          prev.map((item) =>
+                            item.id === id
+                              ? { ...item, commentsCount: exact }
+                              : item
+                          )
+                        );
+                      }
+                    })
+                    .catch(() => {});
                 }}
                 onHidePost={() => {}}
                 onReportPost={() => {}}
@@ -2094,22 +2480,39 @@ function CreatorProfileContent({
 
             {/* Full-Resolution Photo Stage */}
             <div className="flex items-center justify-center bg-neutral-950 p-3 sm:p-5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={
-                  activePhotoCard === "avatar" ? profile.avatar : profile.banner
-                }
-                alt={
-                  activePhotoCard === "avatar"
-                    ? `${profile.displayName} profile photo`
-                    : `${profile.displayName} cover photo`
-                }
-                className={`max-h-[68vh] w-full object-contain ${
-                  activePhotoCard === "avatar"
-                    ? "max-w-sm rounded-2xl"
-                    : "rounded-xl"
-                }`}
-              />
+              {activePhotoCard === "avatar" && !profile.avatar ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <UserAvatar
+                    src={null}
+                    name={profile.displayName}
+                    handle={profile.username}
+                    shape={profile.isBusinessVerified ? "business" : "circle"}
+                    className="h-32 w-32"
+                  />
+                  <p className="mt-4 text-xs font-bold text-neutral-300">
+                    No profile photo uploaded yet
+                  </p>
+                </div>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={
+                    activePhotoCard === "avatar"
+                      ? profile.avatar
+                      : profile.banner
+                  }
+                  alt={
+                    activePhotoCard === "avatar"
+                      ? `${profile.displayName} profile photo`
+                      : `${profile.displayName} cover photo`
+                  }
+                  className={`max-h-[68vh] w-full object-contain ${
+                    activePhotoCard === "avatar"
+                      ? "max-w-sm rounded-2xl"
+                      : "rounded-xl"
+                  }`}
+                />
+              )}
             </div>
 
             {/* Quick Switcher & Owner Action Bar */}

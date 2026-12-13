@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/jomvera/AppShell";
-import UserAvatar from "@/components/jomvera/UserAvatar";
 import { SocialNotification } from "@/lib/jomvera-social";
 import { socialStore } from "@/lib/jomvera-store";
 import {
@@ -15,57 +14,112 @@ import {
   CheckCheck,
   Bell,
   Sliders,
+  RefreshCw,
 } from "lucide-react";
+
+type ActivityNotificationItem = SocialNotification & {
+  message?: string;
+};
+
+type ActivityFilter =
+  | "all"
+  | "unread"
+  | "follow"
+  | "like"
+  | "comment"
+  | "repost"
+  | "mention";
 
 const TYPE_META: Record<
   SocialNotification["type"],
-  { label: string; icon: React.ReactNode; color: string }
+  { label: string; badge: string; icon: React.ReactNode; color: string }
 > = {
   follow: {
     label: "started following you",
+    badge: "Follow",
     icon: <UserPlus className="h-4 w-4 text-sky-600" />,
     color: "bg-sky-50",
   },
   like: {
     label: "liked your post",
+    badge: "Like",
     icon: <Heart className="h-4 w-4 fill-rose-500 text-rose-500" />,
     color: "bg-rose-50",
   },
   comment: {
     label: "commented on your post",
+    badge: "Comment",
     icon: <MessageCircle className="h-4 w-4 text-emerald-600" />,
     color: "bg-emerald-50",
   },
   repost: {
     label: "reposted your post",
+    badge: "Repost",
     icon: <Repeat2 className="h-4 w-4 text-violet-600" />,
     color: "bg-violet-50",
   },
   mention: {
     label: "mentioned you",
+    badge: "Mention",
     icon: <AtSign className="h-4 w-4 text-[#E5A00D]" />,
     color: "bg-amber-50",
   },
 };
 
 export default function NotificationsPage() {
-  const [notifications, setNotifications] = useState<SocialNotification[]>([]);
+  const [notifications, setNotifications] = useState<ActivityNotificationItem[]>(
+    []
+  );
   const [settings, setSettings] = useState(() => socialStore.getSettings());
-  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [filter, setFilter] = useState<ActivityFilter>("all");
   const [showPrefs, setShowPrefs] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
 
-  React.useEffect(() => {
+  const fetchNotifications = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    try {
+      const response = await fetch("/api/notifications", {
+        cache: "no-store",
+      });
+      const result: {
+        notifications?: ActivityNotificationItem[];
+        unreadCount?: number;
+        error?: string;
+      } = await response.json();
+      if (
+        !response.ok ||
+        !result.notifications ||
+        typeof result.unreadCount !== "number"
+      ) {
+        throw new Error(result.error || "Unable to load notifications.");
+      }
+      setNotifications(result.notifications);
+      setUnreadCount(result.unreadCount);
+      setErrorMessage("");
+    } catch (error: unknown) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to load notifications."
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
-    const loadNotifications = async () => {
+    const init = async () => {
       try {
         const response = await fetch("/api/notifications", {
           cache: "no-store",
         });
         const result: {
-          notifications?: SocialNotification[];
+          notifications?: ActivityNotificationItem[];
           unreadCount?: number;
           error?: string;
         } = await response.json();
@@ -94,16 +148,30 @@ export default function NotificationsPage() {
       }
     };
 
-    void loadNotifications();
+    void init();
     return () => {
       active = false;
     };
   }, []);
 
+  const counts = useMemo(
+    () => ({
+      all: notifications.length,
+      unread: unreadCount,
+      follow: notifications.filter((n) => n.type === "follow").length,
+      like: notifications.filter((n) => n.type === "like").length,
+      comment: notifications.filter((n) => n.type === "comment").length,
+      repost: notifications.filter((n) => n.type === "repost").length,
+      mention: notifications.filter((n) => n.type === "mention").length,
+    }),
+    [notifications, unreadCount]
+  );
+
   const visible = useMemo(() => {
     return notifications.filter((n) => {
       if (!settings.notificationPrefs[n.type]) return false;
       if (filter === "unread") return !n.isRead;
+      if (filter !== "all") return n.type === filter;
       return true;
     });
   }, [notifications, settings.notificationPrefs, filter]);
@@ -137,13 +205,12 @@ export default function NotificationsPage() {
     const wasUnread = notifications.some(
       (notification) => notification.id === id && !notification.isRead
     );
+    if (!wasUnread) return;
     const next = notifications.map((n) =>
       n.id === id ? { ...n, isRead: true } : n
     );
     setNotifications(next);
-    if (wasUnread) {
-      setUnreadCount((previousCount) => Math.max(0, previousCount - 1));
-    }
+    setUnreadCount((previousCount) => Math.max(0, previousCount - 1));
     try {
       const response = await fetch("/api/notifications", {
         method: "PATCH",
@@ -157,7 +224,7 @@ export default function NotificationsPage() {
       setErrorMessage("");
     } catch (error: unknown) {
       setNotifications(previous);
-      if (wasUnread) setUnreadCount((previousCount) => previousCount + 1);
+      setUnreadCount((previousCount) => previousCount + 1);
       setErrorMessage(
         error instanceof Error
           ? error.message
@@ -192,6 +259,7 @@ export default function NotificationsPage() {
             {errorMessage}
           </p>
         ) : null}
+
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-4 sm:px-6">
           <div>
             <h1 className="text-xl font-extrabold text-neutral-950">
@@ -202,11 +270,23 @@ export default function NotificationsPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={refreshing}
+              onClick={() => void fetchNotifications(true)}
+              aria-label="Refresh notifications"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-bold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-[#E5A00D]" : ""}`}
+              />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
             <button
               type="button"
               onClick={markAllRead}
-              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-3.5 py-1.5 text-xs font-bold text-neutral-700 hover:bg-neutral-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 px-3.5 py-1.5 text-xs font-bold text-neutral-700 hover:bg-neutral-50"
             >
               <CheckCheck className="h-3.5 w-3.5" />
               <span>Mark all read</span>
@@ -214,7 +294,7 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={() => setShowPrefs((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-bold text-white"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-bold text-white"
             >
               <Sliders className="h-3.5 w-3.5 text-[#FCBC0C]" />
               <span>Preferences</span>
@@ -222,30 +302,32 @@ export default function NotificationsPage() {
           </div>
         </div>
 
-        {/* Filter Tabs */}
-        <div className="grid grid-cols-2 border-b border-neutral-200 text-center">
-          <button
-            type="button"
-            onClick={() => setFilter("all")}
-            className={`border-b-2 py-3 text-xs font-extrabold ${
-              filter === "all"
-                ? "border-neutral-950 text-neutral-950"
-                : "border-transparent text-neutral-400"
-            }`}
-          >
-            All
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter("unread")}
-            className={`border-b-2 py-3 text-xs font-extrabold ${
-              filter === "unread"
-                ? "border-neutral-950 text-neutral-950"
-                : "border-transparent text-neutral-400"
-            }`}
-          >
-            Unread ({unreadCount})
-          </button>
+        {/* Activity Type & Unread Filter Strip with Live Counts */}
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-neutral-200 px-4 py-2.5 sm:px-6">
+          {(
+            [
+              { id: "all", label: `All (${counts.all})` },
+              { id: "unread", label: `Unread (${counts.unread})` },
+              { id: "follow", label: `Follows (${counts.follow})` },
+              { id: "like", label: `Likes (${counts.like})` },
+              { id: "comment", label: `Comments (${counts.comment})` },
+              { id: "repost", label: `Reposts (${counts.repost})` },
+              { id: "mention", label: `Mentions (${counts.mention})` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                filter === tab.id
+                  ? "bg-neutral-950 text-[#FCBC0C]"
+                  : "border border-neutral-200 bg-[#FAFAF8] text-neutral-700 hover:border-neutral-400"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         {/* Basic Notification Preferences Panel */}
@@ -277,13 +359,10 @@ export default function NotificationsPage() {
                 </label>
               ))}
             </div>
-            <p className="text-[11px] text-neutral-500">
-              Native push notifications will be enabled in the mobile app phase.
-            </p>
           </div>
         )}
 
-        {/* Grouped Notification List */}
+        {/* Notifications Stream (No User Profiles Shown) */}
         {loading ? (
           <div className="space-y-3 p-6">
             <div className="h-14 animate-pulse rounded-xl bg-neutral-100" />
@@ -295,6 +374,10 @@ export default function NotificationsPage() {
             <p className="mt-2 text-sm font-bold text-neutral-800">
               You&apos;re all caught up
             </p>
+            <p className="mt-1 text-xs text-neutral-500">
+              When someone follows you, likes, comments, reposts, or mentions
+              you, it will appear right here.
+            </p>
           </div>
         ) : (
           <div className="divide-y divide-neutral-200/80">
@@ -302,15 +385,12 @@ export default function NotificationsPage() {
               const meta = TYPE_META[item.type];
               const primaryActor = item.actors[0];
               const othersCount = item.actors.length - 1;
-              const targetHref = item.postId
-                ? `/home?post=${item.postId}`
-                : `/${encodeURIComponent(primaryActor.username)}/profile`;
 
               return (
                 <div
                   key={item.id}
-                  onClick={() => markOneRead(item.id)}
-                  className={`flex items-start gap-3 px-4 py-4 transition sm:px-6 ${
+                  onClick={() => void markOneRead(item.id)}
+                  className={`flex cursor-pointer items-start gap-3 px-4 py-4 transition sm:px-6 ${
                     item.isRead ? "bg-white" : "bg-amber-50/45"
                   }`}
                 >
@@ -321,54 +401,57 @@ export default function NotificationsPage() {
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      {item.actors.slice(0, 3).map((actor) => (
-                        <Link
-                          key={actor.username}
-                          href={`/${encodeURIComponent(actor.username)}/profile`}
-                        >
-                          <UserAvatar
-                            src={actor.avatar}
-                            name={actor.name}
-                            handle={actor.username}
-                            className="h-7 w-7 ring-2 ring-white"
-                            textClassName="text-[10px]"
-                          />
-                        </Link>
-                      ))}
-                      <span className="ml-auto text-[11px] text-neutral-400">
-                        {new Date(item.timestamp).toLocaleString()}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-neutral-700">
+                        {meta.badge}
+                      </span>
+                      <span className="text-[11px] text-neutral-400">
+                        {new Date(item.timestamp).toLocaleString("en-NG", {
+                          month: "short",
+                          day: "numeric",
+                          hour: "numeric",
+                          minute: "2-digit",
+                        })}
                       </span>
                     </div>
 
-                    <p className="mt-2 text-xs text-neutral-800">
-                      <Link
-                        href={`/${encodeURIComponent(primaryActor.username)}/profile`}
-                        className="font-extrabold text-neutral-950 hover:underline"
-                      >
+                    <p className="mt-1.5 text-xs leading-relaxed text-neutral-800">
+                      <span className="font-extrabold text-neutral-950">
                         {primaryActor.name}
-                      </Link>
+                      </span>{" "}
+                      <span className="font-semibold text-neutral-500">
+                        (@{primaryActor.username})
+                      </span>
                       {othersCount > 0 && (
                         <span>
                           {" "}
                           and{" "}
                           <strong className="font-bold">
-                            {othersCount} {othersCount === 1 ? "other" : "others"}
+                            {othersCount}{" "}
+                            {othersCount === 1 ? "other" : "others"}
                           </strong>
                         </span>
                       )}{" "}
-                      <span>{meta.label}</span>
+                      <span>{item.message || meta.label}</span>
                     </p>
 
-                    {item.postPreview && (
+                    {item.postPreview && item.postId && (
                       <Link
-                        href={targetHref}
-                        className="mt-1.5 block rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2 text-xs text-neutral-600 hover:border-neutral-400"
+                        href={`/post/${encodeURIComponent(item.postId)}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-2 block rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2 text-xs text-neutral-600 transition hover:border-neutral-400"
                       >
                         {item.postPreview}
                       </Link>
                     )}
                   </div>
+
+                  {!item.isRead && (
+                    <span
+                      aria-label="Unread"
+                      className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[#FCBC0C]"
+                    />
+                  )}
                 </div>
               );
             })}

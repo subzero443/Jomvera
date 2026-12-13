@@ -589,9 +589,7 @@ export default function CreatePostComposer({
         authorId: account.id,
         authorName: settings.displayName,
         authorHandle: settings.currentUsername,
-        authorAvatar:
-          settings.avatarUrl ||
-          "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
+        authorAvatar: settings.avatarUrl || "",
         authorBadge: settings.isVerified
           ? settings.subscriptionTier === "BUSINESS"
             ? "Business"
@@ -659,9 +657,7 @@ export default function CreatePostComposer({
     authorId: account.id,
     authorName: settings.displayName,
     authorHandle: settings.currentUsername,
-    authorAvatar:
-      settings.avatarUrl ||
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
+    authorAvatar: settings.avatarUrl || "",
     authorBadge: settings.isVerified
       ? settings.subscriptionTier === "BUSINESS"
         ? "Business"

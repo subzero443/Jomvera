@@ -8,7 +8,10 @@ import {
   SPONSORED_AD_CAMPAIGNS,
   SUBSCRIPTION_PLANS,
 } from "@/types/database";
-import { formatAdFormatLabel } from "@/lib/sponsored-ads";
+import {
+  formatAdFormatLabel,
+  normalizeTargetCampusInput,
+} from "@/lib/sponsored-ads";
 import { extractHashtags, extractMentions } from "@/lib/jomvera-social";
 
 export interface StoredPaymentRecord {
@@ -128,10 +131,15 @@ export async function fulfillSponsoredAdPayment(
     typeof metadata.brandName === "string" && metadata.brandName.trim()
       ? metadata.brandName.trim()
       : "Jomvera Sponsored Campaign";
-  const targetCampus =
-    typeof metadata.targetCampus === "string" && metadata.targetCampus.trim()
-      ? metadata.targetCampus.trim()
-      : "FUTA";
+  const { label: targetCampus, campuses: normalizedCampuses } =
+    normalizeTargetCampusInput(metadata.targetCampus);
+  const targetCampuses =
+    Array.isArray(metadata.targetCampuses) && metadata.targetCampuses.length > 0
+      ? metadata.targetCampuses.filter(
+          (item): item is string =>
+            typeof item === "string" && item.trim().length > 0
+        )
+      : normalizedCampuses;
   const caption =
     typeof metadata.caption === "string" && metadata.caption.trim()
       ? metadata.caption.trim()
@@ -195,7 +203,7 @@ export async function fulfillSponsoredAdPayment(
           cta_label: ctaLabel,
           payment_reference: payment.reference,
           payment_status: "paid",
-          target_campuses: [targetCampus],
+          target_campuses: targetCampuses,
           budget: campaign.amount,
           currency: campaign.currency,
           status: "active",
@@ -257,7 +265,7 @@ export async function fulfillSponsoredAdPayment(
             ctaHref: destinationUrl,
             destinationType,
             durationDays: campaign.durationDays,
-            targetCampuses: [targetCampus],
+            targetCampuses,
           },
         },
       ])
@@ -389,6 +397,8 @@ export async function fulfillSubscriptionPayment(
     .eq("payment_reference", payment.reference)
     .maybeSingle();
 
+  const recordedAmount = Number(payment.amount) || plan.amount;
+
   if (!existingSub) {
     const { error: subscriptionError } = await admin
       .from("subscriptions")
@@ -397,7 +407,7 @@ export async function fulfillSubscriptionPayment(
           user_id: payment.user_id,
           plan_tier: planTier,
           billing_cycle: "monthly",
-          amount: plan.amount,
+          amount: recordedAmount,
           currency: plan.currency,
           status: "active",
           payment_reference: payment.reference,
@@ -436,12 +446,18 @@ export async function fulfillSubscriptionPayment(
       : "Your Campus Business";
 
   if (isCampusBusinessListing) {
-    // Campus Business Profile Listing (₦5,000/month):
+    const businessPlanTier =
+      metadata.businessPlanTier === "premium" ? "premium" : "basic";
+    const isPremiumListing = businessPlanTier === "premium";
+    const formattedPrice = `₦${recordedAmount.toLocaleString("en-NG")}/month`;
+
+    // Campus Business Profile Listing (Basic ₦8,000/mo or Premium ₦12,000/mo):
     // Activates ONLY the business record in the Campus Businesses feed —
     // NEVER alters the user's personal profile role, tier, or badge.
     const businessUpdates = {
       is_active: true,
       is_verified: true,
+      is_featured: isPremiumListing,
       subscription_status: "active",
       subscription_expires_at: expiresAt.toISOString(),
       payment_reference: payment.reference,
@@ -472,8 +488,12 @@ export async function fulfillSubscriptionPayment(
       await admin.from("notifications").insert([
         {
           user_id: payment.user_id,
-          title: "Campus Business Profile Live!",
-          message: `${businessName} is now live and verified in the Campus Businesses feed on your ₦5,000/month subscription.`,
+          title: isPremiumListing
+            ? "Premium Campus Business Live!"
+            : "Campus Business Profile Live!",
+          message: `${businessName} is now live and verified in the Campus Businesses feed on your ${
+            isPremiumListing ? "Premium" : "Basic"
+          } (${formattedPrice}) plan.`,
           type: "success",
         },
       ]);
@@ -548,5 +568,205 @@ export async function fulfillSubscriptionPayment(
     paidAt: paidAtIso,
     expiresAt: expiresAt.toISOString(),
     businessSlug: businessSlug || null,
+  };
+}
+
+export type SponsoredEventFulfillmentResult =
+  | {
+      ok: true;
+      eventId: string | null;
+      title: string;
+      durationDays: number;
+      paidAt: string;
+      expiresAt: string;
+    }
+  | {
+      ok: false;
+      statusCode: number;
+      error: string;
+    };
+
+export const SPONSORED_EVENT_WEEKLY_AMOUNT_NGN = 5000;
+export const SPONSORED_EVENT_DURATION_DAYS = 7;
+
+export async function fulfillSponsoredEventPayment(
+  admin: ReturnType<typeof createAdminClient>,
+  payment: StoredPaymentRecord,
+  charge: VerifiedChargePayload
+): Promise<SponsoredEventFulfillmentResult> {
+  const expectedKobo = SPONSORED_EVENT_WEEKLY_AMOUNT_NGN * 100;
+  const paidKobo = Number(charge.amount);
+  const currency =
+    typeof charge.currency === "string"
+      ? charge.currency.toUpperCase()
+      : "NGN";
+
+  if (charge.status !== "success") {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: "Paystack transaction was not successful.",
+    };
+  }
+
+  if (
+    !Number.isFinite(paidKobo) ||
+    paidKobo < expectedKobo ||
+    currency !== "NGN"
+  ) {
+    return {
+      ok: false,
+      statusCode: 400,
+      error:
+        "Payment amount or currency did not match the ₦5,000 weekly Sponsored Event Ad fee.",
+    };
+  }
+
+  const paidAtIso =
+    typeof charge.paid_at === "string" && charge.paid_at
+      ? charge.paid_at
+      : new Date().toISOString();
+  const startDate = new Date(paidAtIso);
+  const validStartDate = Number.isNaN(startDate.getTime())
+    ? new Date()
+    : startDate;
+  const expiresAt = new Date(
+    validStartDate.getTime() +
+      SPONSORED_EVENT_DURATION_DAYS * 24 * 60 * 60 * 1000
+  );
+
+  const wasAlreadyPaid = payment.status === "success";
+  const metadata = asRecord(payment.metadata);
+
+  const { error: paymentUpdateError } = await admin
+    .from("payments")
+    .update({
+      status: "success",
+      channel: typeof charge.channel === "string" ? charge.channel : null,
+      paid_at: paidAtIso,
+      paystack_response: charge.raw,
+    })
+    .eq("id", payment.id);
+
+  if (paymentUpdateError) {
+    return {
+      ok: false,
+      statusCode: 500,
+      error: `Payment verified, but could not update its record: ${paymentUpdateError.message}`,
+    };
+  }
+
+  const title =
+    typeof metadata.title === "string" && metadata.title.trim()
+      ? metadata.title.trim()
+      : "Sponsored Campus Event";
+  const category =
+    typeof metadata.category === "string" && metadata.category.trim()
+      ? metadata.category.trim()
+      : "Hackathon";
+  const organizer =
+    typeof metadata.organizer === "string" && metadata.organizer.trim()
+      ? metadata.organizer.trim()
+      : "Campus Organiser";
+  const campus =
+    typeof metadata.campus === "string" && metadata.campus.trim()
+      ? metadata.campus.trim()
+      : "All Campuses in Nigeria";
+  const venue =
+    typeof metadata.venue === "string" && metadata.venue.trim()
+      ? metadata.venue.trim()
+      : `${campus} Campus`;
+  const dateLabel =
+    typeof metadata.dateLabel === "string" && metadata.dateLabel.trim()
+      ? metadata.dateLabel.trim()
+      : "This Week";
+  const ticketPrice =
+    typeof metadata.ticketPrice === "string" && metadata.ticketPrice.trim()
+      ? metadata.ticketPrice.trim()
+      : "Free RSVP";
+  const description =
+    typeof metadata.description === "string" && metadata.description.trim()
+      ? metadata.description.trim()
+      : "Sponsored campus event promoted on Jomvera.";
+  const registrationUrl =
+    typeof metadata.registrationUrl === "string" &&
+    metadata.registrationUrl.trim()
+      ? metadata.registrationUrl.trim()
+      : null;
+  const imageUrl =
+    typeof metadata.imageUrl === "string" && metadata.imageUrl.trim()
+      ? metadata.imageUrl.trim()
+      : "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=80";
+
+  const { data: existingEvent } = await admin
+    .from("campus_events")
+    .select("id")
+    .eq("payment_reference", payment.reference)
+    .eq("organizer_id", payment.user_id)
+    .maybeSingle();
+
+  let eventId = existingEvent?.id || null;
+
+  if (eventId) {
+    await admin
+      .from("campus_events")
+      .update({
+        status: "published",
+        is_sponsored: true,
+        payment_status: "paid",
+        amount_paid: SPONSORED_EVENT_WEEKLY_AMOUNT_NGN,
+        starts_at: validStartDate.toISOString(),
+        expires_at: expiresAt.toISOString(),
+      })
+      .eq("id", eventId);
+  } else {
+    const { data: insertedEvent } = await admin
+      .from("campus_events")
+      .insert([
+        {
+          organizer_id: payment.user_id,
+          title,
+          category,
+          organizer,
+          campus,
+          venue,
+          date_label: dateLabel,
+          ticket_price: ticketPrice,
+          description,
+          image_url: imageUrl,
+          registration_url: registrationUrl,
+          is_sponsored: true,
+          attendees_count: 1,
+          status: "published",
+          payment_reference: payment.reference,
+          payment_status: "paid",
+          amount_paid: SPONSORED_EVENT_WEEKLY_AMOUNT_NGN,
+          starts_at: validStartDate.toISOString(),
+          expires_at: expiresAt.toISOString(),
+        },
+      ])
+      .select("id")
+      .maybeSingle();
+    eventId = insertedEvent?.id || null;
+  }
+
+  if (!wasAlreadyPaid) {
+    await admin.from("notifications").insert([
+      {
+        user_id: payment.user_id,
+        title: "Sponsored Campus Event Live!",
+        message: `"${title}" is now live as a 7-day Sponsored Event Ad (₦5,000 one-time). It will automatically be removed after 7 days.`,
+        type: "success",
+      },
+    ]);
+  }
+
+  return {
+    ok: true,
+    eventId,
+    title,
+    durationDays: SPONSORED_EVENT_DURATION_DAYS,
+    paidAt: paidAtIso,
+    expiresAt: expiresAt.toISOString(),
   };
 }

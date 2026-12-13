@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminSessionClient } from "@/lib/supabase/admin-session";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { runExpiredVideoCleanup } from "@/lib/media/video-expiry";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -90,6 +91,13 @@ export async function GET() {
 
   try {
     const admin = createAdminClient();
+
+    // Automatically process & delete any expired posts/videos (including pending_deletion)
+    await runExpiredVideoCleanup({
+      batchSize: 25,
+      triggeredBy: "admin_auto",
+    }).catch(() => null);
+
     const [
       usersResult,
       reportsResult,
@@ -140,7 +148,7 @@ export async function GET() {
       admin
         .from("posts")
         .select(
-          "id, author_id, pillar, content_type, content, media_items, media_url, storage_provider, storage_path, expires_at, expired_at, deletion_status, likes_count, comments_count, reposts_count, shares_count, is_sponsored, status, created_at, deleted_at"
+          "id, author_id, pillar, content_type, content, media_items, media_url, storage_provider, storage_path, expires_at, expired_at, deletion_status, deleted_media_at, likes_count, comments_count, reposts_count, shares_count, is_sponsored, status, created_at, deleted_at"
         )
         .order("created_at", { ascending: false })
         .limit(200),
@@ -440,6 +448,7 @@ export async function POST(request: NextRequest) {
   const actionsWithId = new Set([
     "remove_post",
     "restore_post",
+    "permanently_delete_post",
     "remove_comment",
     "delete_direct_message",
     "dismiss_report",
@@ -454,7 +463,11 @@ export async function POST(request: NextRequest) {
     "review_referral_reward",
     "review_creator_earning",
   ]);
-  if (!actionsWithId.has(action) && action !== "update_platform_setting") {
+  if (
+    !actionsWithId.has(action) &&
+    action !== "update_platform_setting" &&
+    action !== "run_expired_cleanup"
+  ) {
     return NextResponse.json(
       { error: "Unknown admin action." },
       { status: 400, headers: PRIVATE_HEADERS }
@@ -473,7 +486,29 @@ export async function POST(request: NextRequest) {
     let targetKey: string | undefined;
     let metadata: Record<string, unknown> = {};
 
-    if (action === "remove_post") {
+    if (action === "run_expired_cleanup") {
+      const cleanupSummary = await runExpiredVideoCleanup({
+        batchSize: 50,
+        triggeredBy: "admin_manual",
+      });
+      targetType = "system";
+      targetKey = "expired_video_cleanup";
+      metadata = {
+        claimed: cleanupSummary.claimed,
+        deleted: cleanupSummary.deleted,
+        failed: cleanupSummary.failed,
+      };
+    } else if (action === "permanently_delete_post") {
+      const { data, error } = await admin
+        .from("posts")
+        .delete()
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(error?.message || "Post not found.");
+      targetType = "post";
+      metadata = { permanent: true };
+    } else if (action === "remove_post") {
       const { data, error } = await admin
         .from("posts")
         .update({ deleted_at: new Date().toISOString() })
