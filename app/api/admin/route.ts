@@ -95,12 +95,15 @@ export async function GET() {
       reportsResult,
       logsResult,
       postsCountResult,
+      videosCountResult,
       postsResult,
       commentsResult,
+      directMessagesResult,
       campusesResult,
       businessesResult,
       eventsResult,
       adsResult,
+      sponsoredCampaignsResult,
       referralRewardsResult,
       earningsResult,
       paymentsResult,
@@ -110,35 +113,49 @@ export async function GET() {
       admin
         .from("profiles")
         .select(
-          "id, full_name, handle, email, role, status, subscription_tier, created_at",
+          "id, full_name, handle, email, phone, campus, bio, website_url, avatar_url, banner_url, role, account_roles, status, is_verified, is_private, subscription_tier, business_category, followers_count, following_count, deleted_at, created_at, updated_at",
           { count: "exact" }
         )
         .order("created_at", { ascending: false })
-        .limit(100),
+        .limit(300),
       admin
         .from("post_reports")
-        .select("*, post:posts(id, content, author_id, deleted_at)")
+        .select("*, post:posts(id, content, content_type, author_id, deleted_at)")
         .order("created_at", { ascending: false })
-        .limit(100),
+        .limit(150),
       admin
         .from("admin_actions")
         .select("id, action, target_type, target_id, target_key, reason, created_at")
         .order("created_at", { ascending: false })
-        .limit(100),
+        .limit(150),
       admin
         .from("posts")
         .select("id", { count: "exact", head: true })
         .is("deleted_at", null),
       admin
         .from("posts")
-        .select("id, author_id, content, created_at, deleted_at")
+        .select("id", { count: "exact", head: true })
+        .is("deleted_at", null)
+        .in("content_type", ["short_video", "long_video"]),
+      admin
+        .from("posts")
+        .select(
+          "id, author_id, pillar, content_type, content, media_items, media_url, storage_provider, storage_path, expires_at, expired_at, deletion_status, likes_count, comments_count, reposts_count, shares_count, is_sponsored, status, created_at, deleted_at"
+        )
         .order("created_at", { ascending: false })
-        .limit(100),
+        .limit(200),
       admin
         .from("post_comments")
         .select("id, post_id, author_id, content, created_at")
         .order("created_at", { ascending: false })
-        .limit(100),
+        .limit(200),
+      admin
+        .from("direct_messages")
+        .select("id, sender_id, recipient_id, content, is_read, created_at", {
+          count: "exact",
+        })
+        .order("created_at", { ascending: false })
+        .limit(400),
       admin
         .from("campuses")
         .select("id, name, country, status, created_at")
@@ -147,10 +164,10 @@ export async function GET() {
       admin
         .from("businesses")
         .select(
-          "id, name, slug, category, campus, is_active, is_verified, is_featured, created_at"
+          "id, owner_id, name, slug, category, campus, location, phone, whatsapp_number, logo_url, cover_url, is_active, is_verified, is_featured, subscription_status, subscription_expires_at, followers_count, gallery_media, created_at"
         )
         .order("created_at", { ascending: false })
-        .limit(100),
+        .limit(150),
       admin
         .from("campus_events")
         .select("id, title, campus, date_label, status, created_at")
@@ -161,6 +178,13 @@ export async function GET() {
         .select("id, campaign_id, headline, ad_format, status, created_at")
         .order("created_at", { ascending: false })
         .limit(100),
+      admin
+        .from("campus_ad_campaigns")
+        .select(
+          "id, advertiser_id, business_name, title, caption, media_type, media_url, target_campus, duration_days, amount, currency, status, impressions_count, clicks_count, engagements_count, starts_at, ends_at, created_at"
+        )
+        .order("created_at", { ascending: false })
+        .limit(150),
       admin
         .from("referral_rewards")
         .select("id, referrer_id, amount, currency, status, created_at")
@@ -173,21 +197,21 @@ export async function GET() {
         .limit(100),
       admin
         .from("payments")
-        .select("id, user_id, amount, currency, status, purpose, reference, created_at")
+        .select("id, user_id, amount, currency, status, purpose, reference, channel, paid_at, created_at")
         .order("created_at", { ascending: false })
-        .limit(100),
+        .limit(200),
       admin
         .from("subscriptions")
-        .select("id, user_id, plan_tier, amount, currency, status, starts_at, expires_at")
+        .select("id, user_id, plan_tier, billing_cycle, amount, currency, status, starts_at, expires_at")
         .order("created_at", { ascending: false })
-        .limit(100),
+        .limit(200),
       admin
         .from("platform_settings")
         .select("key, value, description, updated_at")
         .order("key"),
     ]);
 
-    const queryResults = [
+    const criticalResults = [
       usersResult,
       reportsResult,
       logsResult,
@@ -204,10 +228,13 @@ export async function GET() {
       subscriptionsResult,
       settingsResult,
     ];
-    const failedQuery = queryResults.find((result) => result.error);
+    const failedQuery = criticalResults.find((result) => result.error);
     if (failedQuery?.error) {
       throw new Error(failedQuery.error.message);
     }
+
+    const users = usersResult.data || [];
+    const userById = new Map(users.map((u) => [u.id, u]));
 
     const reports = reportsResult.data || [];
     const normalizedReports = reports.map((report) => ({
@@ -215,31 +242,157 @@ export async function GET() {
       post: Array.isArray(report.post) ? report.post[0] || null : report.post,
     }));
 
+    const enrichedPosts = (postsResult.data || []).map((post) => {
+      const author = userById.get(post.author_id);
+      return {
+        ...post,
+        author: author
+          ? {
+              id: author.id,
+              full_name: author.full_name,
+              handle: author.handle,
+              email: author.email,
+              avatar_url: author.avatar_url,
+              campus: author.campus,
+              is_verified: author.is_verified,
+            }
+          : null,
+      };
+    });
+
+    const enrichedComments = (commentsResult.data || []).map((comment) => {
+      const author = userById.get(comment.author_id);
+      return {
+        ...comment,
+        author: author
+          ? {
+              id: author.id,
+              full_name: author.full_name,
+              handle: author.handle,
+              avatar_url: author.avatar_url,
+            }
+          : null,
+      };
+    });
+
+    const rawMessages = directMessagesResult.error
+      ? []
+      : directMessagesResult.data || [];
+    const enrichedDirectMessages = rawMessages.map((msg) => {
+      const sender = userById.get(msg.sender_id);
+      const recipient = userById.get(msg.recipient_id);
+      return {
+        ...msg,
+        sender: sender
+          ? {
+              id: sender.id,
+              full_name: sender.full_name,
+              handle: sender.handle,
+              email: sender.email,
+              avatar_url: sender.avatar_url,
+              campus: sender.campus,
+            }
+          : null,
+        recipient: recipient
+          ? {
+              id: recipient.id,
+              full_name: recipient.full_name,
+              handle: recipient.handle,
+              email: recipient.email,
+              avatar_url: recipient.avatar_url,
+              campus: recipient.campus,
+            }
+          : null,
+      };
+    });
+
+    const sponsoredCampaigns = sponsoredCampaignsResult.error
+      ? []
+      : (sponsoredCampaignsResult.data || []).map((camp) => {
+          const advertiser = userById.get(camp.advertiser_id);
+          return {
+            ...camp,
+            advertiser: advertiser
+              ? {
+                  id: advertiser.id,
+                  full_name: advertiser.full_name,
+                  handle: advertiser.handle,
+                  email: advertiser.email,
+                }
+              : null,
+          };
+        });
+
+    const payments = (paymentsResult.data || []).map((payment) => {
+      const payer = userById.get(payment.user_id);
+      return {
+        ...payment,
+        user: payer
+          ? {
+              id: payer.id,
+              full_name: payer.full_name,
+              handle: payer.handle,
+              email: payer.email,
+            }
+          : null,
+      };
+    });
+
+    const subscriptions = (subscriptionsResult.data || []).map((sub) => {
+      const subscriber = userById.get(sub.user_id);
+      return {
+        ...sub,
+        user: subscriber
+          ? {
+              id: subscriber.id,
+              full_name: subscriber.full_name,
+              handle: subscriber.handle,
+              email: subscriber.email,
+            }
+          : null,
+      };
+    });
+
+    const totalRevenueNgn = payments
+      .filter((p) => p.status === "success")
+      .reduce((acc, p) => acc + Number(p.amount || 0), 0);
+
     return NextResponse.json(
       {
         stats: {
-          totalUsers: usersResult.count || 0,
+          totalUsers: usersResult.count || users.length,
+          verifiedUsers: users.filter((u) => Boolean(u.is_verified)).length,
+          suspendedUsers: users.filter((u) => u.status === "suspended").length,
           activePosts: postsCountResult.count || 0,
+          activeVideos: videosCountResult.count || 0,
+          totalDirectMessages:
+            directMessagesResult.count ?? enrichedDirectMessages.length,
+          totalBusinesses: (businessesResult.data || []).length,
+          activeSponsoredAds: sponsoredCampaigns.filter(
+            (c) => c.status === "active"
+          ).length,
+          totalRevenueNgn,
           pendingReports: reports.filter((report) => report.status === "pending")
             .length,
-          pendingAdvertisements:
-            (adsResult.data || []).filter(
-              (advertisement) => advertisement.status === "pending_review"
-            ).length,
+          pendingAdvertisements: (adsResult.data || []).filter(
+            (advertisement) => advertisement.status === "pending_review"
+          ).length,
         },
-        users: usersResult.data || [],
+        users,
         reports: normalizedReports,
         logs: logsResult.data || [],
-        posts: postsResult.data || [],
-        comments: commentsResult.data || [],
+        posts: enrichedPosts,
+        comments: enrichedComments,
+        directMessages: enrichedDirectMessages,
         campuses: campusesResult.data || [],
         businesses: businessesResult.data || [],
         events: eventsResult.data || [],
         advertisements: adsResult.data || [],
+        sponsoredCampaigns,
         referralRewards: referralRewardsResult.data || [],
         creatorEarnings: earningsResult.data || [],
-        payments: paymentsResult.data || [],
-        subscriptions: subscriptionsResult.data || [],
+        payments,
+        subscriptions,
         settings: settingsResult.data || [],
       },
       { headers: PRIVATE_HEADERS }
@@ -288,13 +441,16 @@ export async function POST(request: NextRequest) {
     "remove_post",
     "restore_post",
     "remove_comment",
+    "delete_direct_message",
     "dismiss_report",
     "suspend_user",
     "activate_user",
+    "set_user_verified",
     "set_campus_status",
     "set_business_flags",
     "set_event_status",
     "review_advertisement",
+    "set_sponsored_ad_status",
     "review_referral_reward",
     "review_creator_earning",
   ]);
@@ -310,6 +466,7 @@ export async function POST(request: NextRequest) {
       { status: 400, headers: PRIVATE_HEADERS }
     );
   }
+
   try {
     const admin = createAdminClient();
     let targetType = "";
@@ -355,8 +512,19 @@ export async function POST(request: NextRequest) {
         .eq("id", targetId)
         .select("id")
         .single();
-      if (error || !data) throw new Error(error?.message || "Comment not found.");
+      if (error || !data)
+        throw new Error(error?.message || "Comment not found.");
       targetType = "comment";
+    } else if (action === "delete_direct_message") {
+      const { data, error } = await admin
+        .from("direct_messages")
+        .delete()
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data)
+        throw new Error(error?.message || "Direct message not found.");
+      targetType = "direct_message";
     } else if (action === "dismiss_report") {
       const { data, error } = await admin
         .from("post_reports")
@@ -369,7 +537,8 @@ export async function POST(request: NextRequest) {
         .eq("id", targetId)
         .select("id")
         .single();
-      if (error || !data) throw new Error(error?.message || "Report not found.");
+      if (error || !data)
+        throw new Error(error?.message || "Report not found.");
       targetType = "report";
     } else if (action === "suspend_user" || action === "activate_user") {
       const { data: targetUser, error: lookupError } = await admin
@@ -394,6 +563,22 @@ export async function POST(request: NextRequest) {
       if (error) throw new Error(error.message);
       targetType = "profile";
       metadata = { status };
+    } else if (action === "set_user_verified") {
+      if (typeof body.is_verified !== "boolean") {
+        return NextResponse.json(
+          { error: "A boolean is_verified value is required." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+      const { data, error } = await admin
+        .from("profiles")
+        .update({ is_verified: body.is_verified })
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(error?.message || "User not found.");
+      targetType = "profile";
+      metadata = { is_verified: body.is_verified };
     } else if (action === "set_campus_status") {
       const status = body.status;
       if (!["active", "pending_review", "inactive"].includes(String(status))) {
@@ -408,7 +593,8 @@ export async function POST(request: NextRequest) {
         .eq("id", targetId)
         .select("id")
         .single();
-      if (error || !data) throw new Error(error?.message || "Campus not found.");
+      if (error || !data)
+        throw new Error(error?.message || "Campus not found.");
       targetType = "campus";
       metadata = { status };
     } else if (action === "set_business_flags") {
@@ -444,7 +630,9 @@ export async function POST(request: NextRequest) {
       metadata = updates;
     } else if (action === "set_event_status") {
       const status = body.status;
-      if (!["pending_review", "published", "cancelled"].includes(String(status))) {
+      if (
+        !["pending_review", "published", "cancelled"].includes(String(status))
+      ) {
         return NextResponse.json(
           { error: "Invalid event status." },
           { status: 400, headers: PRIVATE_HEADERS }
@@ -461,7 +649,11 @@ export async function POST(request: NextRequest) {
       metadata = { status };
     } else if (action === "review_advertisement") {
       const status = body.status;
-      if (!["approved", "rejected", "paused", "pending_review"].includes(String(status))) {
+      if (
+        !["approved", "rejected", "paused", "pending_review"].includes(
+          String(status)
+        )
+      ) {
         return NextResponse.json(
           { error: "Invalid advertisement status." },
           { status: 400, headers: PRIVATE_HEADERS }
@@ -477,6 +669,25 @@ export async function POST(request: NextRequest) {
         throw new Error(error?.message || "Advertisement not found.");
       }
       targetType = "advertisement";
+      metadata = { status };
+    } else if (action === "set_sponsored_ad_status") {
+      const status = body.status;
+      if (!["active", "paused", "cancelled", "completed"].includes(String(status))) {
+        return NextResponse.json(
+          { error: "Invalid sponsored ad campaign status." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+      const { data, error } = await admin
+        .from("campus_ad_campaigns")
+        .update({ status })
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) {
+        throw new Error(error?.message || "Sponsored ad campaign not found.");
+      }
+      targetType = "sponsored_ad";
       metadata = { status };
     } else if (action === "review_referral_reward") {
       const status = body.status;
@@ -542,7 +753,9 @@ export async function POST(request: NextRequest) {
         .select("key")
         .single();
       if (error || !data) {
-        throw new Error(error?.message || "Platform setting could not be saved.");
+        throw new Error(
+          error?.message || "Platform setting could not be saved."
+        );
       }
       targetType = "setting";
       targetKey = key;
