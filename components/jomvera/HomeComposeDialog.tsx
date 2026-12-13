@@ -285,17 +285,22 @@ export default function HomeComposeDialog({
     const newlyUploadedPaths: string[] = [];
 
     try {
-      // Fetch authenticated user id for owner-scoped storage paths
       const meRes = await fetch("/api/auth/me", { cache: "no-store" });
       if (meRes.status === 401) {
         throw new Error("Please sign in to publish posts on Jomvera.");
       }
       const meJson: {
+        error?: string;
         user?: { id?: string };
         profile?: { id?: string; handle?: string; full_name?: string | null };
-      } = await meRes.json();
+      } = await meRes.json().catch(() => ({}));
+      if (!meRes.ok) {
+        throw new Error(
+          meJson.error || "Unable to load your account. Please try again."
+        );
+      }
       const userId = meJson.user?.id || meJson.profile?.id || "";
-      if (!userId) {
+      if (mediaItems.length > 0 && !userId) {
         throw new Error("Unable to verify your session. Please sign in again.");
       }
 

@@ -26,7 +26,7 @@ export async function GET() {
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select(
-        "full_name, handle, email, bio, campus, website_url, avatar_url, banner_url, is_private, is_verified, role, subscription_tier, business_category"
+        "id, full_name, handle, email, bio, campus, website_url, avatar_url, banner_url, is_private, is_verified, role, subscription_tier, business_category"
       )
       .eq("id", user.id)
       .maybeSingle();
@@ -86,8 +86,13 @@ export async function GET() {
 
     return NextResponse.json(
       {
+        user: {
+          id: user.id,
+          email: user.email || null,
+        },
         profile: {
           ...profile,
+          id: profile.id || user.id,
           is_verified:
             Boolean(profile.is_verified) || hasPersonalPaidSubscription,
           subscription_tier: effectiveSubscriptionTier,
