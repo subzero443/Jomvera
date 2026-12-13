@@ -12,12 +12,11 @@ import AppShell from "@/components/jomvera/AppShell";
 import HomeComposeDialog from "@/components/jomvera/HomeComposeDialog";
 import PostCard from "@/components/jomvera/PostCard";
 import ThemeToggle from "@/components/jomvera/ThemeToggle";
+import UserAvatar from "@/components/jomvera/UserAvatar";
+import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import type { ActivePublicProfile } from "@/app/api/profiles/route";
 import { MEDIA_CONFIG } from "@/lib/media-config";
-import {
-  SocialPost,
-  computeTrendingScore,
-} from "@/lib/jomvera-social";
+import { SocialPost } from "@/lib/jomvera-social";
 import { isPostExpired } from "@/lib/media/video-expiry-helpers";
 import {
   mergeAuthenticatedProfile,
@@ -27,11 +26,11 @@ import {
 import {
   Flag,
   X,
-  TrendingUp,
   ArrowRight,
   CheckCircle2,
   Plus,
   Search,
+  Users,
 } from "lucide-react";
 
 const REPORT_REASONS = [
@@ -469,11 +468,27 @@ export default function HomeFeedPage() {
     }
   };
 
-  const trendingTop = useMemo(() => {
-    return [...visiblePosts]
-      .sort((a, b) => computeTrendingScore(b) - computeTrendingScore(a))
-      .slice(0, 3);
-  }, [visiblePosts]);
+  const suggestedCampusPeople = useMemo(() => {
+    const blocked = new Set(
+      settings.blockedUsernames.map((b) => b.toLowerCase())
+    );
+    return [...activeProfiles]
+      .filter(
+        (person) =>
+          !person.isCurrentUser &&
+          person.username.toLowerCase() !== currentUsername.toLowerCase() &&
+          !blocked.has(person.username.toLowerCase())
+      )
+      .sort((a, b) => {
+        if (b.followersCount !== a.followersCount) {
+          return b.followersCount - a.followersCount;
+        }
+        const tieA = (a.isVerified ? 2 : 0) + (a.avatarUrl ? 1 : 0);
+        const tieB = (b.isVerified ? 2 : 0) + (b.avatarUrl ? 1 : 0);
+        return tieB - tieA;
+      })
+      .slice(0, 6);
+  }, [activeProfiles, currentUsername, settings.blockedUsernames]);
 
   const saveInteraction = async (
     postId: string,
@@ -742,57 +757,102 @@ export default function HomeFeedPage() {
   };
 
   const rightRail = (
-    <div className="space-y-5">
-      <div className="rounded-3xl border border-neutral-200 bg-white p-5">
-        <div className="flex items-center justify-between">
+    <div className="space-y-4">
+      <section
+        aria-label="Suggested people to follow on campus"
+        className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-2xs sm:p-5"
+      >
+        <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-neutral-950">
-            <TrendingUp className="h-4 w-4 text-[#E5A00D]" />
-            <span>Ranked Trending</span>
+            <Users className="h-4 w-4 text-[#E5A00D]" />
+            <span>Suggested On Campus</span>
           </h2>
-          <Link
-            href="/discover"
-            className="text-xs font-bold text-[#E5A00D] hover:underline"
-          >
-            Discover
-          </Link>
+          <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#A36D00]">
+            Top Followed
+          </span>
         </div>
-
-        <div className="mt-4 space-y-3.5">
-          {trendingTop.map((post) => (
-            <Link
-              key={post.id}
-              href={`/post/${encodeURIComponent(post.id)}`}
-              className="block rounded-2xl border border-neutral-100 bg-[#FAFAF8] p-3 transition hover:border-amber-200"
-            >
-              <div className="flex items-center justify-between text-[11px] font-bold text-neutral-500">
-                <span>@{post.authorHandle}</span>
-                <span className="text-emerald-700">
-                  Score {computeTrendingScore(post)}
-                </span>
-              </div>
-              <p className="mt-1 line-clamp-2 text-xs font-semibold text-neutral-900">
-                {post.caption}
-              </p>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      <div className="rounded-3xl border border-neutral-200 bg-neutral-950 p-5 text-white">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#FCBC0C]">
-          Jomvera Opportunities
+        <p className="mt-1 text-[11px] text-neutral-500">
+          People with the highest follower counts across campus.
         </p>
-        <p className="mt-1.5 text-sm font-extrabold">
-          Scholarships, $500/mo internships &amp; ₦2M startup prizes.
-        </p>
-        <Link
-          href="/#opportunities"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2 text-xs font-extrabold text-neutral-950"
-        >
-          <span>Browse Drops</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
+
+        {suggestedCampusPeople.length === 0 ? (
+          <p className="mt-4 rounded-2xl border border-dashed border-neutral-200 bg-[#FAFAF8] p-4 text-center text-xs text-neutral-500">
+            Campus suggestions will appear here as creators join.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {suggestedCampusPeople.map((person) => {
+              const isFollowingPerson = following.some(
+                (h) => h.toLowerCase() === person.username.toLowerCase()
+              );
+              const displayFollowers = Math.max(
+                0,
+                person.followersCount +
+                  (isFollowingPerson && !person.isFollowing
+                    ? 1
+                    : !isFollowingPerson && person.isFollowing
+                      ? -1
+                      : 0)
+              );
+
+              return (
+                <div
+                  key={person.id}
+                  className="flex items-center justify-between gap-2.5 rounded-2xl border border-neutral-100 bg-[#FAFAF8] p-2.5 transition hover:border-amber-200"
+                >
+                  <Link
+                    href={`/${encodeURIComponent(person.username)}/profile`}
+                    className="flex min-w-0 flex-1 items-center gap-2.5"
+                  >
+                    <UserAvatar
+                      src={person.avatarUrl}
+                      name={person.displayName}
+                      handle={person.username}
+                      shape={person.isBusinessVerified ? "business" : "circle"}
+                      className="h-10 w-10 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <p className="truncate text-xs font-extrabold text-neutral-950">
+                          {person.displayName}
+                        </p>
+                        {person.isVerified && (
+                          <VerifiedTick
+                            variant={
+                              person.isBusinessVerified ? "business" : "creator"
+                            }
+                            className="h-3.5 w-3.5 shrink-0"
+                          />
+                        )}
+                      </div>
+                      <p className="truncate text-[11px] font-semibold text-neutral-500">
+                        @{person.username}
+                        {person.campus ? ` · ${person.campus}` : ""}
+                      </p>
+                      <p className="mt-0.5 text-[10px] font-bold text-[#A36D00]">
+                        {displayFollowers.toLocaleString()}{" "}
+                        {displayFollowers === 1 ? "follower" : "followers"}
+                      </p>
+                    </div>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleFollow(person.username)}
+                    className={`shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
+                      isFollowingPerson
+                        ? "border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-100"
+                        : "bg-neutral-950 text-[#FCBC0C] hover:bg-neutral-800"
+                    }`}
+                  >
+                    {isFollowingPerson ? "Following" : "Follow"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 

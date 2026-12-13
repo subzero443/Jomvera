@@ -635,3 +635,13 @@ html.dark .jomvera-sponsored-banner {
 html.dark .jomvera-sponsored-banner [class~="text-amber-800"] {
   color: #fcbc0c !important;
 }
+
+/* iPhone-style Inbox chat canvas & received bubbles in Dark Theme */
+html.dark [class~="bg-[#F5F5F7]"] {
+  background-color: #0b0b0e !important;
+}
+
+html.dark [class~="bg-[#E9E9EB]"] {
+  background-color: #24242c !important;
+  color: #fafafa !important;
+}

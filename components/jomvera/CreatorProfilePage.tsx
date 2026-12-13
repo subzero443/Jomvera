@@ -47,6 +47,7 @@ import {
   Repeat2,
   Heart,
   Bookmark,
+  BarChart3,
 } from "lucide-react";
 
 interface ExpiredDeletedPostNotice {
@@ -1215,6 +1216,13 @@ function CreatorProfileContent({
             <div className="flex min-w-0 shrink-0 items-center justify-end gap-1.5 self-end pb-1 sm:gap-2">
               {isOwner ? (
                 <>
+                  <Link
+                    href={`/${encodeURIComponent(profile.username.toLowerCase())}/creator-studio`}
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-neutral-950 px-3 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 sm:h-10 sm:px-3.5"
+                  >
+                    <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+                    <span className="hidden xs:inline sm:inline">Studio</span>
+                  </Link>
                   <button
                     type="button"
                     onClick={() => {

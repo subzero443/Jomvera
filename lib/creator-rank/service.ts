@@ -31,12 +31,6 @@ const VERIFIED_DISCOVERY_OPPORTUNITIES = [
     reward: "Priority brand review on fashion, fintech & telco briefs",
     eligibility: "Jomvera Verified + 60%+ Content Originality score",
   },
-  {
-    id: "v-opp-3",
-    title: "Campus Creator Summit & Founder Mixer Invite",
-    reward: "VIP press & creator pass in Lagos, Accra & Nairobi",
-    eligibility: "Top 25 Campus CreatorRank + Jomvera Verified",
-  },
 ];
 
 function getServerSupabase() {

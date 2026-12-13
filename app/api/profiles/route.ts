@@ -51,6 +51,7 @@ export async function GET(request: NextRequest) {
       .eq("status", "active")
       .neq("role", "super_admin")
       .not("handle", "is", null)
+      .order("followers_count", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false })
       .limit(100);
 
@@ -107,17 +108,14 @@ export async function GET(request: NextRequest) {
           p.bio.toLowerCase().includes(query)
         );
       })
-      // Surface active profiles with real uploaded profile pictures & verification first
+      // Prioritize highest follower counts first, then verification & real avatar
       .sort((a, b) => {
-        const scoreA =
-          (a.avatarUrl ? 4 : 0) +
-          (a.isVerified ? 2 : 0) +
-          (a.followersCount > 0 ? 1 : 0);
-        const scoreB =
-          (b.avatarUrl ? 4 : 0) +
-          (b.isVerified ? 2 : 0) +
-          (b.followersCount > 0 ? 1 : 0);
-        return scoreB - scoreA;
+        if (b.followersCount !== a.followersCount) {
+          return b.followersCount - a.followersCount;
+        }
+        const tieA = (a.isVerified ? 2 : 0) + (a.avatarUrl ? 1 : 0);
+        const tieB = (b.isVerified ? 2 : 0) + (b.avatarUrl ? 1 : 0);
+        return tieB - tieA;
       })
       .slice(0, limit);
 

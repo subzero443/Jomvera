@@ -15,20 +15,32 @@ import UserAvatar from "@/components/jomvera/UserAvatar";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import { socialStore } from "@/lib/jomvera-store";
 import {
-  ArrowLeft,
+  decryptChatMessage,
+  encryptChatMessage,
+  importConversationAesKey,
+} from "@/lib/crypto/e2ee-chat";
+import {
+  ArrowUp,
+  ArrowUpRight,
   BadgeCheck,
+  ChevronLeft,
+  Clock,
+  Film,
+  Flame,
   GraduationCap,
+  ImagePlus,
   Loader2,
+  Lock,
   MessageCircle,
+  RefreshCw,
   Search,
-  Send,
+  ShieldCheck,
   Sparkles,
   Store,
-  UserPlus,
-  Flame,
-  ShieldCheck,
-  ArrowUpRight,
   Trash2,
+  UserCheck,
+  UserPlus,
+  X,
 } from "lucide-react";
 
 const OFFICIAL_JOMVERA_CHAT_ID = "__jomvera_official__";
@@ -44,9 +56,29 @@ interface ConversationItem {
   lastMessageAt: string;
   fromMe: boolean;
   unreadCount: number;
+  iFollowPeer?: boolean;
+  peerFollowsMe?: boolean;
+  isMutualFollow?: boolean;
 }
 
-interface ActivePeerInfo {
+interface FollowState {
+  iFollowPeer: boolean;
+  peerFollowsMe: boolean;
+  isMutualFollow: boolean;
+}
+
+interface ChatMessageItem {
+  id: string;
+  fromMe: boolean;
+  content: string;
+  decryptedContent?: string;
+  mediaUrl?: string | null;
+  mediaType?: "image" | "video" | null;
+  isEncrypted?: boolean;
+  createdAt: string;
+}
+
+interface PeerInfo {
   username: string;
   displayName: string;
   avatarUrl: string | null;
@@ -55,268 +87,312 @@ interface ActivePeerInfo {
   isBusinessVerified: boolean;
 }
 
-interface DirectMessage {
-  id: string;
-  fromMe: boolean;
-  content: string;
-  createdAt: string;
-}
-
 function formatMessageTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const now = new Date();
   const sameDay =
-    date.getDate() === now.getDate() &&
+    date.getFullYear() === now.getFullYear() &&
     date.getMonth() === now.getMonth() &&
-    date.getFullYear() === now.getFullYear();
+    date.getDate() === now.getDate();
 
   if (sameDay) {
-    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return date.toLocaleTimeString("en-NG", {
+      hour: "numeric",
+      minute: "2-digit",
+    });
   }
-  return date.toLocaleDateString([], {
+  return date.toLocaleDateString("en-NG", {
     month: "short",
     day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
   });
 }
 
-function formatInboxTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  if (diffMins < 1) return "Now";
-  if (diffMins < 60) return `${diffMins}m`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours}h`;
-  return date.toLocaleDateString([], { month: "short", day: "numeric" });
-}
-
-function JomveraBrandAvatar({ size = "md" }: { size?: "sm" | "md" }) {
-  return (
-    <div
-      className={`relative shrink-0 overflow-hidden rounded-2xl border-2 border-[#FCBC0C] bg-[#FCBC0C] shadow-xs select-none ${
-        size === "sm" ? "h-10 w-10" : "h-11 w-11"
-      }`}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/icon.svg"
-        alt="Jomvera logo"
-        className="h-full w-full object-cover"
-      />
-    </div>
-  );
-}
-
-function MessagesWorkspace() {
+function MessagesContent() {
   const searchParams = useSearchParams();
-  const initialWithParam = (searchParams.get("with") || "")
+  const withParam = (searchParams.get("with") || "")
     .trim()
     .replace(/^@/, "")
     .toLowerCase();
 
   const [settings] = useState(() => socialStore.getSettings());
   const [viewerHandle, setViewerHandle] = useState(
-    () => settings.currentUsername?.toLowerCase() || ""
+    () => settings.currentUsername
   );
-  const [viewerName, setViewerName] = useState(
-    () => settings.displayName || "there"
-  );
+  const [unauthenticated, setUnauthenticated] = useState(false);
 
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [inboxLoading, setInboxLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [newChatInput, setNewChatInput] = useState("");
   const [showNewChat, setShowNewChat] = useState(false);
+  const [newChatInput, setNewChatInput] = useState("");
 
-  // Selected chat: "__jomvera_official__" | username | null (mobile inbox list)
-  const [selectedChat, setSelectedChat] = useState<string | null>(() =>
-    initialWithParam ? initialWithParam : OFFICIAL_JOMVERA_CHAT_ID
+  // Selected chat: defaults to official Jomvera welcome chat unless ?with=username is provided
+  const [selectedChat, setSelectedChat] = useState<string>(
+    () => withParam || OFFICIAL_JOMVERA_CHAT_ID
   );
-  // On mobile, when arriving without `?with=`, show inbox list first so user sees Jomvera pinned #1
-  const [mobileShowThread, setMobileShowThread] = useState(() =>
-    Boolean(initialWithParam)
+  const [mobileShowThread, setMobileShowThread] = useState<boolean>(() =>
+    Boolean(withParam)
   );
 
-  const [activePeer, setActivePeer] = useState<ActivePeerInfo | null>(null);
-  const [messages, setMessages] = useState<DirectMessage[]>([]);
+  const [activePeer, setActivePeer] = useState<PeerInfo | null>(null);
+  const [followState, setFollowState] = useState<FollowState>({
+    iFollowPeer: false,
+    peerFollowsMe: false,
+    isMutualFollow: false,
+  });
+  const [e2eeFingerprint, setE2eeFingerprint] = useState<string | null>(null);
+  const conversationKeyRef = useRef<CryptoKey | null>(null);
+
+  const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [threadLoading, setThreadLoading] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
   const [deletingMessageId, setDeletingMessageId] = useState<string | null>(
     null
   );
   const [errorMsg, setErrorMsg] = useState("");
-  const [unauthenticated, setUnauthenticated] = useState(false);
+
+  // iPhone-style Photo / Video attachment state
+  const mediaInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [pendingMedia, setPendingMedia] = useState<{
+    url: string;
+    type: "image" | "video";
+    name: string;
+  } | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  const userScopedHref = useCallback(
-    (section: string) =>
-      viewerHandle && viewerHandle !== "member"
-        ? `/${encodeURIComponent(viewerHandle)}/${section}`
-        : `/${section}`,
-    [viewerHandle]
-  );
-
-  // Refresh persistent inbox conversations from Supabase (used by background polling)
-  const refreshInbox = useCallback(async () => {
-    try {
-      const inboxRes = await fetch("/api/messages", { cache: "no-store" });
-      if (inboxRes.status === 401) {
-        setUnauthenticated(true);
-        return;
-      }
-      if (inboxRes.ok) {
-        setUnauthenticated(false);
-        const inboxJson: { conversations?: ConversationItem[] } =
-          await inboxRes.json();
-        if (Array.isArray(inboxJson.conversations)) {
-          setConversations(inboxJson.conversations);
-        }
-      }
-    } catch {
-      // Keep current state quietly
-    }
-  }, []);
-
+  // Sync authenticated viewer handle
   useEffect(() => {
     let active = true;
-    const loadInitialInbox = async () => {
+    const loadMe = async () => {
       try {
-        const [meRes, inboxRes] = await Promise.all([
-          fetch("/api/auth/me", { cache: "no-store" }),
-          fetch("/api/messages", { cache: "no-store" }),
-        ]);
-
-        if (!active) return;
-
-        if (meRes.ok) {
-          const meJson: {
-            profile?: { handle?: string; full_name?: string };
-          } = await meRes.json();
-          if (active && meJson.profile?.handle) {
-            setViewerHandle(meJson.profile.handle.toLowerCase());
-          }
-          if (active && meJson.profile?.full_name) {
-            setViewerName(meJson.profile.full_name);
-          }
-        }
-
-        if (inboxRes.status === 401) {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (res.status === 401) {
           if (active) setUnauthenticated(true);
           return;
         }
-
-        if (inboxRes.ok) {
-          if (active) setUnauthenticated(false);
-          const inboxJson: { conversations?: ConversationItem[] } =
-            await inboxRes.json();
-          if (active && Array.isArray(inboxJson.conversations)) {
-            setConversations(inboxJson.conversations);
-          }
+        if (!res.ok) return;
+        const json: { profile?: { handle?: string } } = await res.json();
+        const handle = json.profile?.handle?.trim().toLowerCase();
+        if (active && handle) {
+          setViewerHandle(handle);
         }
       } catch {
-        // Keep current state quietly
-      } finally {
-        if (active) setInboxLoading(false);
+        // Ignore offline fallback
       }
     };
-    void loadInitialInbox();
+    void loadMe();
     return () => {
       active = false;
     };
   }, []);
 
-  // Load a specific user-to-user conversation thread from Supabase
-  const refreshThread = useCallback(async (username: string) => {
-    if (!username || username === OFFICIAL_JOMVERA_CHAT_ID) return;
+  const refreshInbox = useCallback(async () => {
     try {
-      const res = await fetch(
-        `/api/messages?with=${encodeURIComponent(username)}`,
-        { cache: "no-store" }
-      );
+      const res = await fetch("/api/messages", { cache: "no-store" });
       if (res.status === 401) {
         setUnauthenticated(true);
-        setErrorMsg("Sign in to view and send persistent direct messages.");
+        setConversations([]);
         return;
       }
-      const data: {
-        peer?: ActivePeerInfo | null;
-        messages?: DirectMessage[];
-        notFound?: boolean;
-        error?: string;
-      } = await res.json();
-
       if (!res.ok) return;
-
-      if (data.notFound || !data.peer) {
-        setActivePeer({
-          username,
-          displayName: `@${username}`,
-          avatarUrl: null,
-          isVerified: false,
-          isBusinessVerified: false,
-        });
-        setMessages([]);
-        setErrorMsg(`No active Jomvera user found with username @${username}.`);
-        return;
-      }
-
-      setActivePeer(data.peer);
-      setMessages(Array.isArray(data.messages) ? data.messages : []);
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.username.toLowerCase() === username.toLowerCase()
-            ? { ...c, unreadCount: 0 }
-            : c
-        )
+      const data: { conversations?: ConversationItem[] } = await res.json();
+      setConversations(
+        Array.isArray(data.conversations) ? data.conversations : []
       );
     } catch {
-      // Ignore silent polling errors
+      // Keep current list on transient failure
     }
   }, []);
 
-  // Load thread whenever selectedChat changes to a user
   useEffect(() => {
-    if (!selectedChat || selectedChat === OFFICIAL_JOMVERA_CHAT_ID) return;
     let active = true;
-    const fetchSelectedThread = async () => {
+    const initInbox = async () => {
       try {
-        const res = await fetch(
-          `/api/messages?with=${encodeURIComponent(selectedChat)}`,
-          { cache: "no-store" }
-        );
+        const res = await fetch("/api/messages", { cache: "no-store" });
         if (!active) return;
         if (res.status === 401) {
           setUnauthenticated(true);
-          setErrorMsg("Sign in to view and send persistent direct messages.");
+          setConversations([]);
           return;
         }
-        const data: {
-          peer?: ActivePeerInfo | null;
-          messages?: DirectMessage[];
-          notFound?: boolean;
-          error?: string;
-        } = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data.error || "Unable to load conversation.");
+        if (!res.ok) return;
+        const data: { conversations?: ConversationItem[] } = await res.json();
+        if (active) {
+          setConversations(
+            Array.isArray(data.conversations) ? data.conversations : []
+          );
         }
+      } catch {
+        // Keep empty list gracefully
+      } finally {
+        if (active) setInboxLoading(false);
+      }
+    };
+    void initInbox();
+    return () => {
+      active = false;
+    };
+  }, []);
 
+  const decryptThreadRows = useCallback(
+    async (
+      rawRows: ChatMessageItem[],
+      aesKey: CryptoKey | null
+    ): Promise<ChatMessageItem[]> => {
+      return Promise.all(
+        rawRows.map(async (item) => ({
+          ...item,
+          decryptedContent: await decryptChatMessage(item.content, aesKey),
+        }))
+      );
+    },
+    []
+  );
+
+  const loadPeerThreadAndKey = useCallback(
+    async (username: string) => {
+      const threadRes = await fetch(
+        `/api/messages?with=${encodeURIComponent(username)}`,
+        { cache: "no-store" }
+      );
+      if (threadRes.status === 401) {
+        return { unauthenticated: true as const };
+      }
+
+      const data: {
+        peer?: PeerInfo | null;
+        messages?: ChatMessageItem[];
+        followState?: FollowState;
+        locked?: boolean;
+        notFound?: boolean;
+        error?: string;
+      } = await threadRes.json();
+
+      if (!threadRes.ok) {
+        throw new Error(data.error || "Unable to load messages.");
+      }
+
+      if (data.notFound || !data.peer) {
+        return { notFound: true as const };
+      }
+
+      const nextFollowState: FollowState = data.followState || {
+        iFollowPeer: false,
+        peerFollowsMe: false,
+        isMutualFollow: false,
+      };
+
+      let aesKey: CryptoKey | null = null;
+      let fingerprint: string | null = null;
+
+      if (nextFollowState.isMutualFollow) {
+        try {
+          const keyRes = await fetch(
+            `/api/messages/key?with=${encodeURIComponent(username)}`,
+            { cache: "no-store" }
+          );
+          if (keyRes.ok) {
+            const keyJson: { key?: string; fingerprint?: string } =
+              await keyRes.json();
+            if (keyJson.key) {
+              aesKey = await importConversationAesKey(keyJson.key);
+              fingerprint = keyJson.fingerprint || null;
+            }
+          }
+        } catch {
+          aesKey = null;
+        }
+      }
+
+      const decrypted = nextFollowState.isMutualFollow
+        ? await decryptThreadRows(
+            Array.isArray(data.messages) ? data.messages : [],
+            aesKey
+          )
+        : [];
+
+      return {
+        peer: data.peer,
+        followState: nextFollowState,
+        aesKey,
+        fingerprint,
+        messages: decrypted,
+      };
+    },
+    [decryptThreadRows]
+  );
+
+  const refreshThread = useCallback(
+    async (username: string) => {
+      if (!username || username === OFFICIAL_JOMVERA_CHAT_ID) return;
+      try {
+        const res = await loadPeerThreadAndKey(username);
+        if ("unauthenticated" in res && res.unauthenticated) {
+          setUnauthenticated(true);
+          return;
+        }
+        if ("notFound" in res && res.notFound) return;
+
+        conversationKeyRef.current = res.aesKey;
+        setE2eeFingerprint(res.fingerprint);
+        setActivePeer(res.peer);
+        setFollowState(res.followState);
+        setMessages(res.messages);
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.username.toLowerCase() === username.toLowerCase()
+              ? {
+                  ...c,
+                  unreadCount: 0,
+                  iFollowPeer: res.followState.iFollowPeer,
+                  peerFollowsMe: res.followState.peerFollowsMe,
+                  isMutualFollow: res.followState.isMutualFollow,
+                }
+              : c
+          )
+        );
+      } catch {
+        // Keep current thread quietly during background poll
+      }
+    },
+    [loadPeerThreadAndKey]
+  );
+
+  // Initial load whenever selectedChat changes
+  useEffect(() => {
+    if (!selectedChat || selectedChat === OFFICIAL_JOMVERA_CHAT_ID) {
+      conversationKeyRef.current = null;
+      return;
+    }
+
+    let active = true;
+    const fetchSelected = async () => {
+      try {
+        const res = await loadPeerThreadAndKey(selectedChat);
         if (!active) return;
 
-        if (data.notFound || !data.peer) {
+        if ("unauthenticated" in res && res.unauthenticated) {
+          setUnauthenticated(true);
+          setMessages([]);
+          return;
+        }
+        if ("notFound" in res && res.notFound) {
           setActivePeer({
             username: selectedChat,
             displayName: `@${selectedChat}`,
             avatarUrl: null,
             isVerified: false,
             isBusinessVerified: false,
+          });
+          setFollowState({
+            iFollowPeer: false,
+            peerFollowsMe: false,
+            isMutualFollow: false,
           });
           setMessages([]);
           setErrorMsg(
@@ -325,12 +401,21 @@ function MessagesWorkspace() {
           return;
         }
 
-        setActivePeer(data.peer);
-        setMessages(Array.isArray(data.messages) ? data.messages : []);
+        conversationKeyRef.current = res.aesKey;
+        setE2eeFingerprint(res.fingerprint);
+        setActivePeer(res.peer);
+        setFollowState(res.followState);
+        setMessages(res.messages);
         setConversations((prev) =>
           prev.map((c) =>
             c.username.toLowerCase() === selectedChat.toLowerCase()
-              ? { ...c, unreadCount: 0 }
+              ? {
+                  ...c,
+                  unreadCount: 0,
+                  iFollowPeer: res.followState.iFollowPeer,
+                  peerFollowsMe: res.followState.peerFollowsMe,
+                  isMutualFollow: res.followState.isMutualFollow,
+                }
               : c
           )
         );
@@ -344,13 +429,14 @@ function MessagesWorkspace() {
         if (active) setThreadLoading(false);
       }
     };
-    void fetchSelectedThread();
+
+    void fetchSelected();
     return () => {
       active = false;
     };
-  }, [selectedChat]);
+  }, [selectedChat, loadPeerThreadAndKey]);
 
-  // Auto-refresh active user conversation every 8s for near-realtime delivery
+  // Auto-refresh active user conversation every 7s
   useEffect(() => {
     if (!selectedChat || selectedChat === OFFICIAL_JOMVERA_CHAT_ID) return;
     const interval = window.setInterval(() => {
@@ -358,19 +444,20 @@ function MessagesWorkspace() {
         void refreshThread(selectedChat);
         void refreshInbox();
       }
-    }, 8000);
+    }, 7000);
     return () => window.clearInterval(interval);
   }, [selectedChat, refreshThread, refreshInbox]);
 
-  // Smooth scroll to latest message when messages change
+  // Smooth scroll to latest message
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, selectedChat]);
+  }, [messages.length, selectedChat, followState.isMutualFollow]);
 
   const handleOpenChat = (target: string) => {
     setSelectedChat(target);
     setMobileShowThread(true);
     setErrorMsg("");
+    setPendingMedia(null);
     if (target !== OFFICIAL_JOMVERA_CHAT_ID) {
       setThreadLoading(true);
     }
@@ -393,6 +480,73 @@ function MessagesWorkspace() {
     setNewChatInput("");
     setShowNewChat(false);
     handleOpenChat(cleaned);
+  };
+
+  const handleFollowInChat = async () => {
+    if (!selectedChat || selectedChat === OFFICIAL_JOMVERA_CHAT_ID || followBusy)
+      return;
+    setFollowBusy(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch("/api/follows", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: selectedChat, enabled: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Unable to follow user.");
+      }
+
+      // Immediately refresh thread & inbox (unlocks E2EE chat if mutual!)
+      await refreshThread(selectedChat);
+      await refreshInbox();
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Unable to follow user."
+      );
+    } finally {
+      setFollowBusy(false);
+    }
+  };
+
+  const handleChatMediaSelect = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !selectedChat || selectedChat === OFFICIAL_JOMVERA_CHAT_ID) {
+      return;
+    }
+
+    setErrorMsg("");
+    setUploadingMedia(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("toUsername", selectedChat);
+
+      const res = await fetch("/api/messages/media", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.mediaUrl) {
+        throw new Error(data.error || "Unable to upload photo or video.");
+      }
+
+      setPendingMedia({
+        url: data.mediaUrl,
+        type: data.mediaType === "video" ? "video" : "image",
+        name: file.name,
+      });
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Unable to upload chat media."
+      );
+    } finally {
+      setUploadingMedia(false);
+    }
   };
 
   const handleDeleteMessage = async (messageId: string) => {
@@ -419,70 +573,59 @@ function MessagesWorkspace() {
     }
   };
 
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendMessage = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (
       !selectedChat ||
       selectedChat === OFFICIAL_JOMVERA_CHAT_ID ||
-      !draft.trim() ||
-      sending
+      !followState.isMutualFollow ||
+      sending ||
+      uploadingMedia
     ) {
       return;
     }
 
-    const content = draft.trim();
+    const plainText = draft.trim();
+    if (!plainText && !pendingMedia) return;
+
+    const attachment = pendingMedia;
     setSending(true);
     setErrorMsg("");
     setDraft("");
+    setPendingMedia(null);
 
     try {
+      const encrypted = plainText
+        ? await encryptChatMessage(plainText, conversationKeyRef.current)
+        : { content: "", isEncrypted: Boolean(conversationKeyRef.current) };
+
       const res = await fetch("/api/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           toUsername: selectedChat,
-          content,
+          content: encrypted.content,
+          isEncrypted: encrypted.isEncrypted,
+          mediaUrl: attachment?.url || null,
+          mediaType: attachment?.type || null,
         }),
       });
-      const data: { message?: DirectMessage; error?: string } =
-        await res.json();
-
+      const data = await res.json();
       if (!res.ok || !data.message) {
-        setDraft(content);
+        setDraft(plainText);
+        if (attachment) setPendingMedia(attachment);
         throw new Error(data.error || "Unable to send message.");
       }
 
-      const savedMsg = data.message;
-      setMessages((prev) => [...prev, savedMsg]);
+      const savedMsg: ChatMessageItem = {
+        ...data.message,
+        decryptedContent:
+          plainText ||
+          (attachment?.type === "video" ? "🎥 Video" : "📷 Photo"),
+      };
 
-      // Upsert this conversation at the top of the user chats list immediately
-      setConversations((prev) => {
-        const existing = prev.find(
-          (c) => c.username.toLowerCase() === selectedChat.toLowerCase()
-        );
-        const updatedItem: ConversationItem = {
-          username: activePeer?.username || selectedChat,
-          displayName:
-            activePeer?.displayName || existing?.displayName || `@${selectedChat}`,
-          avatarUrl: activePeer?.avatarUrl ?? existing?.avatarUrl ?? null,
-          campus: activePeer?.campus || existing?.campus,
-          isVerified: activePeer?.isVerified ?? existing?.isVerified ?? false,
-          isBusinessVerified:
-            activePeer?.isBusinessVerified ??
-            existing?.isBusinessVerified ??
-            false,
-          lastMessage: savedMsg.content,
-          lastMessageAt: savedMsg.createdAt,
-          fromMe: true,
-          unreadCount: 0,
-        };
-        return [
-          updatedItem,
-          ...prev.filter(
-            (c) => c.username.toLowerCase() !== selectedChat.toLowerCase()
-          ),
-        ];
-      });
+      setMessages((prev) => [...prev, savedMsg]);
+      void refreshInbox();
     } catch (err: unknown) {
       setErrorMsg(
         err instanceof Error ? err.message : "Unable to send message."
@@ -491,6 +634,11 @@ function MessagesWorkspace() {
       setSending(false);
     }
   };
+
+  const userScopedHref = (section: string) =>
+    viewerHandle && viewerHandle !== "member"
+      ? `/${encodeURIComponent(viewerHandle)}/${section}`
+      : `/${section}`;
 
   const filteredConversations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -504,42 +652,49 @@ function MessagesWorkspace() {
   }, [conversations, searchQuery]);
 
   const isOfficialSelected = selectedChat === OFFICIAL_JOMVERA_CHAT_ID;
+  const canSend =
+    followState.isMutualFollow &&
+    (draft.trim().length > 0 || Boolean(pendingMedia)) &&
+    !sending &&
+    !uploadingMedia &&
+    !unauthenticated;
 
   return (
     <AppShell currentUsername={viewerHandle || settings.currentUsername}>
       <div className="mx-auto max-w-6xl px-0 py-0 sm:px-4 sm:py-5">
-        <div className="flex h-[calc(100dvh-7.5rem)] min-h-[540px] overflow-hidden border-neutral-200 bg-white sm:h-[calc(100dvh-3.5rem)] sm:rounded-3xl sm:border sm:shadow-sm lg:h-[calc(100vh-2.5rem)]">
-          {/* ===================== LEFT: CONVERSATIONS INBOX ===================== */}
+        <div className="flex h-[calc(100dvh-7.5rem)] min-h-[540px] overflow-hidden border-neutral-200 bg-white sm:h-[calc(100dvh-3.5rem)] sm:rounded-[2rem] sm:border sm:shadow-sm lg:h-[calc(100vh-2.5rem)]">
+          {/* ===================== LEFT: IPHONE-STYLE INBOX ===================== */}
           <aside
-            className={`w-full flex-col border-r border-neutral-200 bg-white md:flex md:w-80 lg:w-96 ${
+            className={`w-full flex-col border-r border-neutral-200/80 bg-white md:flex md:w-80 lg:w-[23rem] ${
               mobileShowThread ? "hidden" : "flex"
             }`}
           >
-            {/* Inbox Header */}
-            <div className="border-b border-neutral-200 px-4 py-4">
+            {/* iOS Large Header */}
+            <div className="border-b border-neutral-200/70 bg-white/95 px-4 pb-3 pt-4 backdrop-blur-xl">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h1 className="text-lg font-black tracking-tight text-neutral-950">
+                  <h1 className="text-2xl font-black tracking-[-0.03em] text-neutral-950">
                     Inbox
                   </h1>
-                  <p className="text-[11px] font-semibold text-neutral-500">
-                    Saved securely across every login
+                  <p className="flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
+                    <Lock className="h-3 w-3 text-[#E5A00D]" />
+                    <span>End-to-end encrypted chats</span>
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowNewChat((prev) => !prev)}
-                  className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-3 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 cursor-pointer"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
-                  <span>New Chat</span>
+                  <span>New</span>
                 </button>
               </div>
 
               {showNewChat && (
                 <form
                   onSubmit={handleStartNewChat}
-                  className="mt-3 flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50/70 p-2"
+                  className="mt-3 flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50/75 p-2"
                 >
                   <input
                     type="text"
@@ -552,112 +707,140 @@ function MessagesWorkspace() {
                     type="submit"
                     className="shrink-0 rounded-xl bg-[#FCBC0C] px-3 py-1.5 text-xs font-black text-neutral-950 hover:bg-[#eab008] cursor-pointer"
                   >
-                    Chat
+                    Open
                   </button>
                 </form>
               )}
 
-              {/* Search Inbox */}
+              {/* iPhone Rounded Search Pill */}
               <div className="relative mt-3">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search inbox..."
-                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] py-2 pl-9 pr-3 text-xs outline-none focus:border-neutral-950 focus:bg-white"
+                  placeholder="Search"
+                  className="w-full rounded-xl bg-neutral-100 py-2 pl-9 pr-3 text-[13px] font-medium text-neutral-950 outline-none placeholder:text-neutral-400 focus:ring-2 focus:ring-[#FCBC0C]/60"
                 />
               </div>
             </div>
 
-            {/* Conversation Rows */}
+            {/* Conversation List */}
             <div className="flex-1 overflow-y-auto divide-y divide-neutral-100">
-              {/* PINNED FIRST CHAT: OFFICIAL JOMVERA WELCOME CHAT */}
+              {/* PINNED #1: OFFICIAL JOMVERA WELCOME CHAT */}
               <button
                 type="button"
                 onClick={() => handleOpenChat(OFFICIAL_JOMVERA_CHAT_ID)}
-                className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition cursor-pointer ${
-                  isOfficialSelected
-                    ? "bg-amber-50/90 border-l-4 border-l-[#FCBC0C]"
-                    : "hover:bg-neutral-50"
+                className={`flex w-full items-center gap-3 px-4 py-3 text-left transition cursor-pointer ${
+                  isOfficialSelected ? "bg-amber-50/85" : "hover:bg-neutral-50"
                 }`}
               >
-                <JomveraBrandAvatar />
+                <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-200 bg-neutral-950 p-1.5 shadow-xs">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/icon.svg"
+                    alt="Jomvera"
+                    className="h-full w-full object-contain"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500"
+                  />
+                </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 truncate text-sm font-black text-neutral-950">
-                      <span>Jomvera</span>
-                      <VerifiedTick className="h-4 w-4 shrink-0" />
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="flex min-w-0 items-center gap-1 truncate text-[14px] font-bold tracking-[-0.015em] text-neutral-950">
+                      <span className="truncate">Jomvera</span>
+                      <VerifiedTick
+                        variant="creator"
+                        className="h-3.5 w-3.5 shrink-0"
+                      />
                     </span>
-                    <span className="shrink-0 rounded-full bg-neutral-950 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#FCBC0C]">
+                    <span className="shrink-0 rounded-full bg-[#FCBC0C]/25 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#A36D00]">
                       Official
                     </span>
                   </div>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-neutral-600">
-                    Welcome to Jomvera! Explore all your benefits ✨
+                  <p className="mt-0.5 truncate text-[12px] text-neutral-500">
+                    Welcome to Jomvera! Tap to see everything you can do.
                   </p>
                 </div>
               </button>
 
-              {/* User-to-User Persistent Conversations */}
-              {inboxLoading ? (
-                <div className="flex items-center justify-center gap-2 py-10 text-xs font-semibold text-neutral-400">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#E5A00D]" />
-                  <span>Loading your chats...</span>
-                </div>
-              ) : unauthenticated ? (
-                <div className="p-5 text-center">
-                  <p className="text-xs font-bold text-neutral-800">
-                    Sign in to access your persistent chats
+              {/* AUTH PROMPT IF LOGGED OUT */}
+              {unauthenticated && (
+                <div className="m-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center">
+                  <p className="text-xs font-extrabold text-amber-950">
+                    Sign in to view your encrypted Inbox
                   </p>
-                  <p className="mt-1 text-[11px] text-neutral-500">
-                    Every conversation stays saved in your Jomvera account.
+                  <p className="mt-1 text-[11px] text-amber-900">
+                    Your encrypted conversations stay saved across logins.
                   </p>
                   <Link
-                    href="/login"
-                    className="mt-3 inline-flex rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-[#FCBC0C]"
+                    href="/login?next=/messages"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-[11px] font-extrabold text-[#FCBC0C]"
                   >
-                    Sign In
+                    <span>Sign in</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
-              ) : filteredConversations.length === 0 ? (
-                <div className="px-5 py-8 text-center">
-                  <MessageCircle className="mx-auto h-7 w-7 text-neutral-300" />
-                  <p className="mt-2 text-xs font-extrabold text-neutral-700">
-                    {searchQuery.trim()
-                      ? "No matching chats"
-                      : "Start chatting with campus friends"}
-                  </p>
-                  <p className="mt-1 text-[11px] text-neutral-500">
-                    Visit any user profile and tap Message, or click New Chat
-                    above.
-                  </p>
+              )}
+
+              {/* LOADING SKELETON */}
+              {inboxLoading && !unauthenticated && (
+                <div className="space-y-3 p-4">
+                  {[1, 2, 3].map((n) => (
+                    <div
+                      key={n}
+                      className="flex animate-pulse items-center gap-3"
+                    >
+                      <div className="h-12 w-12 rounded-full bg-neutral-100" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3 w-28 rounded bg-neutral-100" />
+                        <div className="h-2.5 w-44 rounded bg-neutral-100" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ) : (
+              )}
+
+              {/* DIRECT USER CONVERSATIONS + FOLLOW-BACK WAITING LIST */}
+              {!inboxLoading &&
+                !unauthenticated &&
                 filteredConversations.map((conv) => {
                   const active =
-                    selectedChat?.toLowerCase() === conv.username.toLowerCase();
+                    selectedChat.toLowerCase() === conv.username.toLowerCase();
+                  const waitingForMe =
+                    Boolean(conv.peerFollowsMe) && !conv.iFollowPeer;
+                  const waitingForThem =
+                    Boolean(conv.iFollowPeer) && !conv.peerFollowsMe;
+
                   return (
                     <button
                       key={conv.username}
                       type="button"
                       onClick={() => handleOpenChat(conv.username)}
-                      className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition cursor-pointer ${
-                        active
-                          ? "bg-amber-50/70 border-l-4 border-l-neutral-950"
-                          : "hover:bg-neutral-50"
+                      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition cursor-pointer ${
+                        active ? "bg-amber-50/75" : "hover:bg-neutral-50"
                       }`}
                     >
-                      <UserAvatar
-                        src={conv.avatarUrl}
-                        name={conv.displayName}
-                        handle={conv.username}
-                        shape={conv.isBusinessVerified ? "business" : "circle"}
-                        className="h-11 w-11 shrink-0"
-                      />
+                      <div className="relative shrink-0">
+                        <UserAvatar
+                          src={conv.avatarUrl}
+                          name={conv.displayName}
+                          handle={conv.username}
+                          shape={
+                            conv.isBusinessVerified ? "business" : "circle"
+                          }
+                          className="h-12 w-12"
+                        />
+                        {conv.unreadCount > 0 && (
+                          <span className="absolute -left-1 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-[#FCBC0C] ring-2 ring-white" />
+                        )}
+                      </div>
+
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-1 truncate text-xs font-extrabold text-neutral-950 sm:text-sm">
+                          <span className="flex min-w-0 items-center gap-1 truncate text-[14px] font-bold tracking-[-0.015em] text-neutral-950">
                             <span className="truncate">{conv.displayName}</span>
                             {conv.isVerified && (
                               <VerifiedTick
@@ -670,124 +853,165 @@ function MessagesWorkspace() {
                               />
                             )}
                           </span>
-                          <span className="shrink-0 text-[10px] font-semibold text-neutral-400">
-                            {formatInboxTime(conv.lastMessageAt)}
+                          <span className="shrink-0 text-[11px] font-medium text-neutral-400">
+                            {formatMessageTime(conv.lastMessageAt)}
                           </span>
                         </div>
+
                         <div className="mt-0.5 flex items-center justify-between gap-2">
-                          <p className="truncate text-xs text-neutral-500">
-                            {conv.fromMe ? "You: " : ""}
+                          <p
+                            className={`truncate text-[12px] ${
+                              conv.unreadCount > 0 || waitingForMe
+                                ? "font-bold text-neutral-900"
+                                : "text-neutral-500"
+                            }`}
+                          >
+                            {conv.isMutualFollow && conv.fromMe ? "You: " : ""}
                             {conv.lastMessage}
                           </p>
-                          {conv.unreadCount > 0 && (
+                          {waitingForMe ? (
+                            <span className="shrink-0 rounded-full bg-[#FCBC0C] px-2 py-0.5 text-[9px] font-black uppercase text-neutral-950">
+                              Follow Back
+                            </span>
+                          ) : waitingForThem ? (
+                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-neutral-100 px-2 py-0.5 text-[9px] font-bold text-neutral-600">
+                              <Clock className="h-2.5 w-2.5" />
+                              Waiting
+                            </span>
+                          ) : conv.unreadCount > 0 ? (
                             <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#FCBC0C] px-1.5 text-[10px] font-black text-neutral-950">
                               {conv.unreadCount}
                             </span>
-                          )}
+                          ) : null}
                         </div>
                       </div>
                     </button>
                   );
-                })
-              )}
+                })}
+
+              {!inboxLoading &&
+                !unauthenticated &&
+                filteredConversations.length === 0 && (
+                  <div className="px-5 py-8 text-center">
+                    <MessageCircle className="mx-auto h-7 w-7 text-neutral-300" />
+                    <p className="mt-2 text-xs font-bold text-neutral-700">
+                      No direct chats yet
+                    </p>
+                    <p className="mt-1 text-[11px] text-neutral-500">
+                      Follow someone and wait for them to follow back to unlock
+                      end-to-end encrypted messaging.
+                    </p>
+                  </div>
+                )}
             </div>
           </aside>
 
-          {/* ===================== RIGHT: ACTIVE CHAT STAGE ===================== */}
+          {/* ===================== RIGHT: IPHONE CHAT THREAD ===================== */}
           <section
-            className={`flex-1 flex-col bg-[#FAFAF8] ${
-              mobileShowThread ? "flex" : "hidden md:flex"
+            className={`min-w-0 flex-1 flex-col bg-[#F5F5F7] md:flex ${
+              mobileShowThread ? "flex" : "hidden"
             }`}
           >
             {isOfficialSelected ? (
               /* ---------- OFFICIAL JOMVERA WELCOME & BENEFITS CHAT ---------- */
               <>
-                <div className="flex items-center justify-between gap-3 border-b border-neutral-200 bg-neutral-950 px-4 py-3.5 text-white sm:px-6">
-                  <div className="flex items-center gap-3">
+                <header className="flex items-center justify-between gap-3 border-b border-neutral-200/80 bg-white/90 px-4 py-3 backdrop-blur-xl sm:px-5">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => setMobileShowThread(false)}
-                      aria-label="Back to messages list"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 md:hidden"
+                      aria-label="Back to inbox"
+                      className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-1 text-xs font-bold text-[#C68400] hover:bg-neutral-100 md:hidden cursor-pointer"
                     >
-                      <ArrowLeft className="h-4 w-4" />
+                      <ChevronLeft className="h-5 w-5" />
+                      <span>Inbox</span>
                     </button>
-                    <JomveraBrandAvatar size="sm" />
-                    <div>
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-200 bg-neutral-950 p-1.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/icon.svg"
+                        alt="Jomvera"
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <h2 className="text-sm font-black text-white">
+                        <h2 className="truncate text-sm font-black text-neutral-950">
                           Jomvera
                         </h2>
-                        <VerifiedTick className="h-4 w-4" />
-                        <span className="rounded-full bg-[#FCBC0C] px-2 py-0.5 text-[9px] font-black uppercase text-neutral-950">
-                          Official
-                        </span>
+                        <VerifiedTick variant="creator" className="h-4 w-4" />
                       </div>
-                      <p className="text-[11px] font-medium text-neutral-400">
-                        Welcome Guide &amp; Platform Benefits
+                      <p className="text-[11px] font-semibold text-emerald-600">
+                        Official Platform Guide · Always here
                       </p>
                     </div>
                   </div>
-                </div>
+                  <span className="hidden rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-extrabold text-[#A36D00] sm:inline-flex">
+                    Pinned Welcome Chat
+                  </span>
+                </header>
 
                 <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6">
-                  {/* Welcome Bubble 1 */}
-                  <div className="max-w-xl rounded-3xl rounded-tl-md border border-neutral-200 bg-white p-4 shadow-2xs sm:p-5">
-                    <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#C68400]">
-                      <Sparkles className="h-3.5 w-3.5 text-[#FCBC0C]" />
-                      <span>Welcome to Jomvera</span>
-                    </div>
-                    <p className="mt-2 text-sm font-extrabold text-neutral-950 sm:text-base">
-                      Hey {viewerName}! Glad to have you on Jomvera 👋
+                  <div className="mx-auto w-fit rounded-full bg-white px-3.5 py-1 text-[10px] font-bold text-neutral-500 shadow-2xs">
+                    Welcome to Jomvera
+                  </div>
+
+                  <div className="max-w-xl rounded-[22px] rounded-tl-md bg-white p-4 shadow-xs sm:p-5">
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C68400]">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Welcome to Jomvera!</span>
                     </p>
-                    <p className="mt-1.5 text-[13.5px] font-medium leading-relaxed tracking-[-0.01em] text-neutral-800 sm:text-sm">
-                      Jomvera is a new generation social platform connecting
-                      students, content creators, campus communities, local
-                      businesses, and life-changing opportunities — all in one
-                      place.
+                    <h3 className="mt-1.5 text-lg font-black tracking-tight text-neutral-950">
+                      Discover more and Connect across campus.
+                    </h3>
+                    <p className="mt-2 text-[14px] font-normal leading-[1.55] tracking-[-0.01em] text-neutral-800">
+                      We&apos;re excited to have you on{" "}
+                      <strong className="font-semibold text-neutral-950">
+                        Jomvera
+                      </strong>
+                      —Nigeria&apos;s campus discovery and social network built
+                      for students, creators, and campus businesses.
                     </p>
                   </div>
 
-                  {/* Benefits Showcase Bubble */}
-                  <div className="max-w-xl rounded-3xl rounded-tl-md border border-neutral-200 bg-white p-4 shadow-2xs sm:p-5">
-                    <p className="text-xs font-black uppercase tracking-wider text-neutral-950">
-                      Here&apos;s everything you can unlock on Jomvera:
+                  <div className="max-w-2xl rounded-[22px] rounded-tl-md bg-white p-4 shadow-xs sm:p-5">
+                    <p className="text-xs font-black uppercase tracking-wider text-neutral-500">
+                      Everything You Can Do on Jomvera
                     </p>
-
-                    <div className="mt-3.5 space-y-3">
+                    <div className="mt-3 space-y-3">
                       {[
                         {
                           icon: Flame,
-                          title: "Campus Feed, Memes & Short Videos",
+                          title: "Campus Feed & Short Videos",
                           desc: "Share text posts, photos, carousels, and short videos. Follow friends and creators across FUTA, UNILAG, FUOYE, and beyond.",
                           href: userScopedHref("home"),
                           cta: "Open Feed",
                         },
                         {
                           icon: GraduationCap,
-                          title: "Scholarships, Internships & Grants",
-                          desc: "Discover fully funded scholarships, paid remote internships, fellowships, startup funding, and campus events.",
+                          title: "Scholarships, Internships & Campus Events",
+                          desc: "Discover and post scholarships with automatic deadline expiry, plus promote weekly campus events.",
                           href: userScopedHref("opportunities"),
-                          cta: "Explore Opps",
+                          cta: "Open Opportunities",
                         },
                         {
                           icon: Store,
-                          title: "Discover Campus Businesses & Offers",
-                          desc: "Find food spots, fashion designers, barbers, gadgets, hostels, and student discounts — or list your own Campus Business Profile (Basic ₦8,000/month or Premium ₦12,000/month).",
+                          title: "Campus Businesses & Sponsored Ads",
+                          desc: "Discover local food spots, fashion, gadgets & hostels — or list your Campus Business Profile (Basic ₦8,000/mo or Premium ₦12,000/mo).",
                           href: userScopedHref("discover"),
                           cta: "Discover",
                         },
                         {
                           icon: BadgeCheck,
-                          title: "Become a Verified Creator (Yellow Badge)",
-                          desc: "Subscribe to Jomvera Creator Pro (₦3,500/month) to get verified with the Yellow badge, grow more followers, and track Creator Studio analytics.",
+                          title: "Jomvera Creator Pro (Yellow Badge)",
+                          desc: "Subscribe to Jomvera Creator Pro (₦3,500/month) to unlock your Yellow Verified badge and full Creator Studio analytics.",
                           href: "/subscriptions",
                           cta: "Get Verified",
                         },
                         {
                           icon: ShieldCheck,
-                          title: "Persistent Direct Messaging",
-                          desc: "Message any student, creator, or founder right from their profile. Your entire chat history stays saved even when you log out and sign back in.",
+                          title: "Mutual-Follow End-to-End Encrypted Inbox",
+                          desc: "Follow someone and once they follow you back, your private encrypted chat unlocks with photo & video sharing.",
                           href: null,
                           cta: null,
                         },
@@ -823,37 +1047,32 @@ function MessagesWorkspace() {
                       })}
                     </div>
                   </div>
-
-                  {/* Tip Bubble */}
-                  <div className="max-w-lg rounded-2xl rounded-tl-md border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-950">
-                    Tip: Tap <strong>New Chat</strong> in your inbox or visit
-                    any user&apos;s profile and click <strong>Message</strong>{" "}
-                    to start a private conversation.
-                  </div>
                 </div>
 
-                {/* Read-only Official Footer Bar */}
-                <div className="border-t border-neutral-200 bg-white px-4 py-3 text-center text-[11px] font-semibold text-neutral-500">
-                  Official Jomvera Welcome Channel · Select or start a user chat
-                  to send messages
+                <div className="border-t border-neutral-200/80 bg-white/95 px-4 py-3 text-center text-[11px] font-semibold text-neutral-500">
+                  Official Jomvera Welcome Channel · Select a mutual connection
+                  to start an encrypted chat
                 </div>
               </>
             ) : selectedChat ? (
-              /* ---------- USER-TO-USER PERSISTENT CHAT THREAD ---------- */
+              /* ---------- IPHONE-STYLE E2EE DIRECT CHAT THREAD ---------- */
               <>
-                <div className="flex items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3 sm:px-6">
-                  <div className="flex min-w-0 items-center gap-3">
+                {/* iOS Frosted Top Bar */}
+                <header className="flex items-center justify-between gap-2 border-b border-neutral-200/80 bg-white/90 px-3 py-2.5 backdrop-blur-xl sm:px-5">
+                  <div className="flex min-w-0 items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setMobileShowThread(false)}
-                      aria-label="Back to messages list"
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-800 hover:bg-neutral-50 md:hidden"
+                      aria-label="Back to inbox"
+                      className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1 py-1 text-xs font-bold text-[#C68400] hover:bg-neutral-100 md:hidden cursor-pointer"
                     >
-                      <ArrowLeft className="h-4 w-4" />
+                      <ChevronLeft className="h-5 w-5" />
+                      <span>Inbox</span>
                     </button>
+
                     <Link
                       href={`/${encodeURIComponent(selectedChat)}/profile`}
-                      className="flex min-w-0 items-center gap-3 group"
+                      className="flex min-w-0 items-center gap-2.5"
                     >
                       <UserAvatar
                         src={activePeer?.avatarUrl}
@@ -866,7 +1085,7 @@ function MessagesWorkspace() {
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1">
-                          <h2 className="truncate text-sm font-black text-neutral-950 group-hover:underline">
+                          <h2 className="truncate text-[14px] font-bold tracking-[-0.015em] text-neutral-950">
                             {activePeer?.displayName || `@${selectedChat}`}
                           </h2>
                           {activePeer?.isVerified && (
@@ -876,13 +1095,33 @@ function MessagesWorkspace() {
                                   ? "business"
                                   : "creator"
                               }
-                              className="h-4 w-4 shrink-0"
+                              className="h-3.5 w-3.5 shrink-0"
                             />
                           )}
                         </div>
-                        <p className="truncate text-[11px] font-semibold text-neutral-500">
-                          @{selectedChat}
-                          {activePeer?.campus ? ` · ${activePeer.campus}` : ""}
+                        <p className="flex items-center gap-1 truncate text-[11px] font-semibold text-neutral-500">
+                          {followState.isMutualFollow ? (
+                            <>
+                              <Lock className="h-3 w-3 text-emerald-600" />
+                              <span className="text-emerald-700">
+                                End-to-End Encrypted
+                              </span>
+                            </>
+                          ) : followState.peerFollowsMe ? (
+                            <>
+                              <Clock className="h-3 w-3 text-[#E5A00D]" />
+                              <span className="text-[#A36D00]">
+                                Waiting for you to follow back
+                              </span>
+                            </>
+                          ) : followState.iFollowPeer ? (
+                            <>
+                              <Clock className="h-3 w-3 text-[#E5A00D]" />
+                              <span>Waiting for follow back</span>
+                            </>
+                          ) : (
+                            <span>@{selectedChat}</span>
+                          )}
                         </p>
                       </div>
                     </Link>
@@ -890,124 +1129,362 @@ function MessagesWorkspace() {
 
                   <Link
                     href={`/${encodeURIComponent(selectedChat)}/profile`}
-                    className="shrink-0 rounded-full border border-neutral-200 bg-[#FAFAF8] px-3.5 py-1.5 text-[11px] font-extrabold text-neutral-800 transition hover:border-neutral-950"
+                    className="shrink-0 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-800 transition hover:border-neutral-950"
                   >
-                    View Profile
+                    Profile
                   </Link>
-                </div>
+                </header>
 
-                {/* Messages Stream */}
-                <div className="flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
+                {/* Chat Body */}
+                <div className="flex-1 space-y-2.5 overflow-y-auto px-3 py-4 sm:px-5">
                   {errorMsg && (
-                    <p
+                    <div
                       role="alert"
-                      className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800"
+                      className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800"
                     >
                       {errorMsg}
-                    </p>
+                    </div>
                   )}
 
                   {threadLoading ? (
                     <div className="flex flex-col items-center justify-center py-16 text-xs font-semibold text-neutral-500">
                       <Loader2 className="h-5 w-5 animate-spin text-[#E5A00D]" />
-                      <span className="mt-2">Loading chat history...</span>
+                      <span className="mt-2">
+                        Securing encrypted connection...
+                      </span>
                     </div>
-                  ) : messages.length === 0 ? (
-                    <div className="mx-auto max-w-sm rounded-3xl border border-neutral-200 bg-white p-6 text-center shadow-2xs">
-                      <UserAvatar
-                        src={activePeer?.avatarUrl}
-                        name={activePeer?.displayName || selectedChat}
-                        handle={selectedChat}
-                        className="mx-auto h-14 w-14"
-                      />
-                      <p className="mt-3 text-sm font-black text-neutral-950">
-                        Say hi to {activePeer?.displayName || `@${selectedChat}`}
-                      </p>
-                      <p className="mt-1 text-xs text-neutral-500">
-                        Messages you send here stay saved in your account even
-                        after you log out and sign back in.
-                      </p>
+                  ) : !followState.isMutualFollow ? (
+                    /* ---------- MUTUAL FOLLOW LOCK SCREEN ---------- */
+                    <div className="mx-auto mt-6 max-w-md rounded-[28px] border border-neutral-200 bg-white p-6 text-center shadow-sm sm:p-7">
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-950 text-[#FCBC0C] shadow-md">
+                        <Lock className="h-6 w-6" />
+                      </div>
+
+                      <div className="mt-3">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#A36D00]">
+                          <ShieldCheck className="h-3 w-3" />
+                          <span>End-to-End Encrypted Privacy</span>
+                        </span>
+                      </div>
+
+                      {followState.peerFollowsMe && !followState.iFollowPeer ? (
+                        <>
+                          <h3 className="mt-3 text-base font-black tracking-tight text-neutral-950">
+                            {activePeer?.displayName || `@${selectedChat}`}{" "}
+                            followed you and is waiting for you to follow back
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+                            Messages remain private and hidden until both of you
+                            follow each other. Tap{" "}
+                            <strong>Follow Back</strong> to unlock end-to-end
+                            encrypted chat and read messages.
+                          </p>
+                          <button
+                            type="button"
+                            disabled={followBusy || unauthenticated}
+                            onClick={() => void handleFollowInChat()}
+                            className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FCBC0C] px-5 py-3 text-xs font-black text-neutral-950 shadow-sm transition hover:bg-[#eab00a] disabled:opacity-60"
+                          >
+                            {followBusy ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <UserCheck className="h-4 w-4" />
+                            )}
+                            <span>
+                              {followBusy
+                                ? "Following Back..."
+                                : `Follow @${selectedChat} Back & Unlock Chat`}
+                            </span>
+                          </button>
+                        </>
+                      ) : followState.iFollowPeer &&
+                        !followState.peerFollowsMe ? (
+                        <>
+                          <h3 className="mt-3 text-base font-black tracking-tight text-neutral-950">
+                            Waiting for @{selectedChat} to follow you back
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+                            You&apos;re following @{selectedChat}. Both of you
+                            have been notified in <strong>Activity</strong>.
+                            Once @{selectedChat} follows you back, end-to-end
+                            encrypted messaging and photo/video sharing will
+                            unlock automatically.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => void refreshThread(selectedChat)}
+                            className="mt-5 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-[#FAFAF8] px-5 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            <span>Check Follow Status</span>
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <h3 className="mt-3 text-base font-black tracking-tight text-neutral-950">
+                            Follow each other to start encrypted chat
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+                            You can only exchange and view messages with @
+                            {selectedChat} once you follow them and they follow
+                            you back.
+                          </p>
+                          <button
+                            type="button"
+                            disabled={followBusy || unauthenticated}
+                            onClick={() => void handleFollowInChat()}
+                            className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-neutral-950 px-5 py-3 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 disabled:opacity-60"
+                          >
+                            {followBusy ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <UserPlus className="h-4 w-4" />
+                            )}
+                            <span>
+                              {followBusy
+                                ? "Following..."
+                                : `Follow @${selectedChat}`}
+                            </span>
+                          </button>
+                        </>
+                      )}
                     </div>
                   ) : (
-                    messages.map((msg) => (
-                      <div
-                        key={msg.id}
-                        className={`flex ${
-                          msg.fromMe ? "justify-end" : "justify-start"
-                        }`}
-                      >
-                        <div
-                          className={`group max-w-[82%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-2xs sm:max-w-[70%] sm:text-sm ${
-                            msg.fromMe
-                              ? "rounded-br-md bg-neutral-950 text-white"
-                              : "rounded-bl-md border border-neutral-200 bg-white text-neutral-900"
-                          }`}
-                        >
-                          <p className="whitespace-pre-wrap break-words">
-                            {msg.content}
+                    /* ---------- UNLOCKED E2EE IPHONE MESSAGE STREAM ---------- */
+                    <>
+                      <div className="mx-auto my-2 flex max-w-sm items-center justify-center gap-1.5 rounded-2xl border border-amber-200/80 bg-amber-50/85 px-3.5 py-2 text-center text-[11px] font-semibold text-amber-950">
+                        <Lock className="h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
+                        <span>
+                          Messages are end-to-end encrypted (AES-256-GCM)
+                          {e2eeFingerprint ? ` · Key ${e2eeFingerprint}` : ""}
+                        </span>
+                      </div>
+
+                      {messages.length === 0 ? (
+                        <div className="mx-auto mt-4 max-w-sm rounded-3xl border border-neutral-200 bg-white p-6 text-center shadow-2xs">
+                          <UserAvatar
+                            src={activePeer?.avatarUrl}
+                            name={activePeer?.displayName || selectedChat}
+                            handle={selectedChat}
+                            className="mx-auto h-14 w-14"
+                          />
+                          <p className="mt-3 text-sm font-black text-neutral-950">
+                            Say hi to{" "}
+                            {activePeer?.displayName || `@${selectedChat}`}
                           </p>
-                          <div
-                            className={`mt-1 flex items-center gap-2 text-[10px] font-semibold ${
-                              msg.fromMe
-                                ? "justify-end text-[#FCBC0C]"
-                                : "justify-between text-neutral-400"
-                            }`}
-                          >
-                            <span>{formatMessageTime(msg.createdAt)}</span>
-                            <button
-                              type="button"
-                              disabled={deletingMessageId === msg.id}
-                              onClick={() => void handleDeleteMessage(msg.id)}
-                              aria-label="Delete message"
-                              title="Delete message"
-                              className={`inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 transition disabled:opacity-40 ${
-                                msg.fromMe
-                                  ? "text-neutral-400 hover:bg-white/10 hover:text-rose-400"
-                                  : "text-neutral-400 hover:bg-rose-50 hover:text-rose-600"
+                          <p className="mt-1 text-xs text-neutral-500">
+                            You both follow each other. Send an encrypted text,
+                            photo, or video below.
+                          </p>
+                        </div>
+                      ) : (
+                        messages.map((msg) => {
+                          const displayBody =
+                            msg.decryptedContent ?? msg.content;
+                          const hideAutoLabel =
+                            Boolean(msg.mediaUrl) &&
+                            (displayBody === "📷 Photo" ||
+                              displayBody === "🎥 Video");
+
+                          return (
+                            <div
+                              key={msg.id}
+                              className={`flex ${
+                                msg.fromMe ? "justify-end" : "justify-start"
                               }`}
                             >
-                              {deletingMessageId === msg.id ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : (
-                                <Trash2 className="h-3 w-3" />
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))
+                              <div
+                                className={`group max-w-[82%] overflow-hidden rounded-[22px] shadow-2xs sm:max-w-[68%] ${
+                                  msg.fromMe
+                                    ? "rounded-br-[6px] bg-neutral-950 text-white"
+                                    : "rounded-bl-[6px] bg-[#E9E9EB] text-neutral-950"
+                                }`}
+                              >
+                                {msg.mediaUrl && msg.mediaType === "image" && (
+                                  <a
+                                    href={msg.mediaUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="block"
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={msg.mediaUrl}
+                                      alt="Shared chat photo"
+                                      className="max-h-72 w-full object-cover"
+                                    />
+                                  </a>
+                                )}
+
+                                {msg.mediaUrl && msg.mediaType === "video" && (
+                                  <div className="bg-black">
+                                    <video
+                                      src={msg.mediaUrl}
+                                      controls
+                                      playsInline
+                                      className="max-h-72 w-full object-contain"
+                                    />
+                                  </div>
+                                )}
+
+                                <div className="px-3.5 py-2">
+                                  {!hideAutoLabel && displayBody && (
+                                    <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.42] tracking-[-0.01em]">
+                                      {displayBody}
+                                    </p>
+                                  )}
+                                  <div
+                                    className={`mt-1 flex items-center gap-1.5 text-[10px] font-semibold ${
+                                      msg.fromMe
+                                        ? "justify-end text-[#FCBC0C]/90"
+                                        : "justify-between text-neutral-500"
+                                    }`}
+                                  >
+                                    <span className="inline-flex items-center gap-1">
+                                      {msg.isEncrypted && (
+                                        <Lock className="h-2.5 w-2.5" />
+                                      )}
+                                      <span>
+                                        {formatMessageTime(msg.createdAt)}
+                                      </span>
+                                    </span>
+                                    <button
+                                      type="button"
+                                      disabled={deletingMessageId === msg.id}
+                                      onClick={() =>
+                                        void handleDeleteMessage(msg.id)
+                                      }
+                                      aria-label="Delete message"
+                                      title="Delete message"
+                                      className={`inline-flex cursor-pointer items-center rounded p-0.5 transition disabled:opacity-40 ${
+                                        msg.fromMe
+                                          ? "text-neutral-400 hover:bg-white/10 hover:text-rose-400"
+                                          : "text-neutral-500 hover:bg-rose-50 hover:text-rose-600"
+                                      }`}
+                                    >
+                                      {deletingMessageId === msg.id ? (
+                                        <Loader2 className="h-3 w-3 animate-spin" />
+                                      ) : (
+                                        <Trash2 className="h-3 w-3" />
+                                      )}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                      <div ref={messagesEndRef} />
+                    </>
                   )}
-                  <div ref={messagesEndRef} />
                 </div>
 
-                {/* Message Composer */}
-                <form
-                  onSubmit={(e) => void handleSendMessage(e)}
-                  className="flex items-center gap-2 border-t border-neutral-200 bg-white px-3 py-3 sm:px-5"
-                >
-                  <input
-                    type="text"
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    disabled={sending || unauthenticated}
-                    placeholder={`Message @${selectedChat}...`}
-                    maxLength={1000}
-                    className="min-w-0 flex-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-4 py-2.5 text-xs text-neutral-950 outline-none transition focus:border-neutral-950 focus:bg-white sm:text-sm"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!draft.trim() || sending || unauthenticated}
-                    aria-label="Send message"
-                    className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 text-xs font-black text-neutral-950 shadow-xs transition hover:bg-[#eab008] disabled:opacity-50 cursor-pointer"
-                  >
-                    {sending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Send className="h-4 w-4" />
+                {/* iPhone-Style Message Composer (Photo/Video Upload + Pill Input + Inside Enter/Send Arrow) */}
+                {followState.isMutualFollow && (
+                  <div className="border-t border-neutral-200/80 bg-white/95 px-3 py-2.5 backdrop-blur-xl sm:px-4">
+                    {/* Inline Pending Photo/Video Preview */}
+                    {pendingMedia && (
+                      <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/70 p-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          {pendingMedia.type === "image" ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={pendingMedia.url}
+                              alt="Attachment preview"
+                              className="h-11 w-11 shrink-0 rounded-xl object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-[#FCBC0C]">
+                              <Film className="h-5 w-5" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-extrabold text-neutral-950">
+                              {pendingMedia.name}
+                            </p>
+                            <p className="text-[10px] font-semibold text-neutral-500">
+                              Ready to send ({pendingMedia.type})
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPendingMedia(null)}
+                          aria-label="Remove attachment"
+                          className="cursor-pointer rounded-full bg-white p-1.5 text-neutral-600 hover:text-rose-600"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     )}
-                    <span className="hidden sm:inline">Send</span>
-                  </button>
-                </form>
+
+                    <input
+                      ref={mediaInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm"
+                      onChange={(e) => void handleChatMediaSelect(e)}
+                      className="hidden"
+                    />
+
+                    <form
+                      onSubmit={(e) => void handleSendMessage(e)}
+                      className="flex items-center gap-2"
+                    >
+                      {/* Photo / Video Upload Button */}
+                      <button
+                        type="button"
+                        disabled={uploadingMedia || sending || unauthenticated}
+                        onClick={() => mediaInputRef.current?.click()}
+                        aria-label="Upload photo or video"
+                        title="Send photo or video"
+                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#FACC15] bg-[#FEF08A] text-neutral-950 transition hover:bg-[#FDE047] active:scale-95 disabled:opacity-50"
+                      >
+                        {uploadingMedia ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <ImagePlus className="h-4 w-4" />
+                        )}
+                      </button>
+
+                      {/* iPhone Pill Input with Embedded Enter / Send Button Inside */}
+                      <div className="relative flex min-w-0 flex-1 items-center rounded-full border border-neutral-300 bg-[#FAFAF8] py-1 pl-4 pr-1.5 transition focus-within:border-neutral-950 focus-within:bg-white">
+                        <input
+                          type="text"
+                          value={draft}
+                          onChange={(e) => setDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.shiftKey) {
+                              e.preventDefault();
+                              void handleSendMessage();
+                            }
+                          }}
+                          disabled={sending || unauthenticated}
+                          placeholder="Encrypted message..."
+                          maxLength={1000}
+                          className="min-w-0 flex-1 bg-transparent py-1.5 pr-2 text-[14px] text-neutral-950 outline-none placeholder:text-neutral-400"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!canSend}
+                          aria-label="Send message"
+                          title="Press Enter or tap to send"
+                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
+                            canSend
+                              ? "cursor-pointer bg-[#FCBC0C] text-neutral-950 shadow-xs hover:bg-[#eab00a]"
+                              : "cursor-not-allowed bg-neutral-200 text-neutral-400"
+                          }`}
+                        >
+                          {sending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <ArrowUp className="h-4 w-4 stroke-[2.8]" />
+                          )}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                )}
               </>
             ) : null}
           </section>
@@ -1021,12 +1498,14 @@ export default function MessagesPageClient() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#FAFAF8]">
-          <Loader2 className="h-6 w-6 animate-spin text-[#E5A00D]" />
-        </div>
+        <AppShell>
+          <div className="flex min-h-[60vh] items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-[#E5A00D]" />
+          </div>
+        </AppShell>
       }
     >
-      <MessagesWorkspace />
+      <MessagesContent />
     </Suspense>
   );
 }

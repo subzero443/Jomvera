@@ -2,6 +2,39 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
+
+async function getMutualFollowState(
+  admin: ReturnType<typeof createAdminClient>,
+  userId: string,
+  peerId: string
+) {
+  const [myFollowRes, peerFollowRes] = await Promise.all([
+    admin
+      .from("follows")
+      .select("status")
+      .eq("follower_id", userId)
+      .eq("following_id", peerId)
+      .eq("status", "accepted")
+      .maybeSingle(),
+    admin
+      .from("follows")
+      .select("status")
+      .eq("follower_id", peerId)
+      .eq("following_id", userId)
+      .eq("status", "accepted")
+      .maybeSingle(),
+  ]);
+
+  const iFollowPeer = Boolean(myFollowRes.data);
+  const peerFollowsMe = Boolean(peerFollowRes.data);
+  return {
+    iFollowPeer,
+    peerFollowsMe,
+    isMutualFollow: iFollowPeer && peerFollowsMe,
+  };
+}
+
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -14,16 +47,17 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const admin = createAdminClient();
     const countOnly = request.nextUrl.searchParams.get("count") === "1";
     if (countOnly) {
-      const { count } = await supabase
+      const { count } = await admin
         .from("direct_messages")
         .select("id", { count: "exact", head: true })
         .eq("recipient_id", user.id)
         .eq("is_read", false);
       return NextResponse.json(
         { unreadCount: count ?? 0 },
-        { headers: { "Cache-Control": "no-store" } }
+        { headers: NO_STORE_HEADERS }
       );
     }
 
@@ -31,17 +65,41 @@ export async function GET(request: NextRequest) {
       .trim()
       .toLowerCase();
 
-    // Inbox mode: return grouped conversations for the signed-in user
+    // Inbox mode: return grouped mutual conversations + follow-back waiting threads
     if (!withUsername) {
-      const { data: rows, error } = await supabase
-        .from("direct_messages")
-        .select("id, sender_id, recipient_id, content, is_read, created_at")
-        .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
-        .order("created_at", { ascending: false })
-        .limit(200);
+      const [messagesRes, iFollowRes, followsMeRes] = await Promise.all([
+        admin
+          .from("direct_messages")
+          .select(
+            "id, sender_id, recipient_id, content, media_url, media_type, is_encrypted, is_read, created_at"
+          )
+          .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+          .order("created_at", { ascending: false })
+          .limit(250),
+        admin
+          .from("follows")
+          .select("following_id, created_at")
+          .eq("follower_id", user.id)
+          .eq("status", "accepted")
+          .order("created_at", { ascending: false })
+          .limit(100),
+        admin
+          .from("follows")
+          .select("follower_id, created_at")
+          .eq("following_id", user.id)
+          .eq("status", "accepted")
+          .order("created_at", { ascending: false })
+          .limit(100),
+      ]);
 
-      if (error || !rows || rows.length === 0) {
-        return NextResponse.json({ conversations: [] });
+      const iFollowMap = new Map<string, string>();
+      for (const row of iFollowRes.data || []) {
+        iFollowMap.set(row.following_id, row.created_at);
+      }
+
+      const followsMeMap = new Map<string, string>();
+      for (const row of followsMeRes.data || []) {
+        followsMeMap.set(row.follower_id, row.created_at);
       }
 
       const conversationMap = new Map<
@@ -52,50 +110,123 @@ export async function GET(request: NextRequest) {
           lastMessageAt: string;
           fromMe: boolean;
           unreadCount: number;
+          isEncrypted: boolean;
+          hasMedia: boolean;
+          mediaType: "image" | "video" | null;
         }
       >();
 
-      for (const row of rows) {
+      for (const row of messagesRes.data || []) {
         const peerId =
           row.sender_id === user.id ? row.recipient_id : row.sender_id;
+        const isMutual = iFollowMap.has(peerId) && followsMeMap.has(peerId);
         const isIncomingUnread =
-          row.recipient_id === user.id && !row.is_read;
+          isMutual && row.recipient_id === user.id && !row.is_read;
 
         const existing = conversationMap.get(peerId);
         if (!existing) {
+          const isEncrypted =
+            Boolean(row.is_encrypted) ||
+            (typeof row.content === "string" &&
+              row.content.startsWith("enc:v1:"));
+          const mediaType =
+            row.media_type === "image" || row.media_type === "video"
+              ? row.media_type
+              : null;
+
+          let previewText = "";
+          if (!isMutual) {
+            previewText = followsMeMap.has(peerId)
+              ? "Waiting for you to follow back to unlock chat"
+              : iFollowMap.has(peerId)
+                ? "Waiting for them to follow back"
+                : "Follow each other to unlock encrypted chat";
+          } else if (mediaType === "image") {
+            previewText = isEncrypted ? "🔒 Photo" : "📷 Photo";
+          } else if (mediaType === "video") {
+            previewText = isEncrypted ? "🔒 Video" : "🎥 Video";
+          } else if (isEncrypted) {
+            previewText = "🔒 Encrypted message";
+          } else {
+            previewText = row.content;
+          }
+
           conversationMap.set(peerId, {
             peerId,
-            lastMessage: row.content,
+            lastMessage: previewText,
             lastMessageAt: row.created_at,
             fromMe: row.sender_id === user.id,
             unreadCount: isIncomingUnread ? 1 : 0,
+            isEncrypted,
+            hasMedia: Boolean(row.media_url),
+            mediaType,
           });
         } else if (isIncomingUnread) {
           existing.unreadCount += 1;
         }
       }
 
+      // Also surface mutual & one-way follow connections so users see waiting follow-backs
+      const allFollowPeerIds = new Set<string>([
+        ...iFollowMap.keys(),
+        ...followsMeMap.keys(),
+      ]);
+
+      for (const peerId of allFollowPeerIds) {
+        if (peerId === user.id || conversationMap.has(peerId)) continue;
+        const iFollow = iFollowMap.has(peerId);
+        const followsMe = followsMeMap.has(peerId);
+        const isMutual = iFollow && followsMe;
+        const latestFollowAt =
+          followsMeMap.get(peerId) ||
+          iFollowMap.get(peerId) ||
+          new Date().toISOString();
+
+        conversationMap.set(peerId, {
+          peerId,
+          lastMessage: isMutual
+            ? "🔒 Mutual follow · Tap to start encrypted chat"
+            : followsMe
+              ? "Waiting for you to follow back to chat"
+              : "Waiting for them to follow back",
+          lastMessageAt: latestFollowAt,
+          fromMe: iFollow && !followsMe,
+          unreadCount: 0,
+          isEncrypted: isMutual,
+          hasMedia: false,
+          mediaType: null,
+        });
+      }
+
       const peerIds = Array.from(conversationMap.keys());
-      const { data: profiles } = await supabase
+      if (peerIds.length === 0) {
+        return NextResponse.json(
+          { conversations: [], unreadTotal: 0 },
+          { headers: NO_STORE_HEADERS }
+        );
+      }
+
+      const { data: profiles } = await admin
         .from("profiles")
         .select(
-          "id, handle, full_name, avatar_url, is_verified, subscription_tier, role"
+          "id, handle, full_name, avatar_url, campus, is_verified, subscription_tier, role"
         )
         .in("id", peerIds)
         .is("deleted_at", null);
 
-      const profileById = new Map(
-        (profiles || []).map((p) => [p.id, p])
-      );
+      const profileById = new Map((profiles || []).map((p) => [p.id, p]));
 
       const conversations = Array.from(conversationMap.values())
         .map((conv) => {
           const peer = profileById.get(conv.peerId);
           if (!peer || !peer.handle) return null;
+          const iFollowPeer = iFollowMap.has(conv.peerId);
+          const peerFollowsMe = followsMeMap.has(conv.peerId);
           return {
             username: peer.handle,
             displayName: peer.full_name || `@${peer.handle}`,
             avatarUrl: peer.avatar_url || null,
+            campus: peer.campus || "",
             isVerified: Boolean(peer.is_verified),
             isBusinessVerified:
               Boolean(peer.is_verified) &&
@@ -105,9 +236,17 @@ export async function GET(request: NextRequest) {
             lastMessageAt: conv.lastMessageAt,
             fromMe: conv.fromMe,
             unreadCount: conv.unreadCount,
+            iFollowPeer,
+            peerFollowsMe,
+            isMutualFollow: iFollowPeer && peerFollowsMe,
           };
         })
-        .filter((item): item is NonNullable<typeof item> => Boolean(item));
+        .filter((item): item is NonNullable<typeof item> => Boolean(item))
+        .sort(
+          (a, b) =>
+            new Date(b.lastMessageAt).getTime() -
+            new Date(a.lastMessageAt).getTime()
+        );
 
       const unreadTotal = conversations.reduce(
         (sum, conv) => sum + (conv.unreadCount || 0),
@@ -115,7 +254,7 @@ export async function GET(request: NextRequest) {
       );
       return NextResponse.json(
         { conversations, unreadTotal },
-        { headers: { "Cache-Control": "no-store" } }
+        { headers: NO_STORE_HEADERS }
       );
     }
 
@@ -126,7 +265,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const { data: peer } = await supabase
+    const { data: peer } = await admin
       .from("profiles")
       .select(
         "id, handle, full_name, avatar_url, campus, is_verified, subscription_tier, role"
@@ -136,28 +275,64 @@ export async function GET(request: NextRequest) {
       .maybeSingle();
 
     if (!peer) {
-      return NextResponse.json({
-        messages: [],
-        peer: null,
-        notFound: true,
-      });
+      return NextResponse.json(
+        {
+          messages: [],
+          peer: null,
+          notFound: true,
+        },
+        { headers: NO_STORE_HEADERS }
+      );
     }
 
-    const { data: rows, error } = await supabase
+    const followState = await getMutualFollowState(admin, user.id, peer.id);
+
+    const peerPayload = {
+      username: peer.handle,
+      displayName: peer.full_name || `@${peer.handle}`,
+      avatarUrl: peer.avatar_url || null,
+      campus: peer.campus || "",
+      isVerified: Boolean(peer.is_verified),
+      isBusinessVerified:
+        Boolean(peer.is_verified) &&
+        (peer.subscription_tier === "BUSINESS" || peer.role === "business"),
+    };
+
+    // Privacy & E2EE gate: never expose messages unless both users follow each other
+    if (!followState.isMutualFollow) {
+      return NextResponse.json(
+        {
+          peer: peerPayload,
+          followState,
+          locked: true,
+          messages: [],
+        },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const { data: rows, error } = await admin
       .from("direct_messages")
-      .select("id, sender_id, recipient_id, content, created_at")
+      .select(
+        "id, sender_id, recipient_id, content, media_url, media_type, is_encrypted, created_at"
+      )
       .or(
         `and(sender_id.eq.${user.id},recipient_id.eq.${peer.id}),and(sender_id.eq.${peer.id},recipient_id.eq.${user.id})`
       )
       .order("created_at", { ascending: true })
-      .limit(200);
+      .limit(250);
 
     if (error) {
-      return NextResponse.json({ messages: [], peer: null, schemaPending: true });
+      return NextResponse.json({
+        messages: [],
+        peer: peerPayload,
+        followState,
+        schemaPending: true,
+      });
     }
 
     // Mark incoming messages from this peer as read
-    await supabase
+    await admin
       .from("direct_messages")
       .update({ is_read: true })
       .eq("sender_id", peer.id)
@@ -166,24 +341,26 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       {
-        peer: {
-          username: peer.handle,
-          displayName: peer.full_name || `@${peer.handle}`,
-          avatarUrl: peer.avatar_url || null,
-          campus: peer.campus || "",
-          isVerified: Boolean(peer.is_verified),
-          isBusinessVerified:
-            Boolean(peer.is_verified) &&
-            (peer.subscription_tier === "BUSINESS" || peer.role === "business"),
-        },
+        peer: peerPayload,
+        followState,
+        locked: false,
         messages: (rows || []).map((row) => ({
           id: row.id,
           fromMe: row.sender_id === user.id,
           content: row.content,
+          mediaUrl: row.media_url || null,
+          mediaType:
+            row.media_type === "image" || row.media_type === "video"
+              ? row.media_type
+              : null,
+          isEncrypted:
+            Boolean(row.is_encrypted) ||
+            (typeof row.content === "string" &&
+              row.content.startsWith("enc:v1:")),
           createdAt: row.created_at,
         })),
       },
-      { headers: { "Cache-Control": "no-store" } }
+      { headers: NO_STORE_HEADERS }
     );
   } catch {
     return NextResponse.json({ messages: [], conversations: [] });
@@ -208,6 +385,16 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const toUsername = String(body.toUsername || "").trim().toLowerCase();
     const content = String(body.content || "").trim();
+    const mediaUrl =
+      typeof body.mediaUrl === "string" && /^https?:\/\//i.test(body.mediaUrl.trim())
+        ? body.mediaUrl.trim()
+        : null;
+    const mediaType =
+      body.mediaType === "image" || body.mediaType === "video"
+        ? body.mediaType
+        : null;
+    const isEncrypted =
+      Boolean(body.isEncrypted) || content.startsWith("enc:v1:");
 
     if (!/^[a-z0-9_]{3,24}$/.test(toUsername)) {
       return NextResponse.json(
@@ -215,16 +402,23 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    if (!content || content.length > 1000) {
+    if (!content && !mediaUrl) {
       return NextResponse.json(
-        { error: "Message must be between 1 and 1000 characters." },
+        { error: "Enter a message or attach a photo/video." },
+        { status: 400 }
+      );
+    }
+    if (content.length > 4000) {
+      return NextResponse.json(
+        { error: "Message is too long." },
         { status: 400 }
       );
     }
 
-    const { data: recipient } = await supabase
+    const admin = createAdminClient();
+    const { data: recipient } = await admin
       .from("profiles")
-      .select("id")
+      .select("id, handle")
       .eq("handle", toUsername)
       .is("deleted_at", null)
       .maybeSingle();
@@ -242,16 +436,35 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data, error } = await supabase
+    const followState = await getMutualFollowState(admin, user.id, recipient.id);
+    if (!followState.isMutualFollow) {
+      return NextResponse.json(
+        {
+          locked: true,
+          followState,
+          error: followState.iFollowPeer
+            ? `Waiting for @${recipient.handle} to follow you back before encrypted chat unlocks.`
+            : followState.peerFollowsMe
+              ? `Follow @${recipient.handle} back to unlock end-to-end encrypted chat.`
+              : `Follow @${recipient.handle} and wait for them to follow back to chat.`,
+        },
+        { status: 403 }
+      );
+    }
+
+    const { data, error } = await admin
       .from("direct_messages")
       .insert([
         {
           sender_id: user.id,
           recipient_id: recipient.id,
-          content,
+          content: content || (mediaType === "video" ? "🎥 Video" : "📷 Photo"),
+          media_url: mediaUrl,
+          media_type: mediaUrl ? mediaType : null,
+          is_encrypted: isEncrypted,
         },
       ])
-      .select("id, content, created_at")
+      .select("id, content, media_url, media_type, is_encrypted, created_at")
       .single();
 
     if (error) {
@@ -265,6 +478,12 @@ export async function POST(request: NextRequest) {
           id: data.id,
           fromMe: true,
           content: data.content,
+          mediaUrl: data.media_url || null,
+          mediaType:
+            data.media_type === "image" || data.media_type === "video"
+              ? data.media_type
+              : null,
+          isEncrypted: Boolean(data.is_encrypted),
           createdAt: data.created_at,
         },
       },

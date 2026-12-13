@@ -2768,11 +2768,29 @@ create table if not exists public.direct_messages (
   id uuid default gen_random_uuid() primary key,
   sender_id uuid references public.profiles(id) on delete cascade not null,
   recipient_id uuid references public.profiles(id) on delete cascade not null,
-  content text not null check (char_length(trim(content)) between 1 and 1000),
+  content text not null,
+  media_url text,
+  media_type text,
+  is_encrypted boolean default false not null,
   is_read boolean default false not null,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   check (sender_id <> recipient_id)
 );
+
+alter table public.direct_messages add column if not exists media_url text;
+alter table public.direct_messages add column if not exists media_type text;
+alter table public.direct_messages add column if not exists is_encrypted boolean default false not null;
+alter table public.direct_messages drop constraint if exists direct_messages_content_check;
+alter table public.direct_messages
+  add constraint direct_messages_content_check
+  check (
+    (char_length(trim(content)) between 1 and 4000)
+    or (media_url is not null and char_length(trim(media_url)) > 0)
+  );
+alter table public.direct_messages drop constraint if exists direct_messages_media_type_check;
+alter table public.direct_messages
+  add constraint direct_messages_media_type_check
+  check (media_type is null or media_type in ('image', 'video'));
 
 create index if not exists idx_direct_messages_pair
   on public.direct_messages(sender_id, recipient_id, created_at desc);
@@ -2793,6 +2811,11 @@ drop policy if exists "Recipients can mark messages read" on public.direct_messa
 create policy "Recipients can mark messages read"
   on public.direct_messages for update
   using (auth.uid() = recipient_id);
+
+drop policy if exists "Participants can delete their direct messages" on public.direct_messages;
+create policy "Participants can delete their direct messages"
+  on public.direct_messages for delete
+  using (auth.uid() = sender_id or auth.uid() = recipient_id);
 
 -- ------------------------------------------------------------------------------
 -- AUTOMATIC VIDEO EXPIRY & SUPABASE CRON CLEANUP (1GB STORAGE MANAGEMENT)

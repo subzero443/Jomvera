@@ -19,6 +19,7 @@ import {
   X,
   ArrowLeft,
   Award,
+  BarChart3,
 } from "lucide-react";
 import { SUBSCRIPTION_PLANS } from "@/types/database";
 import { BUSINESS_SUBSCRIPTION_ENABLED } from "@/lib/subscriptions";
@@ -359,6 +360,12 @@ export default function AppShell({
 
   const secondaryNav = [
     {
+      label: "Creator Studio",
+      section: "creator-studio",
+      href: userHref("creator-studio"),
+      icon: BarChart3,
+    },
+    {
       label: "Discover Creators",
       section: "creators",
       href: userHref("creators"),
@@ -464,7 +471,7 @@ export default function AppShell({
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl grid-cols-1 lg:grid-cols-12">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 md:grid-cols-12">
         {/* Desktop Left Navigation Rail */}
         <aside className="sticky top-0 hidden h-screen flex-col justify-between border-r border-neutral-200/80 bg-white px-4 py-6 lg:col-span-3 lg:flex">
           <div>
@@ -585,15 +592,17 @@ export default function AppShell({
         {/* Main Center Feed / Page Content */}
         <main
           className={`min-h-screen pb-24 lg:pb-10 ${
-            rightRail ? "lg:col-span-6" : "lg:col-span-9"
+            rightRail
+              ? "md:col-span-8 lg:col-span-6"
+              : "md:col-span-12 lg:col-span-9"
           }`}
         >
           {children}
         </main>
 
-        {/* Optional Desktop Right Rail */}
+        {/* Optional iPad & Laptop/Desktop Right Rail */}
         {rightRail && (
-          <aside className="sticky top-0 hidden h-screen overflow-y-auto border-l border-neutral-200/80 bg-[#FAFAF8] px-5 py-6 lg:col-span-3 lg:block">
+          <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] overflow-y-auto border-l border-neutral-200/80 bg-[#FAFAF8] px-4 py-5 md:col-span-4 md:block lg:top-0 lg:col-span-3 lg:h-screen lg:px-5 lg:py-6">
             {rightRail}
           </aside>
         )}

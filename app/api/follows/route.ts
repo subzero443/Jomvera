@@ -102,22 +102,67 @@ export async function POST(request: NextRequest) {
         .eq("id", user.id),
     ]);
 
+    const { data: peerFollowsBack } = await admin
+      .from("follows")
+      .select("status")
+      .eq("follower_id", target.id)
+      .eq("following_id", user.id)
+      .eq("status", "accepted")
+      .maybeSingle();
+
+    const isMutualFollow = Boolean(
+      body.enabled && !target.is_private && peerFollowsBack
+    );
+
     if (body.enabled) {
-      await ensureSocialNotification({
-        userId: target.id,
-        actorId: user.id,
-        type: "follow",
-        title: "New follower",
-        message: target.is_private
-          ? "requested to follow you"
-          : "started following you",
-      });
+      if (isMutualFollow) {
+        await Promise.all([
+          ensureSocialNotification({
+            userId: target.id,
+            actorId: user.id,
+            type: "follow",
+            title: "Followed you back",
+            message:
+              "followed you back — end-to-end encrypted chat is now unlocked!",
+          }),
+          ensureSocialNotification({
+            userId: user.id,
+            actorId: target.id,
+            type: "follow",
+            title: "Mutual follow unlocked",
+            message:
+              "and you now follow each other — end-to-end encrypted chat is unlocked!",
+          }),
+        ]);
+      } else {
+        await Promise.all([
+          ensureSocialNotification({
+            userId: target.id,
+            actorId: user.id,
+            type: "follow",
+            title: "New follower waiting",
+            message: target.is_private
+              ? "requested to follow you"
+              : "followed you and is waiting for you to follow back to unlock chat",
+          }),
+          ensureSocialNotification({
+            userId: user.id,
+            actorId: target.id,
+            type: "follow",
+            title: "Waiting for follow back",
+            message: target.is_private
+              ? "has received your follow request"
+              : "is waiting to follow you back before encrypted chat unlocks",
+          }),
+        ]);
+      }
     }
 
     return NextResponse.json({
       success: true,
       following: body.enabled && !target.is_private,
       pending: body.enabled && target.is_private,
+      isMutualFollow,
       followersCount: targetFollowersCount ?? 0,
       followingCount: targetFollowingCount ?? 0,
     });
