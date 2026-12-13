@@ -150,7 +150,7 @@ export const OPPORTUNITIES: OpportunityItem[] = [
     verifiedSource: true,
     featured: true,
     mediaImage:
-      "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=85",
+      "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=90",
   },
   {
     id: "remote-swe-internship",
@@ -181,7 +181,7 @@ export const OPPORTUNITIES: OpportunityItem[] = [
     verifiedSource: true,
     featured: true,
     mediaImage:
-      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=85",
+      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=90",
   },
   {
     id: "graphic-design-contract",
@@ -437,7 +437,7 @@ export const FEED_POSTS: FeedPost[] = [
     content:
       "Lecturer: 'This test will be very simple, just read Chapter 1.'\nChapter 1: 142 pages, 3 appendices, and a diagram from 1987 😭📚💀 Who else is surviving on gala and pure vibes right now?",
     mediaImage:
-      "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=85",
+      "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=90",
     likes: 1840,
     comments: 214,
     shares: 490,

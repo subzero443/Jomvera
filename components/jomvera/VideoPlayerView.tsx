@@ -42,6 +42,7 @@ import {
   Lock,
   Maximize2,
   MessageCircle,
+  MoreHorizontal,
   Pause,
   PictureInPicture2,
   Play,
@@ -458,6 +459,7 @@ function VideoSlideCard({
 }: VideoSlideProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
   const lastTapRef = useRef<number>(0);
   const tapTimerRef = useRef<number | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
@@ -476,6 +478,31 @@ function VideoSlideCard({
   const [downloadingVideo, setDownloadingVideo] = useState(false);
   const [downloadedVideo, setDownloadedVideo] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+
+  // Close the "..." tab menu on outside click or Escape key
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        moreMenuRef.current &&
+        !moreMenuRef.current.contains(event.target as Node)
+      ) {
+        setMoreMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [moreMenuOpen]);
 
   // Track Sponsored Video Ad impression once when snapped into view
   useEffect(() => {
@@ -1163,8 +1190,8 @@ function VideoSlideCard({
                   </div>
                 )}
 
-                {/* Integrated 7-Action Transparent Glass Dock with Gold Yellow Hovers */}
-                <div className="mt-2.5 grid grid-cols-7 gap-1 border-t border-white/15 pt-2 text-[11px] font-extrabold">
+                {/* Integrated 4-Button Transparent Glass Dock: Like · Comment · Repost · More (...) */}
+                <div className="mt-2.5 grid grid-cols-4 gap-1.5 border-t border-white/15 pt-2 text-[11px] font-extrabold">
                   <button
                     type="button"
                     onClick={() => {
@@ -1182,7 +1209,7 @@ function VideoSlideCard({
                     }}
                     aria-label="Like video"
                     title="Like"
-                    className={`flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl py-2 transition active:scale-95 ${
                       isLiked
                         ? "bg-[#F5B800]/28 text-[#FFD23F] ring-1 ring-[#F5B800]/55"
                         : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
@@ -1193,9 +1220,7 @@ function VideoSlideCard({
                         isLiked ? "fill-[#F5B800] text-[#FFD23F]" : ""
                       }`}
                     />
-                    <span className="hidden tabular-nums sm:inline">
-                      {slidePost.likesCount}
-                    </span>
+                    <span className="tabular-nums">{slidePost.likesCount}</span>
                   </button>
 
                   <button
@@ -1203,12 +1228,10 @@ function VideoSlideCard({
                     onClick={onOpenComments}
                     aria-label="Open comments"
                     title="Comments"
-                    className="flex cursor-pointer items-center justify-center gap-1 rounded-2xl bg-white/10 py-2 text-white/92 transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50 active:scale-95"
+                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-white/10 py-2 text-white/92 transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50 active:scale-95"
                   >
                     <MessageCircle className="h-4 w-4 shrink-0" />
-                    <span className="hidden tabular-nums sm:inline">
-                      {commentsDisplayCount}
-                    </span>
+                    <span className="tabular-nums">{commentsDisplayCount}</span>
                   </button>
 
                   <button
@@ -1228,101 +1251,156 @@ function VideoSlideCard({
                     }}
                     aria-label="Repost video"
                     title="Repost"
-                    className={`flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl py-2 transition active:scale-95 ${
                       isReposted
                         ? "bg-[#F5B800]/28 text-[#FFD23F] ring-1 ring-[#F5B800]/55"
                         : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
                     }`}
                   >
                     <Repeat2 className="h-4 w-4 shrink-0" />
-                    <span className="hidden tabular-nums sm:inline">
+                    <span className="tabular-nums">
                       {slidePost.repostsCount}
                     </span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={onToggleSave}
-                    aria-label={isSaved ? "Remove saved video" : "Save video"}
-                    title={isSaved ? "Saved" : "Save"}
-                    className={`flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
-                      isSaved
-                        ? "bg-[#F5B800]/28 text-[#FFD23F] ring-1 ring-[#F5B800]/55"
-                        : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
-                    }`}
-                  >
-                    <Bookmark
-                      className={`h-4 w-4 shrink-0 ${
-                        isSaved ? "fill-[#F5B800] text-[#FFD23F]" : ""
+                  {/* More (...) Button with Floating 4-Action Tab Box Above It */}
+                  <div ref={moreMenuRef} className="relative flex">
+                    {moreMenuOpen && isActive && (
+                      <div
+                        role="menu"
+                        aria-label="More video actions"
+                        className="absolute bottom-full right-0 z-30 mb-2.5 w-52 rounded-2xl border border-white/25 bg-neutral-950/82 p-1.5 text-white shadow-[0_18px_45px_rgba(0,0,0,0.55)] ring-1 ring-[#F5B800]/25 backdrop-blur-2xl"
+                      >
+                        <div className="grid grid-cols-1 gap-1">
+                          {/* 1. Download (Verified users only) */}
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={downloadingVideo}
+                            onClick={() => {
+                              setMoreMenuOpen(false);
+                              void handleDownloadVideo();
+                            }}
+                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
+                              downloadedVideo
+                                ? "bg-[#F5B800]/25 text-[#FFD23F]"
+                                : "text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                            } disabled:opacity-60`}
+                          >
+                            <span className="flex items-center gap-2">
+                              {downloadingVideo ? (
+                                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#FFD23F]" />
+                              ) : downloadedVideo ? (
+                                <Check className="h-4 w-4 shrink-0 text-[#FFD23F]" />
+                              ) : (
+                                <Download className="h-4 w-4 shrink-0" />
+                              )}
+                              <span>
+                                {downloadingVideo
+                                  ? "Downloading..."
+                                  : downloadedVideo
+                                    ? "Downloaded"
+                                    : "Download"}
+                              </span>
+                            </span>
+                            {!isViewerVerified && (
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-[#FFD23F]" />
+                            )}
+                          </button>
+
+                          {/* 2. Saved / Save */}
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              onToggleSave();
+                              setMoreMenuOpen(false);
+                            }}
+                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
+                              isSaved
+                                ? "bg-[#F5B800]/25 text-[#FFD23F]"
+                                : "text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2">
+                              <Bookmark
+                                className={`h-4 w-4 shrink-0 ${
+                                  isSaved ? "fill-[#F5B800] text-[#FFD23F]" : ""
+                                }`}
+                              />
+                              <span>{isSaved ? "Saved" : "Save"}</span>
+                            </span>
+                            {isSaved && (
+                              <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD23F]" />
+                            )}
+                          </button>
+
+                          {/* 3. Copy Video Link (Free for everyone) */}
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              void handleCopyVideoLink();
+                              setMoreMenuOpen(false);
+                            }}
+                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
+                              copiedLink
+                                ? "bg-[#F5B800]/25 text-[#FFD23F]"
+                                : "text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2">
+                              {copiedLink ? (
+                                <Check className="h-4 w-4 shrink-0 text-[#FFD23F]" />
+                              ) : (
+                                <Link2 className="h-4 w-4 shrink-0" />
+                              )}
+                              <span>
+                                {copiedLink ? "Link Copied" : "Copy Video Link"}
+                              </span>
+                            </span>
+                          </button>
+
+                          {/* 4. Share Link (Free for everyone) */}
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMoreMenuOpen(false);
+                              onOpenShare();
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold text-white/92 transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                          >
+                            <span className="flex items-center gap-2">
+                              <Share2 className="h-4 w-4 shrink-0 text-[#FFD23F]" />
+                              <span>Share Link</span>
+                            </span>
+                            {slidePost.sharesCount > 0 && (
+                              <span className="tabular-nums text-[10px] text-white/70">
+                                {slidePost.sharesCount}
+                              </span>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setMoreMenuOpen((prev) => !prev)}
+                      aria-expanded={moreMenuOpen}
+                      aria-haspopup="menu"
+                      aria-label="More options: download, save, copy link, share"
+                      title="Download, Save, Copy Link & Share"
+                      className={`flex w-full cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
+                        moreMenuOpen
+                          ? "bg-[#F5B800] text-neutral-950 shadow-xs"
+                          : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
                       }`}
-                    />
-                  </button>
-
-                  {/* Verified-Only Video Download Button */}
-                  <button
-                    type="button"
-                    onClick={() => void handleDownloadVideo()}
-                    disabled={downloadingVideo}
-                    aria-label={
-                      isViewerVerified
-                        ? "Download video"
-                        : "Download video (Verified users only)"
-                    }
-                    title={
-                      isViewerVerified
-                        ? "Download video"
-                        : "Verified Creator Pro only — tap to learn more"
-                    }
-                    className={`relative flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
-                      downloadedVideo
-                        ? "bg-[#F5B800]/30 text-[#FFD23F] ring-1 ring-[#F5B800]/60"
-                        : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
-                    } disabled:opacity-60`}
-                  >
-                    {downloadingVideo ? (
-                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#FFD23F]" />
-                    ) : downloadedVideo ? (
-                      <Check className="h-4 w-4 shrink-0 text-[#FFD23F]" />
-                    ) : (
-                      <Download className="h-4 w-4 shrink-0" />
-                    )}
-                    {!isViewerVerified && (
-                      <Lock className="absolute right-1 top-1 h-2.5 w-2.5 text-[#FFD23F]" />
-                    )}
-                  </button>
-
-                  {/* Free 1-Tap Copy Video Link (Available to Everyone) */}
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyVideoLink()}
-                    aria-label="Copy video link"
-                    title={copiedLink ? "Link copied!" : "Copy video link"}
-                    className={`flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
-                      copiedLink
-                        ? "bg-[#F5B800]/30 text-[#FFD23F] ring-1 ring-[#F5B800]/60"
-                        : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
-                    }`}
-                  >
-                    {copiedLink ? (
-                      <Check className="h-4 w-4 shrink-0 text-[#FFD23F]" />
-                    ) : (
-                      <Link2 className="h-4 w-4 shrink-0" />
-                    )}
-                  </button>
-
-                  {/* Free Share Button (Available to Everyone) */}
-                  <button
-                    type="button"
-                    onClick={onOpenShare}
-                    aria-label="Share video"
-                    title="Share video"
-                    className="flex cursor-pointer items-center justify-center gap-1 rounded-2xl bg-white/10 py-2 text-[#FFD23F] transition hover:bg-[#F5B800]/25 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/55 active:scale-95"
-                  >
-                    <Share2 className="h-4 w-4 shrink-0" />
-                    <span className="hidden tabular-nums text-white/95 sm:inline">
-                      {slidePost.sharesCount}
-                    </span>
-                  </button>
+                    >
+                      <MoreHorizontal className="h-4.5 w-4.5 shrink-0" />
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

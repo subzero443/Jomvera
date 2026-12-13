@@ -30,7 +30,7 @@ import {
 
 const FEATURED_PHOTO_OPPORTUNITIES = OPPORTUNITIES.filter((opp) =>
   Boolean(opp.mediaImage)
-);
+).slice(0, 2);
 
 const HERO_COPY = [
   "Discover more ",
@@ -230,20 +230,20 @@ export default function LandingPageClient() {
             </Link>
           </div>
 
-          {/* Informative Photo-Backed Verified Opportunity Cards */}
-          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {/* Informative Photo-Backed Verified Opportunity Cards (2 clear featured opps) */}
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
             {FEATURED_PHOTO_OPPORTUNITIES.map((opp) => (
               <article
                 key={opp.id}
                 className="group flex flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
               >
-                <div className="relative h-48 w-full overflow-hidden bg-neutral-100">
+                <div className="relative h-56 w-full overflow-hidden bg-neutral-100 sm:h-64">
                   {opp.mediaImage && (
                     <Image
                       src={opp.mediaImage}
                       alt={opp.title}
                       fill
-                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      sizes="(max-width: 768px) 100vw, 50vw"
                       className="object-cover transition duration-500 group-hover:scale-105"
                     />
                   )}
