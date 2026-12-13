@@ -150,16 +150,6 @@ export default function LandingPageClient() {
                 {HERO_COPY[5]}
               </p>
 
-              {/* Signature Quote */}
-              <div className="mt-6 inline-flex items-center gap-3 rounded-2xl border border-neutral-200 bg-[#FAFAF8] px-4 py-3 shadow-2xs">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-[#FCBC0C]">
-                  <Zap className="h-4 w-4" />
-                </span>
-                <p className="text-sm font-bold text-neutral-900 sm:text-base">
-                  {HERO_COPY[6]}
-                </p>
-              </div>
-
               {/* Hero CTAs */}
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <a
@@ -168,26 +158,20 @@ export default function LandingPageClient() {
                   className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-neutral-800"
                 >
                   {HERO_COPY[7]}
-                  <ArrowRight className="h-4 w-4 text-[#FCBC0C]" />
+                  <ArrowRight className="h-4 w-4 text-[#F5B800]" />
                 </a>
                 <Link
                   href="/discover"
                   aria-label={HERO_COPY[8]}
                   className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-6 py-3.5 text-sm font-bold text-neutral-900 transition hover:border-neutral-950 hover:bg-neutral-50"
                 >
-                  <Smile className="h-4 w-4 text-[#E5A00D]" />
+                  <Smile className="h-4 w-4 text-[#C98E00]" />
                   {HERO_COPY[8]}
                 </Link>
               </div>
 
               {/* Quick Proof Bar */}
-              <div className="mt-10 grid grid-cols-2 gap-4 border-t border-neutral-200 pt-6 sm:grid-cols-4">
-                <div>
-                  <p className="text-2xl font-extrabold text-neutral-950">4</p>
-                  <p className="text-xs font-medium text-neutral-500">
-                    Core Pillars in 1 App
-                  </p>
-                </div>
+              <div className="mt-10 grid grid-cols-1 gap-4 border-t border-neutral-200 pt-6 sm:grid-cols-3">
                 <div>
                   <p className="text-2xl font-extrabold text-neutral-950">
                     100%
