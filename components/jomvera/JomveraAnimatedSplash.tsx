@@ -118,7 +118,7 @@ export default function JomveraAnimatedSplash({
                 item.isDot ? "jomvera-dot-pop" : "jomvera-letter-rise"
               } ${
                 item.lightYellow
-                  ? "text-[#F4EC28] drop-shadow-[0_1px_1px_rgba(120,113,0,0.32)]"
+                  ? "text-[#F5B800] drop-shadow-[0_1px_1px_rgba(146,96,0,0.28)]"
                   : "text-neutral-950"
               }`}
             >
@@ -127,9 +127,9 @@ export default function JomveraAnimatedSplash({
           ))}
         </div>
 
-        {/* Sleek animated light yellow loading bar */}
+        {/* Sleek animated gold yellow loading bar */}
         <div className="mt-6 h-1 w-32 overflow-hidden rounded-full bg-neutral-200/80">
-          <div className="jomvera-loader-slide h-full w-1/2 rounded-full bg-gradient-to-r from-[#FEF08A] via-[#FDE047] to-[#FCBC0C]" />
+          <div className="jomvera-loader-slide h-full w-1/2 rounded-full bg-gradient-to-r from-[#FFD23F] via-[#F5B800] to-[#D99B00]" />
         </div>
 
         {subtitle && (

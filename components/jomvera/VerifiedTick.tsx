@@ -13,9 +13,9 @@ const BADGE_PALETTE: Record<
   { fill: string; stroke: string; checkStroke: string; defaultLabel: string }
 > = {
   creator: {
-    fill: "#F7F052",
-    stroke: "#D4C600",
-    checkStroke: "#171717",
+    fill: "#F5B800",
+    stroke: "#C98E00",
+    checkStroke: "#FFFFFF",
     defaultLabel: "Verified Creator Pro",
   },
   business: {

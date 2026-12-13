@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/jomvera/Navbar";
@@ -11,15 +11,10 @@ import {
   buildSupportGmailUrl,
   JOMVERA_SUPPORT_EMAIL,
 } from "@/lib/support";
-import {
-  OPPORTUNITIES,
-  OpportunityItem,
-  PillarId,
-} from "@/lib/jomvera-data";
+import { OPPORTUNITIES, OpportunityItem } from "@/lib/jomvera-data";
 import {
   Sparkles,
   ArrowRight,
-  Search,
   MapPin,
   Clock,
   Zap,
@@ -33,7 +28,9 @@ import {
   X,
 } from "lucide-react";
 
-type PillarFilter = "all" | Exclude<PillarId, "entertainment">;
+const FEATURED_PHOTO_OPPORTUNITIES = OPPORTUNITIES.filter((opp) =>
+  Boolean(opp.mediaImage)
+);
 
 const HERO_COPY = [
   "Discover more ",
@@ -48,8 +45,6 @@ const HERO_COPY = [
 ] as const;
 
 export default function LandingPageClient() {
-  const [pillarFilter, setPillarFilter] = useState<PillarFilter>("all");
-  const [searchQuery, setSearchQuery] = useState("");
   const [selectedOpportunity, setSelectedOpportunity] =
     useState<OpportunityItem | null>(null);
   const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -93,26 +88,6 @@ export default function LandingPageClient() {
       footer.classList.remove("is-pending");
     };
   }, []);
-
-  const filteredOpportunities = useMemo(() => {
-    return OPPORTUNITIES.filter((opp) => {
-      const matchesPillar =
-        pillarFilter === "all"
-          ? true
-          : opp.pillar === pillarFilter;
-
-      const q = searchQuery.trim().toLowerCase();
-      const matchesQuery =
-        !q ||
-        opp.title.toLowerCase().includes(q) ||
-        opp.summary.toLowerCase().includes(q) ||
-        opp.reward.toLowerCase().includes(q) ||
-        opp.location.toLowerCase().includes(q) ||
-        opp.tags.some((t) => t.toLowerCase().includes(q));
-
-      return matchesPillar && matchesQuery;
-    });
-  }, [pillarFilter, searchQuery]);
 
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -247,7 +222,7 @@ export default function LandingPageClient() {
       {/* LIFE-CHANGING OPPORTUNITIES HUB */}
       <section id="opportunities" className="py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
                 <Sparkles className="h-3.5 w-3.5 text-[#E5A00D]" />
@@ -262,149 +237,93 @@ export default function LandingPageClient() {
               </p>
             </div>
 
-            {/* Search Input */}
-            <div className="relative w-full lg:w-80">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Canada, $500, ₦500,000, grant..."
-                className="w-full rounded-full border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm text-neutral-900 outline-none transition focus:border-neutral-950"
-              />
-            </div>
+            <Link
+              href="/opportunities"
+              className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-neutral-800 lg:self-auto"
+            >
+              <span>Explore All Opportunities</span>
+              <ArrowRight className="h-3.5 w-3.5 text-[#F5B800]" />
+            </Link>
           </div>
 
-          {/* Filter Tabs */}
-          <div className="mt-8 flex flex-wrap items-center gap-2">
-            {(
-              [
-                { id: "all", label: "All Opportunities (8)" },
-                { id: "education", label: "🎓 Education" },
-                { id: "careers", label: "💼 Careers & Networking" },
-                { id: "earnings", label: "💰 Earnings & Grants" },
-              ] as { id: PillarFilter; label: string }[]
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setPillarFilter(tab.id)}
-                className={`rounded-full px-4 py-2 text-xs font-bold transition sm:text-sm ${
-                  pillarFilter === tab.id
-                    ? "bg-neutral-950 text-white shadow-xs"
-                    : "border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
-                }`}
+          {/* Informative Photo-Backed Verified Opportunity Cards */}
+          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {FEATURED_PHOTO_OPPORTUNITIES.map((opp) => (
+              <article
+                key={opp.id}
+                className="group flex flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
               >
-                {tab.label}
-              </button>
+                <div className="relative h-48 w-full overflow-hidden bg-neutral-100">
+                  {opp.mediaImage && (
+                    <Image
+                      src={opp.mediaImage}
+                      alt={opp.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition duration-500 group-hover:scale-105"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
+                  <div className="absolute left-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-neutral-950/80 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#F5B800] backdrop-blur-sm">
+                    <Sparkles className="h-3 w-3" />
+                    <span>Verified</span>
+                  </div>
+                  <span className="absolute bottom-3 left-3.5 rounded-full bg-[#F5B800] px-3 py-1 text-[11px] font-black text-neutral-950 shadow-sm">
+                    {opp.reward}
+                  </span>
+                </div>
+
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-[10px] font-extrabold text-neutral-700">
+                      {opp.categoryLabel}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-500">
+                      <Clock className="h-3 w-3 text-[#C98E00]" />
+                      {opp.deadline}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-3 text-base font-black leading-snug text-neutral-950">
+                    {opp.title}
+                  </h3>
+
+                  <p className="mt-1 text-[11px] font-bold text-[#C98E00]">
+                    Sponsored by {opp.sponsor}
+                  </p>
+
+                  <p className="mt-2.5 text-xs leading-relaxed text-neutral-600">
+                    {opp.summary}
+                  </p>
+
+                  <ul className="mt-3.5 space-y-1.5 border-t border-neutral-100 pt-3 text-[11px] text-neutral-700">
+                    {opp.highlights.slice(0, 3).map((point) => (
+                      <li key={point} className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C98E00]" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-auto pt-4">
+                    <div className="mb-3 flex items-center gap-1.5 border-t border-neutral-100 pt-3 text-[11px] font-semibold text-neutral-500">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C98E00]" />
+                      <span className="truncate">{opp.location}</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOpportunity(opp)}
+                      className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-neutral-950 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-neutral-800"
+                    >
+                      <span>View Full Details &amp; Apply</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#F5B800]" />
+                    </button>
+                  </div>
+                </div>
+              </article>
             ))}
           </div>
-
-          {/* Opportunity Cards Grid */}
-          {filteredOpportunities.length === 0 ? (
-            <div className="mt-10 rounded-3xl border border-dashed border-neutral-300 bg-white p-12 text-center">
-              <p className="text-lg font-bold text-neutral-900">
-                No opportunities match your filter.
-              </p>
-              <p className="mt-1 text-sm text-neutral-500">
-                Try clearing your search or switching back to All Opportunities.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setPillarFilter("all");
-                  setSearchQuery("");
-                }}
-                className="mt-4 rounded-full bg-neutral-950 px-5 py-2 text-xs font-bold text-white"
-              >
-                Reset Filters
-              </button>
-            </div>
-          ) : (
-            <div className="mt-10 mx-auto grid max-w-[650px] gap-8 sm:grid-cols-2">
-              {filteredOpportunities.slice(0, 2).map((opp) => {
-                return (
-                  <article
-                    key={opp.id}
-                    className="mx-auto w-full max-w-[300px] rounded-[2.9rem] border-[7px] border-neutral-950 bg-neutral-950 p-1 shadow-[0_20px_50px_rgba(0,0,0,0.14)] transition hover:-translate-y-1"
-                  >
-                    <div className="relative overflow-hidden rounded-[2.25rem] bg-white">
-                      <div className="absolute left-1/2 top-2 z-20 h-4 w-20 -translate-x-1/2 rounded-full bg-neutral-950" />
-
-                      <div className="flex h-9 items-end justify-between px-5 pb-1 text-[9px] font-extrabold text-neutral-950">
-                        <span>9:41</span>
-                        <span>•••</span>
-                      </div>
-
-                      <div className="flex items-center justify-between border-b border-neutral-100 px-3 py-2.5">
-                        <JomveraLogo size="xs" whiteBg={false} />
-                        <span className="rounded-full bg-emerald-50 px-2 py-1 text-[8px] font-bold text-emerald-700">
-                          Verified
-                        </span>
-                      </div>
-
-                      <div className="px-3 pb-3">
-                        <div className="relative mt-3 h-36 overflow-hidden rounded-[1.35rem] bg-neutral-100">
-                          {opp.mediaImage ? (
-                            <Image
-                              src={opp.mediaImage}
-                              alt={opp.title}
-                              fill
-                              sizes="300px"
-                              className="object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center bg-[linear-gradient(145deg,#171717,#303030)]">
-                              <span className="text-5xl">{opp.emoji}</span>
-                            </div>
-                          )}
-                          <div className="absolute left-3 top-3 rounded-full border border-white/15 bg-neutral-950/75 px-2 py-1 text-[8px] font-bold uppercase tracking-wider text-[#FCBC0C] backdrop-blur-sm">
-                            Verified opportunity
-                          </div>
-                        </div>
-
-                        <div className="mt-3 flex items-center justify-between gap-2">
-                          <span className="rounded-full bg-neutral-100 px-2 py-1 text-[9px] font-bold text-neutral-700">
-                            {opp.categoryLabel}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-neutral-500">
-                            <Clock className="h-2.5 w-2.5" />
-                            {opp.deadline}
-                          </span>
-                        </div>
-
-                        <h3 className="mt-2.5 line-clamp-2 min-h-10 text-sm font-extrabold leading-tight text-neutral-950">
-                          {opp.title}
-                        </h3>
-
-                        <p className="mt-2 inline-block rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-extrabold text-emerald-800">
-                          {opp.reward}
-                        </p>
-
-                        <p className="mt-2 line-clamp-3 min-h-12 text-[10px] leading-relaxed text-neutral-600">
-                          {opp.summary}
-                        </p>
-
-                        <div className="mt-3 flex items-center gap-1.5 border-t border-neutral-100 pt-3 text-[9px] font-medium text-neutral-500">
-                          <MapPin className="h-3 w-3 shrink-0 text-neutral-400" />
-                          <span className="truncate">{opp.location}</span>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => setSelectedOpportunity(opp)}
-                          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-neutral-950 px-3 py-2.5 text-[10px] font-bold text-white transition hover:bg-neutral-800"
-                        >
-                          <span>View & Apply</span>
-                          <ArrowRight className="h-3 w-3 text-[#FCBC0C]" />
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
         </div>
       </section>
 

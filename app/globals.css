@@ -400,13 +400,15 @@ span[class~="text-neutral-600"] {
 }
 
 /* ==========================================================================
-   Jomvera Global Lemon Yellow Brand Harmonization
-   Unifies all yellow text, logos, spanned highlights & badges into Lemon Yellow
+   Jomvera Global Gold Yellow Brand Harmonization
+   Unifies all yellow text, logos, spanned highlights, pills & buttons into Gold Yellow
    ========================================================================== */
 [class~="text-[#FCBC0C]"],
 [class~="text-[#FDE047]"],
-[class~="text-[#FEF08A]"] {
-  color: #f4ec28 !important;
+[class~="text-[#FEF08A]"],
+[class~="text-[#F4EC28]"],
+[class~="text-[#F5B800]"] {
+  color: #f5b800 !important;
 }
 
 [class~="text-[#E5A00D]"],
@@ -414,16 +416,17 @@ span[class~="text-neutral-600"] {
 [class~="text-[#C68400]"],
 [class~="text-[#A36D00]"],
 [class~="text-[#CA8A04]"],
+[class~="text-[#C98E00]"],
 [class~="text-amber-500"],
 [class~="text-amber-600"],
 [class~="text-amber-700"],
 [class~="text-amber-800"],
 [class~="text-amber-900"],
 [class~="text-amber-950"] {
-  color: #b8ac00 !important;
+  color: #c98e00 !important;
 }
 
-/* On dark backgrounds, keep all lemon yellow text & spans bright luminous lemon */
+/* On dark backgrounds, keep all gold yellow text & spans bright luminous gold */
 [class~="bg-neutral-950"] [class~="text-[#FCBC0C]"],
 [class~="bg-neutral-950"] [class~="text-[#E5A00D]"],
 [class~="bg-neutral-950"] [class~="text-[#D99B00]"],
@@ -431,29 +434,32 @@ span[class~="text-neutral-600"] {
 [class~="bg-neutral-950"] [class~="text-[#A36D00]"],
 [class~="bg-neutral-950"] [class~="text-[#FDE047]"],
 [class~="bg-neutral-950"] [class~="text-[#FEF08A]"],
+[class~="bg-neutral-950"] [class~="text-[#F5B800]"],
 [class~="bg-neutral-950"][class~="text-[#FCBC0C]"],
-[class~="bg-neutral-950"][class~="text-[#FEF08A]"] {
-  color: #fff35c !important;
+[class~="bg-neutral-950"][class~="text-[#FEF08A]"],
+[class~="bg-neutral-950"][class~="text-[#F5B800]"] {
+  color: #ffd23f !important;
 }
 
-[class~="bg-[#FCBC0C]"] {
-  background-color: #f7f052 !important;
+[class~="bg-[#FCBC0C]"],
+[class~="bg-[#F5B800]"] {
+  background-color: #f5b800 !important;
 }
 
 [class~="bg-[#FCBC0C]/45"] {
-  background-color: rgba(247, 240, 82, 0.58) !important;
+  background-color: rgba(245, 184, 0, 0.45) !important;
 }
 
 [class~="bg-[#FDE047]"] {
-  background-color: #f4ec28 !important;
+  background-color: #f5b800 !important;
 }
 
 [class~="bg-[#FEF08A]"] {
-  background-color: #faf482 !important;
+  background-color: #ffd23f !important;
 }
 
 /* ==========================================================================
-   Jomvera Midnight Dark Theme (Obsidian + Charcoal + Lemon Yellow)
+   Jomvera Midnight Dark Theme (Obsidian + Charcoal + Gold Yellow)
    ========================================================================== */
 html.dark {
   background-color: #09090b;
@@ -625,16 +631,18 @@ html.dark [class~="text-neutral-400"] {
 html.dark [class~="text-[#A36D00]"],
 html.dark [class~="text-[#C68400]"],
 html.dark [class~="text-[#CA8A04]"],
+html.dark [class~="text-[#C98E00]"],
 html.dark [class~="text-[#E5A00D]"],
 html.dark [class~="text-[#D99B00]"],
 html.dark [class~="text-[#FCBC0C]"],
+html.dark [class~="text-[#F5B800]"],
 html.dark [class~="text-amber-500"],
 html.dark [class~="text-amber-600"],
 html.dark [class~="text-amber-700"],
 html.dark [class~="text-amber-800"],
 html.dark [class~="text-amber-900"],
 html.dark [class~="text-amber-950"] {
-  color: #fff35c !important;
+  color: #ffd23f !important;
 }
 
 html.dark [class~="text-rose-800"],
@@ -707,20 +715,21 @@ html.dark [class~="bg-[#FEF9C3]"] svg {
   color: #09090b !important;
 }
 
-html.dark [class~="bg-[#FCBC0C]"] {
-  background-color: #f7f052 !important;
+html.dark [class~="bg-[#FCBC0C]"],
+html.dark [class~="bg-[#F5B800]"] {
+  background-color: #f5b800 !important;
 }
 
 html.dark [class~="bg-[#FDE047]"] {
-  background-color: #f4ec28 !important;
+  background-color: #f5b800 !important;
 }
 
 html.dark [class~="bg-[#FEF08A]"] {
-  background-color: #faf482 !important;
+  background-color: #ffd23f !important;
 }
 
 html.dark [class~="bg-[#FEF9C3]"] {
-  background-color: #fef9c3 !important;
+  background-color: #ffe580 !important;
 }
 
 /* Protect Light Mode preview card inside Settings from dark inversion */
@@ -848,14 +857,14 @@ html.dark .jomvera-auth-pill:hover {
 }
 
 html.dark .jomvera-auth-submit {
-  background-color: #fef08a !important;
-  border-color: #eab308 !important;
+  background-color: #f5b800 !important;
+  border-color: #d99b00 !important;
   color: #09090b !important;
-  box-shadow: 0 10px 28px rgba(252, 188, 12, 0.22) !important;
+  box-shadow: 0 10px 28px rgba(245, 184, 0, 0.25) !important;
 }
 
 html.dark .jomvera-auth-submit:hover {
-  background-color: #fde047 !important;
+  background-color: #ffd23f !important;
 }
 
 html.dark .jomvera-auth-submit svg {
