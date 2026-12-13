@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import JomveraLogo from "@/components/JomveraLogo";
 import AuthVividBackdrop from "@/components/jomvera/AuthVividBackdrop";
+import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import JomveraAnimatedSplash, {
   markAccountEntrySplash,
 } from "@/components/jomvera/JomveraAnimatedSplash";
@@ -20,6 +21,7 @@ import {
   ArrowRight,
   AlertCircle,
   Loader2,
+  Check,
 } from "lucide-react";
 
 function LoginForm() {
@@ -29,6 +31,7 @@ function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [enteringAccount, setEnteringAccount] = useState(false);
@@ -47,6 +50,7 @@ function LoginForm() {
           identifier: email.trim(),
           identifierType: "email",
           password,
+          rememberMe,
         }),
       });
 
@@ -89,6 +93,9 @@ function LoginForm() {
         <JomveraAnimatedSplash subtitle="Opening your account..." />
       )}
       <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/80 bg-white/82 p-6 shadow-[0_24px_80px_rgba(10,10,10,0.2)] backdrop-blur-md sm:p-8">
+        <div className="absolute right-4 top-4 sm:right-5 sm:top-5">
+          <ThemeToggle variant="compact" />
+        </div>
         <div className="flex justify-center mb-5">
           <JomveraLogo size="md" whiteBg={false} />
         </div>
@@ -175,6 +182,27 @@ function LoginForm() {
                 )}
               </button>
             </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-0.5">
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={rememberMe}
+              onClick={() => setRememberMe((prev) => !prev)}
+              className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-neutral-200 bg-white/90 px-3 py-1.5 text-[11px] font-bold text-neutral-800 transition hover:border-neutral-400"
+            >
+              <span
+                className={`inline-flex h-4 w-4 items-center justify-center rounded-md border transition ${
+                  rememberMe
+                    ? "border-neutral-950 bg-[#FCBC0C] text-neutral-950"
+                    : "border-neutral-300 bg-white text-transparent"
+                }`}
+              >
+                <Check className="h-3 w-3 stroke-[3]" />
+              </span>
+              <span>Remember me for 30 days</span>
+            </button>
           </div>
 
           <button

@@ -651,7 +651,7 @@ function DiscoverBusinessesContent() {
             {filteredBusinesses.map((biz) => (
               <div
                 key={biz.id}
-                className="flex flex-col justify-between overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xs transition hover:border-[#E5A00D]"
+                className="flex flex-col justify-between overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xs transition hover:border-neutral-300"
               >
                 <div>
                   <div className="relative h-32 w-full bg-neutral-900">
@@ -779,10 +779,10 @@ function DiscoverBusinessesContent() {
                     key={tierKey}
                     type="button"
                     onClick={() => setBizPlanTier(tierKey)}
-                    className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-4 text-left transition ${
+                    className={`jomvera-biz-plan-card flex cursor-pointer flex-col justify-between rounded-2xl border p-4 text-left transition-colors ${
                       isSelected
-                        ? "border-neutral-950 bg-amber-50/90 ring-2 ring-[#FCBC0C]"
-                        : "border-neutral-200 bg-[#FAFAF8] hover:border-neutral-400"
+                        ? "jomvera-biz-plan-card-selected border-neutral-950 bg-amber-50/70 ring-2 ring-[#FCBC0C]"
+                        : "border-neutral-200 bg-[#FAFAF8] hover:border-neutral-300 hover:bg-neutral-100"
                     }`}
                   >
                     <div>
@@ -827,10 +827,10 @@ function DiscoverBusinessesContent() {
 
                     <div className="mt-3 pt-1">
                       <span
-                        className={`inline-flex w-full items-center justify-center rounded-full py-1.5 text-[11px] font-extrabold ${
+                        className={`inline-flex w-full items-center justify-center rounded-full py-1.5 text-[11px] font-extrabold transition-colors ${
                           isSelected
-                            ? "bg-neutral-950 text-[#FCBC0C]"
-                            : "border border-neutral-300 bg-white text-neutral-700"
+                            ? "bg-[#FCBC0C] text-neutral-950"
+                            : "border border-neutral-300 bg-white text-neutral-800"
                         }`}
                       >
                         {isSelected ? "Selected Plan ✓" : `Select ${plan.name.split(" ")[0]}`}

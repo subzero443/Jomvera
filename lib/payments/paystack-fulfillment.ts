@@ -508,13 +508,21 @@ export async function fulfillSubscriptionPayment(
     };
   }
 
+  const { data: existingProfile } = await admin
+    .from("profiles")
+    .select("role")
+    .eq("id", payment.user_id)
+    .maybeSingle();
+
   const profileUpdates: Record<string, unknown> = {
     subscription_tier: planTier,
     is_verified: true,
     updated_at: new Date().toISOString(),
   };
   if (planTier === "BUSINESS") {
-    profileUpdates.role = "business";
+    if (existingProfile?.role !== "super_admin") {
+      profileUpdates.role = "business";
+    }
     if (
       typeof metadata.businessCategory === "string" &&
       metadata.businessCategory.trim()
@@ -523,6 +531,11 @@ export async function fulfillSubscriptionPayment(
         .trim()
         .slice(0, 60);
     }
+  } else if (
+    planTier === "CREATOR_PRO" &&
+    existingProfile?.role !== "super_admin"
+  ) {
+    profileUpdates.role = "creator_pro";
   }
 
   const { error: profileUpdateError } = await admin
@@ -552,11 +565,11 @@ export async function fulfillSubscriptionPayment(
         title:
           planTier === "BUSINESS"
             ? "Business Profile Activated!"
-            : "Subscription Upgraded!",
+            : "Creator Pro Activated! Light Yellow Badge Awarded",
         message:
           planTier === "BUSINESS"
-            ? "Your ₦5,000/month Jomvera Business Profile subscription is now active with a verified blue business badge."
-            : `Your ${plan.name} plan is now active. Enjoy your upgraded Jomvera creator & analytics tools.`,
+            ? "Your Jomvera Business Profile subscription is now active with a verified blue business badge."
+            : `Your ${plan.name} (₦3,500/month) plan is now active! Your Light Yellow verified badge, priority campus audience reach, and Creator Studio analytics are unlocked.`,
         type: "success",
       },
     ]);

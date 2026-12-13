@@ -1,6 +1,7 @@
 "use client";
 
 import React, {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -11,9 +12,8 @@ import Link from "next/link";
 import AppShell from "@/components/jomvera/AppShell";
 import HomeComposeDialog from "@/components/jomvera/HomeComposeDialog";
 import PostCard from "@/components/jomvera/PostCard";
+import SuggestedCampusPanel from "@/components/jomvera/SuggestedCampusPanel";
 import ThemeToggle from "@/components/jomvera/ThemeToggle";
-import UserAvatar from "@/components/jomvera/UserAvatar";
-import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import type { ActivePublicProfile } from "@/app/api/profiles/route";
 import { MEDIA_CONFIG } from "@/lib/media-config";
 import { SocialPost } from "@/lib/jomvera-social";
@@ -30,7 +30,6 @@ import {
   CheckCircle2,
   Plus,
   Search,
-  Users,
 } from "lucide-react";
 
 const REPORT_REASONS = [
@@ -209,6 +208,11 @@ export default function HomeFeedPage() {
   const [activeProfiles, setActiveProfiles] = useState<ActivePublicProfile[]>(
     []
   );
+  const [profilesLoading, setProfilesLoading] = useState(true);
+  const [profilesRefreshing, setProfilesRefreshing] = useState(false);
+  const [pendingFollowHandles, setPendingFollowHandles] = useState<string[]>(
+    []
+  );
   const [composeOpen, setComposeOpen] = useState(false);
   const [publishedToast, setPublishedToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -239,11 +243,29 @@ export default function HomeFeedPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleRefreshProfiles = useCallback(async () => {
+    setProfilesRefreshing(true);
+    try {
+      const res = await fetch("/api/profiles?limit=30", {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const json: { profiles?: ActivePublicProfile[] } = await res.json();
+      if (Array.isArray(json.profiles)) {
+        setActiveProfiles(json.profiles);
+      }
+    } catch {
+      // Ignore quietly if offline
+    } finally {
+      setProfilesRefreshing(false);
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     const loadActiveProfiles = async () => {
       try {
-        const res = await fetch("/api/profiles?limit=24", {
+        const res = await fetch("/api/profiles?limit=30", {
           cache: "no-store",
         });
         if (!res.ok) return;
@@ -253,6 +275,10 @@ export default function HomeFeedPage() {
         }
       } catch {
         // Ignore quietly if offline
+      } finally {
+        if (active) {
+          setProfilesLoading(false);
+        }
       }
     };
     void loadActiveProfiles();
@@ -486,8 +512,7 @@ export default function HomeFeedPage() {
         const tieA = (a.isVerified ? 2 : 0) + (a.avatarUrl ? 1 : 0);
         const tieB = (b.isVerified ? 2 : 0) + (b.avatarUrl ? 1 : 0);
         return tieB - tieA;
-      })
-      .slice(0, 6);
+      });
   }, [activeProfiles, currentUsername, settings.blockedUsernames]);
 
   const saveInteraction = async (
@@ -624,16 +649,20 @@ export default function HomeFeedPage() {
   };
 
   const handleToggleFollow = (handle: string) => {
-    const isFollowing = following.includes(handle);
+    const handleLower = handle.toLowerCase();
+    if (pendingFollowHandles.includes(handleLower)) return;
+
+    const isFollowing = following.some((h) => h.toLowerCase() === handleLower);
     setFollowing((prev) => {
       const next = isFollowing
-        ? prev.filter((h) => h !== handle)
-        : [...prev, handle];
+        ? prev.filter((h) => h.toLowerCase() !== handleLower)
+        : [...prev.filter((h) => h.toLowerCase() !== handleLower), handle];
       if (!remoteFeedLoaded) socialStore.saveFollowing(next);
       return next;
     });
 
     if (remoteFeedLoaded) {
+      setPendingFollowHandles((prev) => [...prev, handleLower]);
       void (async () => {
         try {
           const response = await fetch("/api/follows", {
@@ -641,15 +670,38 @@ export default function HomeFeedPage() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ username: handle, enabled: !isFollowing }),
           });
-          const result: { error?: string } = await response.json();
+          const result: {
+            error?: string;
+            following?: boolean;
+            followersCount?: number;
+          } = await response.json();
           if (!response.ok) {
             throw new Error(result.error || "Unable to update follow.");
+          }
+          if (typeof result.followersCount === "number") {
+            const nextCount = result.followersCount;
+            const nextFollowing = Boolean(result.following);
+            setActiveProfiles((prev) =>
+              prev.map((p) =>
+                p.username.toLowerCase() === handleLower
+                  ? {
+                      ...p,
+                      followersCount: nextCount,
+                      isFollowing: nextFollowing,
+                    }
+                  : p
+              )
+            );
           }
         } catch {
           setFollowing((prev) =>
             isFollowing
-              ? [...prev, handle]
-              : prev.filter((item) => item !== handle)
+              ? [...prev.filter((h) => h.toLowerCase() !== handleLower), handle]
+              : prev.filter((item) => item.toLowerCase() !== handleLower)
+          );
+        } finally {
+          setPendingFollowHandles((prev) =>
+            prev.filter((h) => h !== handleLower)
           );
         }
       })();
@@ -758,101 +810,15 @@ export default function HomeFeedPage() {
 
   const rightRail = (
     <div className="space-y-4">
-      <section
-        aria-label="Suggested people to follow on campus"
-        className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-2xs sm:p-5"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-extrabold text-neutral-950">
-            <Users className="h-4 w-4 text-[#E5A00D]" />
-            <span>Suggested On Campus</span>
-          </h2>
-          <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#A36D00]">
-            Top Followed
-          </span>
-        </div>
-        <p className="mt-1 text-[11px] text-neutral-500">
-          People with the highest follower counts across campus.
-        </p>
-
-        {suggestedCampusPeople.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-dashed border-neutral-200 bg-[#FAFAF8] p-4 text-center text-xs text-neutral-500">
-            Campus suggestions will appear here as creators join.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {suggestedCampusPeople.map((person) => {
-              const isFollowingPerson = following.some(
-                (h) => h.toLowerCase() === person.username.toLowerCase()
-              );
-              const displayFollowers = Math.max(
-                0,
-                person.followersCount +
-                  (isFollowingPerson && !person.isFollowing
-                    ? 1
-                    : !isFollowingPerson && person.isFollowing
-                      ? -1
-                      : 0)
-              );
-
-              return (
-                <div
-                  key={person.id}
-                  className="flex items-center justify-between gap-2.5 rounded-2xl border border-neutral-100 bg-[#FAFAF8] p-2.5 transition hover:border-amber-200"
-                >
-                  <Link
-                    href={`/${encodeURIComponent(person.username)}/profile`}
-                    className="flex min-w-0 flex-1 items-center gap-2.5"
-                  >
-                    <UserAvatar
-                      src={person.avatarUrl}
-                      name={person.displayName}
-                      handle={person.username}
-                      shape={person.isBusinessVerified ? "business" : "circle"}
-                      className="h-10 w-10 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1">
-                        <p className="truncate text-xs font-extrabold text-neutral-950">
-                          {person.displayName}
-                        </p>
-                        {person.isVerified && (
-                          <VerifiedTick
-                            variant={
-                              person.isBusinessVerified ? "business" : "creator"
-                            }
-                            className="h-3.5 w-3.5 shrink-0"
-                          />
-                        )}
-                      </div>
-                      <p className="truncate text-[11px] font-semibold text-neutral-500">
-                        @{person.username}
-                        {person.campus ? ` · ${person.campus}` : ""}
-                      </p>
-                      <p className="mt-0.5 text-[10px] font-bold text-[#A36D00]">
-                        {displayFollowers.toLocaleString()}{" "}
-                        {displayFollowers === 1 ? "follower" : "followers"}
-                      </p>
-                    </div>
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={() => void handleToggleFollow(person.username)}
-                    className={`shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
-                      isFollowingPerson
-                        ? "border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-100"
-                        : "bg-neutral-950 text-[#FCBC0C] hover:bg-neutral-800"
-                    }`}
-                  >
-                    {isFollowingPerson ? "Following" : "Follow"}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <SuggestedCampusPanel
+        profiles={suggestedCampusPeople}
+        followingHandles={following}
+        pendingFollowHandles={pendingFollowHandles}
+        loading={profilesLoading}
+        refreshing={profilesRefreshing}
+        onToggleFollow={handleToggleFollow}
+        onRefresh={() => void handleRefreshProfiles()}
+      />
     </div>
   );
 
@@ -1064,7 +1030,9 @@ export default function HomeFeedPage() {
                 isLiked={likedIds.includes(post.id)}
                 isReposted={repostedIds.includes(post.id)}
                 isSaved={savedPostIds.includes(post.id)}
-                isFollowing={following.includes(post.authorHandle)}
+                isFollowing={following.some(
+                  (h) => h.toLowerCase() === handleLower
+                )}
                 isOwner={isOwnPost}
                 onToggleLike={handleToggleLike}
                 onToggleRepost={handleToggleRepost}

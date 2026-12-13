@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import {
+  createClient,
+  REMEMBER_ME_COOKIE_NAME,
+  REMEMBER_ME_MAX_AGE_SECONDS,
+} from "@/lib/supabase/server";
 import {
   hasActivePaidSubscription,
   isPaidSubscriptionTier,
@@ -21,6 +25,7 @@ export async function POST(request: NextRequest) {
           ? body.email.trim()
           : "";
     const password = body.password;
+    const rememberMe = body.rememberMe === true;
 
     if (!identifier || typeof password !== "string" || !password) {
       return NextResponse.json(
@@ -48,7 +53,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = await createClient();
+    const supabase = await createClient({ rememberMe });
     const { data: authData, error: authError } =
       identifierType === "phone"
         ? await supabase.auth.signInWithPassword({
@@ -115,8 +120,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
+      rememberMe,
       user: authData.user,
       role: profile?.role || "standard",
       profile: profile
@@ -138,6 +144,16 @@ export async function POST(request: NextRequest) {
         ? `/${encodeURIComponent(profile.handle)}/home`
         : "/home",
     });
+
+    response.cookies.set(REMEMBER_ME_COOKIE_NAME, rememberMe ? "1" : "0", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      ...(rememberMe ? { maxAge: REMEMBER_ME_MAX_AGE_SECONDS } : {}),
+    });
+
+    return response;
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Internal Server Error";

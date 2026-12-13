@@ -2,6 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_AUTH_COOKIE_NAME } from "@/lib/supabase/admin-session-constants";
 
+const REMEMBER_ME_COOKIE_NAME = "jomvera_remember_me";
+const REMEMBER_ME_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+
 const ADMIN_ROOM_PATH = "/auth/admin-room";
 
 /**
@@ -81,6 +84,8 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
+  const rememberPref = request.cookies.get(REMEMBER_ME_COOKIE_NAME)?.value;
+
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll() {
@@ -91,9 +96,22 @@ export async function updateSession(request: NextRequest) {
           request.cookies.set(name, value)
         );
         supabaseResponse = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options)
-        );
+        cookiesToSet.forEach(({ name, value, options }) => {
+          const isClearing = !value || options?.maxAge === 0;
+          if (!isClearing && rememberPref === "1") {
+            supabaseResponse.cookies.set(name, value, {
+              ...options,
+              maxAge: REMEMBER_ME_MAX_AGE_SECONDS,
+            });
+          } else if (!isClearing && rememberPref === "0") {
+            const sessionOptions = { ...options };
+            delete sessionOptions.maxAge;
+            delete sessionOptions.expires;
+            supabaseResponse.cookies.set(name, value, sessionOptions);
+          } else {
+            supabaseResponse.cookies.set(name, value, options);
+          }
+        });
       },
     },
   });

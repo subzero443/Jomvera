@@ -21,7 +21,11 @@ import {
   Award,
   BarChart3,
 } from "lucide-react";
-import { SUBSCRIPTION_PLANS } from "@/types/database";
+import {
+  CREATOR_PAYOUTS_COMING_SOON_NOTICE,
+  CREATOR_PRO_BENEFITS,
+  SUBSCRIPTION_PLANS,
+} from "@/types/database";
 import { BUSINESS_SUBSCRIPTION_ENABLED } from "@/lib/subscriptions";
 
 const SUBSCRIPTION_PROMPT_SESSION_KEY = "jomvera-subscription-prompt-dismissed";
@@ -602,7 +606,7 @@ export default function AppShell({
 
         {/* Optional iPad & Laptop/Desktop Right Rail */}
         {rightRail && (
-          <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] overflow-y-auto border-l border-neutral-200/80 bg-[#FAFAF8] px-4 py-5 md:col-span-4 md:block lg:top-0 lg:col-span-3 lg:h-screen lg:px-5 lg:py-6">
+          <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] overflow-y-auto border-l border-neutral-200/80 bg-[#FAFAF8] px-3.5 py-5 [scrollbar-width:thin] md:col-span-4 md:block lg:top-0 lg:col-span-3 lg:h-screen lg:px-5 lg:py-6">
             {rightRail}
           </aside>
         )}
@@ -714,7 +718,7 @@ export default function AppShell({
               {SUBSCRIPTION_PROMPT_PLANS.map((plan) => (
                 <article
                   key={plan.name}
-                  className="rounded-2xl border border-neutral-200 bg-white p-4"
+                  className="jomvera-biz-plan-card jomvera-biz-plan-card-selected rounded-2xl border border-[#EAB308] bg-amber-50/40 p-4"
                 >
                   <p className="text-xs font-extrabold text-neutral-950">
                     {plan.name}
@@ -725,15 +729,25 @@ export default function AppShell({
                       /month
                     </span>
                   </p>
-                  <p className="mt-2 min-h-10 text-[11px] leading-relaxed text-neutral-600">
+                  <p className="mt-2 text-[11px] leading-relaxed text-neutral-600">
                     {plan.benefits}
+                  </p>
+                  <ul className="mt-3 space-y-1.5 border-t border-neutral-200/80 pt-2.5 text-[11px] text-neutral-700">
+                    {CREATOR_PRO_BENEFITS.slice(0, 3).map((item) => (
+                      <li key={item.id} className="font-semibold">
+                        • {item.title}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2.5 rounded-xl border border-amber-300/80 bg-white px-2.5 py-1.5 text-[10px] font-extrabold text-neutral-950">
+                    {CREATOR_PAYOUTS_COMING_SOON_NOTICE}
                   </p>
                   <Link
                     href={subscriptionsHref}
                     onClick={() => setSubscriptionPromptOpen(false)}
-                    className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-neutral-950 px-3 py-2 text-[11px] font-bold text-white"
+                    className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-[#FEF08A] px-3 py-2 text-[11px] font-black text-neutral-950 transition hover:bg-[#FDE047]"
                   >
-                    View subscription
+                    View benefits &amp; subscribe
                   </Link>
                 </article>
               ))}

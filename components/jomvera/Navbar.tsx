@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import JomveraLogo from "@/components/JomveraLogo";
+import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import { Menu, X } from "lucide-react";
 
 export default function Navbar() {
@@ -34,7 +35,9 @@ export default function Navbar() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle variant="compact" />
+
           <Link
             href="/login"
             className="hidden rounded-full border border-[#FCBC0C] bg-white px-4 py-2 text-sm font-bold text-neutral-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-amber-50 hover:shadow-md sm:inline-flex"

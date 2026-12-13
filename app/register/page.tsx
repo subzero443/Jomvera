@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import JomveraLogo from "@/components/JomveraLogo";
 import AuthVividBackdrop from "@/components/jomvera/AuthVividBackdrop";
+import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import JomveraAnimatedSplash, {
   markAccountEntrySplash,
 } from "@/components/jomvera/JomveraAnimatedSplash";
@@ -83,6 +84,9 @@ function RegisterForm() {
         <JomveraAnimatedSplash subtitle="Setting up your account..." />
       )}
       <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/80 bg-white/82 p-6 shadow-[0_24px_80px_rgba(10,10,10,0.2)] backdrop-blur-md sm:p-8">
+        <div className="absolute right-4 top-4 sm:right-5 sm:top-5">
+          <ThemeToggle variant="compact" />
+        </div>
         <div className="flex justify-center mb-5">
           <JomveraLogo size="md" whiteBg={false} />
         </div>

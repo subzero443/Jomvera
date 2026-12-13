@@ -519,7 +519,7 @@ export const SUBSCRIPTION_PLANS: Record<
     amount: 3500,
     currency: "NGN",
     benefits:
-      "Premium creator tools, verified yellow badge, content & monetisation analytics, and exclusive creator benefits",
+      "Light yellow verified badge, priority campus audience reach, faster follower growth, full Creator Studio analytics, and early creator monetisation tracking.",
   },
   BUSINESS: {
     name: "Business Profile",
@@ -529,6 +529,104 @@ export const SUBSCRIPTION_PLANS: Record<
       "Launch a Verified Campus Business Profile with logo, gallery, WhatsApp orders, student discounts, and campus discovery.",
   },
 };
+
+export interface CreatorProBenefitItem {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export const CREATOR_PRO_BENEFITS: readonly CreatorProBenefitItem[] = [
+  {
+    id: "light_yellow_badge",
+    title: "Light Yellow Verified Badge",
+    description:
+      "Awarded immediately after payment across your profile, posts, comments, Inbox, and campus search.",
+  },
+  {
+    id: "audience_reach",
+    title: "Priority Campus Audience & Reach",
+    description:
+      "Higher discovery visibility across campus feeds and Suggested On Campus rankings so more students find your content.",
+  },
+  {
+    id: "follower_growth",
+    title: "Faster Follower Growth & Trust",
+    description:
+      "Verified credibility converts more profile visitors into loyal followers across FUTA, UNILAG, FUOYE, and all campuses.",
+  },
+  {
+    id: "creator_studio",
+    title: "Full Creator Studio & 14-Day Analytics",
+    description:
+      "Unlock CreatorRank scores, engagement velocity, profile visits, follower trends, and Creator Boost promotions.",
+  },
+  {
+    id: "brand_bounties",
+    title: "Verified Brand Bounties & Leaderboards",
+    description:
+      "Qualify for verified campus brand collaborations and stand out on Top, Rising & Trending leaderboards.",
+  },
+] as const;
+
+export interface MonetisationRequirementSpec {
+  id:
+    | "age_18_plus"
+    | "verified_account"
+    | "min_500_followers"
+    | "active_paying_followers"
+    | "verified_email"
+    | "active_2m_last_30d"
+    | "profile_3m_complete";
+  title: string;
+  detail: string;
+}
+
+export const CREATOR_MONETISATION_REQUIREMENTS: readonly MonetisationRequirementSpec[] =
+  [
+    {
+      id: "age_18_plus",
+      title: "18 years old or above",
+      detail: "Creator must be at least 18 years old to qualify for payouts.",
+    },
+    {
+      id: "verified_account",
+      title: "A verified account",
+      detail:
+        "Maintain an active Jomvera Creator Pro subscription with the Light Yellow verified badge.",
+    },
+    {
+      id: "min_500_followers",
+      title: "Minimum of 500 followers and above",
+      detail: "Build an organic campus community of at least 500 followers.",
+    },
+    {
+      id: "active_paying_followers",
+      title: "50 active paying followers",
+      detail:
+        "Have at least 50 active paying followers subscribed to your creator tier.",
+    },
+    {
+      id: "verified_email",
+      title: "Verified email address",
+      detail: "Keep a confirmed, verified email address linked to your account.",
+    },
+    {
+      id: "active_2m_last_30d",
+      title: "Account at least 2 months old & active in the last 30 days",
+      detail:
+        "Account must be at least 2 months old with consistent activity within the last 30 days.",
+    },
+    {
+      id: "profile_3m_complete",
+      title: "Account age & complete profile (3+ months)",
+      detail:
+        "Have an account active for at least 3 months with a display name, bio, profile picture, and header image.",
+    },
+  ] as const;
+
+export const CREATOR_PAYOUTS_COMING_SOON_NOTICE =
+  "Creator Subscription Features & Payouts is coming soon....";
 
 export type CampusBusinessPlanTier = "basic" | "premium";
 

@@ -4,22 +4,33 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   BUSINESS_PROFILE_CATEGORIES,
+  CREATOR_MONETISATION_REQUIREMENTS,
+  CREATOR_PAYOUTS_COMING_SOON_NOTICE,
+  CREATOR_PRO_BENEFITS,
   SPONSORED_AD_CAMPAIGN_IDS,
   SPONSORED_AD_CAMPAIGNS,
   SUBSCRIPTION_PLANS,
   type SubscriptionTier,
 } from "@/types/database";
 import { BUSINESS_SUBSCRIPTION_ENABLED } from "@/lib/subscriptions";
+import { socialStore } from "@/lib/jomvera-store";
 import {
   ArrowRight,
+  BarChart3,
   BriefcaseBusiness,
   CheckCircle2,
   Clock,
   CreditCard,
   Loader2,
+  Lock,
   Megaphone,
   ReceiptText,
   RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+  Users,
+  Wallet,
 } from "lucide-react";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 
@@ -39,15 +50,37 @@ type PaymentRecord = {
   createdAt: string;
 };
 
+type MonetisationEligibilitySnapshot = {
+  isVerifiedAccount: boolean;
+  emailVerified: boolean;
+  followersCount: number;
+  minFollowersTarget: number;
+  activePayingFollowersCount: number;
+  activePayingFollowersTarget: number;
+  accountAgeDays: number;
+  minAgeDaysActivity: number;
+  minAgeDaysProfile: number;
+  recentPostsLast30Days: number;
+  activeWithinLast30Days: boolean;
+  hasDisplayName: boolean;
+  hasBio: boolean;
+  hasAvatar: boolean;
+  hasHeader: boolean;
+  hasCompleteProfile: boolean;
+};
+
 type AccountOverview = {
   isVerified: boolean;
   isProfessional?: boolean;
   businessCategory?: string | null;
+  handle?: string | null;
+  fullName?: string | null;
   subscriptionTier: SubscriptionTier;
   email: string | null;
   subscriptionExpiresAt: string | null;
   cancelAtPeriodEnd: boolean;
   canCancel: boolean;
+  monetisationEligibility?: MonetisationEligibilitySnapshot;
   payments?: PaymentRecord[];
 };
 
@@ -115,18 +148,34 @@ export default function SubscriptionCenter() {
   const [planError, setPlanError] = useState("");
   const [savedBanner, setSavedBanner] = useState("");
 
+  const syncClientVerificationState = (overview: AccountOverview) => {
+    try {
+      const current = socialStore.getSettings();
+      socialStore.saveSettings({
+        ...current,
+        isVerified: Boolean(overview.isVerified),
+        subscriptionTier: overview.subscriptionTier,
+      });
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  };
+
   const refreshAccountOverview = async () => {
     const accountResponse = await fetch("/api/account/professional", {
       cache: "no-store",
     });
-    const accountData = await accountResponse.json();
+    const accountData = (await accountResponse.json()) as AccountOverview & {
+      error?: string;
+    };
     if (!accountResponse.ok) {
       throw new Error(
         accountData.error || "Unable to refresh subscription status."
       );
     }
     setAccountOverview(accountData);
-    return accountData as AccountOverview;
+    syncClientVerificationState(accountData);
+    return accountData;
   };
 
   const handleManualVerify = async (reference: string) => {
@@ -143,7 +192,9 @@ export default function SubscriptionCenter() {
         throw new Error(data.error || "Unable to verify payment.");
       }
       await refreshAccountOverview();
-      setSavedBanner("Payment confirmed! Your subscription and record are updated.");
+      setSavedBanner(
+        "Payment confirmed! Your Light Yellow verified badge, priority reach, and Creator Studio are now live."
+      );
     } catch (error: unknown) {
       setPlanError(
         error instanceof Error ? error.message : "Unable to verify payment."
@@ -186,6 +237,7 @@ export default function SubscriptionCenter() {
 
         if (active) {
           setAccountOverview(data);
+          syncClientVerificationState(data);
           setBillingEmail(data.email || "");
           if (typeof data.businessCategory === "string" && data.businessCategory) {
             setBusinessCategory(data.businessCategory);
@@ -241,7 +293,10 @@ export default function SubscriptionCenter() {
 
         if (active) {
           setAccountOverview(accountData);
-          setSavedBanner("Payment confirmed. Your verified subscription is active.");
+          syncClientVerificationState(accountData);
+          setSavedBanner(
+            "Payment confirmed! Your Light Yellow verified badge, priority audience reach, and Creator Studio are now unlocked."
+          );
         }
       } catch (error: unknown) {
         if (active) {
@@ -419,55 +474,145 @@ export default function SubscriptionCenter() {
 
       {accountOverview?.isVerified && (
         <section
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${
+          className={`overflow-hidden rounded-3xl border shadow-sm ${
             accountOverview.subscriptionTier === "BUSINESS"
               ? "border-blue-200 bg-blue-50/80"
-              : "border-amber-200 bg-amber-50"
+              : "border-[#EAB308]/60 bg-amber-50/70"
           }`}
         >
-          <div className="flex items-start gap-2.5">
-            <VerifiedTick
-              variant={
-                accountOverview.subscriptionTier === "BUSINESS"
-                  ? "business"
-                  : "creator"
-              }
-              className="mt-0.5 h-5 w-5"
-            />
-            <div>
-              <p className="text-sm font-extrabold text-neutral-950">
-                {SUBSCRIPTION_PLANS[
-                  accountOverview.subscriptionTier
-                ]?.name || "Verified subscription"} is active
-              </p>
-              <p className="mt-1 text-xs text-neutral-600">
-                {accountOverview.cancelAtPeriodEnd
-                  ? `Auto-renew is off. Access ends ${
-                      accountOverview.subscriptionExpiresAt
-                        ? new Date(
-                            accountOverview.subscriptionExpiresAt
-                          ).toLocaleDateString()
-                        : "at the end of this period"
-                    }.`
-                  : accountOverview.subscriptionTier === "BUSINESS"
-                    ? "Your business profile now carries the verified blue business badge."
-                    : "Your profile is verified with the yellow creator badge while this subscription is active."}
-              </p>
+          <div className="p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-neutral-950 shadow-xs">
+                  <VerifiedTick
+                    variant={
+                      accountOverview.subscriptionTier === "BUSINESS"
+                        ? "business"
+                        : "creator"
+                    }
+                    className="h-6 w-6"
+                  />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-base font-black tracking-tight text-neutral-950">
+                      {SUBSCRIPTION_PLANS[accountOverview.subscriptionTier]
+                        ?.name || "Verified Creator Pro"}{" "}
+                      Active
+                    </p>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF08A] px-2.5 py-0.5 text-[10px] font-black uppercase text-neutral-950">
+                      <VerifiedTick
+                        variant={
+                          accountOverview.subscriptionTier === "BUSINESS"
+                            ? "business"
+                            : "creator"
+                        }
+                        className="h-3.5 w-3.5"
+                      />
+                      <span>
+                        {accountOverview.subscriptionTier === "BUSINESS"
+                          ? "Blue Badge Awarded"
+                          : "Light Yellow Badge Awarded"}
+                      </span>
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-neutral-600">
+                    {accountOverview.cancelAtPeriodEnd
+                      ? `Auto-renew is off. Access ends ${
+                          accountOverview.subscriptionExpiresAt
+                            ? new Date(
+                                accountOverview.subscriptionExpiresAt
+                              ).toLocaleDateString()
+                            : "at the end of this period"
+                        }.`
+                      : accountOverview.subscriptionTier === "BUSINESS"
+                        ? "Your business profile now carries the verified blue business badge."
+                        : `Congratulations${accountOverview.fullName ? `, ${accountOverview.fullName}` : ""}! Your account is verified with the Light Yellow badge and now gets priority campus audience reach, faster follower discovery, and full Creator Studio analytics.`}
+                  </p>
+                </div>
+              </div>
+
+              {!accountOverview.cancelAtPeriodEnd && accountOverview.canCancel && (
+                <button
+                  type="button"
+                  onClick={handleCancelRenewal}
+                  className={`cursor-pointer rounded-full border bg-white px-3.5 py-1.5 text-[11px] font-bold text-neutral-700 transition ${
+                    accountOverview.subscriptionTier === "BUSINESS"
+                      ? "border-blue-300 hover:bg-blue-100"
+                      : "border-amber-300 hover:bg-amber-100"
+                  }`}
+                >
+                  Cancel auto-renew
+                </button>
+              )}
+            </div>
+
+            {/* Immediate Unlocked Creator Pro Benefits — visible only to verified subscribers */}
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+              <Link
+                href={
+                  accountOverview.handle
+                    ? `/${encodeURIComponent(accountOverview.handle)}/profile`
+                    : "/profile"
+                }
+                className="flex items-center justify-between gap-2 rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 transition hover:border-neutral-300"
+              >
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-neutral-950">
+                    <VerifiedTick
+                      variant={
+                        accountOverview.subscriptionTier === "BUSINESS"
+                          ? "business"
+                          : "creator"
+                      }
+                      className="h-4 w-4"
+                    />
+                    <span>Verified Badge Live</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-neutral-500">
+                    Showing on your profile &amp; posts
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#A36D00]" />
+              </Link>
+
+              <Link
+                href={
+                  accountOverview.handle
+                    ? `/${encodeURIComponent(accountOverview.handle)}/creator-rank`
+                    : "/creator-rank"
+                }
+                className="flex items-center justify-between gap-2 rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 transition hover:border-neutral-300"
+              >
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-neutral-950">
+                    <BarChart3 className="h-4 w-4 text-[#E5A00D]" />
+                    <span>Creator Studio Open</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-neutral-500">
+                    Analytics, CreatorRank &amp; Boosts
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#A36D00]" />
+              </Link>
+
+              <Link
+                href="/home"
+                className="flex items-center justify-between gap-2 rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 transition hover:border-neutral-300"
+              >
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-neutral-950">
+                    <TrendingUp className="h-4 w-4 text-[#E5A00D]" />
+                    <span>Audience Boost Active</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-neutral-500">
+                    Priority reach &amp; follower discovery
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#A36D00]" />
+              </Link>
             </div>
           </div>
-          {!accountOverview.cancelAtPeriodEnd && accountOverview.canCancel && (
-            <button
-              type="button"
-              onClick={handleCancelRenewal}
-              className={`rounded-full border bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-700 ${
-                accountOverview.subscriptionTier === "BUSINESS"
-                  ? "border-blue-300 hover:bg-blue-100"
-                  : "border-amber-300 hover:bg-amber-100"
-              }`}
-            >
-              Cancel auto-renew
-            </button>
-          )}
         </section>
       )}
 
@@ -491,23 +636,55 @@ export default function SubscriptionCenter() {
 
       <div
         className={`grid gap-4 ${
-          BUSINESS_SUBSCRIPTION_ENABLED ? "md:grid-cols-3" : "md:grid-cols-2"
+          BUSINESS_SUBSCRIPTION_ENABLED
+            ? "md:grid-cols-3"
+            : "md:grid-cols-12"
         }`}
       >
-        <article className="flex flex-col rounded-2xl border border-neutral-200 bg-white p-4">
-          <p className="text-xs font-extrabold text-neutral-950">Standard</p>
-          <p className="mt-2 text-xl font-black text-neutral-950">
+        <article
+          className={`flex flex-col rounded-3xl border border-neutral-200 bg-white p-5 ${
+            BUSINESS_SUBSCRIPTION_ENABLED ? "" : "md:col-span-5"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-extrabold text-neutral-950">Standard</p>
+            <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[10px] font-extrabold text-neutral-600">
+              Unverified
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-black text-neutral-950">
             ₦{SUBSCRIPTION_PLANS.STANDARD.amount}
             <span className="text-xs font-semibold text-neutral-500">
               /month
             </span>
           </p>
-          <p className="mt-2 flex-1 text-[11px] leading-relaxed text-neutral-600">
+          <p className="mt-2 text-xs leading-relaxed text-neutral-600">
             {SUBSCRIPTION_PLANS.STANDARD.benefits}
           </p>
-          <span className="mt-4 inline-block text-[11px] font-bold text-emerald-700">
-            {accountOverview?.subscriptionTier === "STANDARD"
-              ? "Current subscription"
+
+          <ul className="mt-4 flex-1 space-y-2 border-t border-neutral-100 pt-4 text-[11px] text-neutral-600">
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-neutral-400" />
+              <span>Share posts, photos, carousels, and short videos</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-neutral-400" />
+              <span>Follow friends, comment, repost, and chat in Inbox</span>
+            </li>
+            <li className="flex items-start gap-2 text-neutral-500">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-neutral-400" />
+              <span>No Light Yellow verified badge</span>
+            </li>
+            <li className="flex items-start gap-2 text-neutral-500">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-neutral-400" />
+              <span>Creator Studio analytics &amp; priority reach locked</span>
+            </li>
+          </ul>
+
+          <span className="mt-5 inline-flex items-center justify-center rounded-full border border-neutral-200 bg-[#FAFAF8] py-2 text-[11px] font-extrabold text-neutral-700">
+            {accountOverview?.subscriptionTier === "STANDARD" &&
+            !accountOverview?.isVerified
+              ? "Your current free account"
               : "Free starting account"}
           </span>
         </article>
@@ -534,36 +711,101 @@ export default function SubscriptionCenter() {
           return (
             <article
               key={plan.tier}
-              id={isBusinessPlan ? "business-profile" : undefined}
-              className={`scroll-mt-24 flex flex-col rounded-2xl border p-4 ${
+              id={isBusinessPlan ? "business-profile" : "creator-pro"}
+              className={`jomvera-biz-plan-card jomvera-biz-plan-card-selected scroll-mt-24 flex flex-col rounded-3xl border p-5 ${
+                BUSINESS_SUBSCRIPTION_ENABLED ? "" : "md:col-span-7"
+              } ${
                 isBusinessPlan
                   ? "border-blue-300 bg-blue-50/35"
-                  : "border-amber-200 bg-amber-50/25"
+                  : "border-[#EAB308] bg-amber-50/40"
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-neutral-950">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-sm font-black text-neutral-950">
                   <span>{plan.name}</span>
                   <VerifiedTick
                     variant={isBusinessPlan ? "business" : "creator"}
-                    className="h-4 w-4"
+                    className="h-5 w-5"
                   />
                 </span>
-                {isBusinessPlan && (
-                  <span className="rounded-full bg-[#2563EB] px-2 py-0.5 text-[9px] font-black uppercase text-white">
-                    Account Upgrade
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                    isBusinessPlan
+                      ? "bg-[#2563EB] text-white"
+                      : isCurrentPlan
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-[#FEF08A] text-neutral-950"
+                  }`}
+                >
+                  {isBusinessPlan
+                    ? "Account Upgrade"
+                    : isCurrentPlan
+                      ? "Active · Verified ✓"
+                      : "Grow Audience & Followers"}
+                </span>
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                <p className="text-3xl font-black tracking-tight text-neutral-950">
+                  ₦{plan.amount.toLocaleString("en-NG")}
+                  <span className="text-xs font-bold text-neutral-500">
+                    /month
+                  </span>
+                </p>
+                {!isBusinessPlan && (
+                  <span className="text-[11px] font-bold text-[#A36D00]">
+                    Instant Light Yellow badge upon payment
                   </span>
                 )}
               </div>
-              <p className="mt-2 text-xl font-black text-neutral-950">
-                ₦{plan.amount.toLocaleString("en-NG")}
-                <span className="text-xs font-semibold text-neutral-500">
-                  /month
-                </span>
-              </p>
-              <p className="mt-2 min-h-10 flex-1 text-[11px] leading-relaxed text-neutral-600">
+
+              <p className="mt-2 text-xs leading-relaxed text-neutral-600">
                 {plan.benefits}
               </p>
+
+              {!isBusinessPlan && (
+                <>
+                  {/* Audience, Followers & Creator Benefits */}
+                  <div className="mt-4 space-y-2.5 border-t border-neutral-200/80 pt-4">
+                    <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-neutral-950">
+                      <Sparkles className="h-3.5 w-3.5 text-[#E5A00D]" />
+                      <span>
+                        {isCurrentPlan
+                          ? "Your Unlocked Creator Pro Benefits"
+                          : "What You Unlock Immediately After Payment"}
+                      </span>
+                    </p>
+                    <ul className="space-y-2">
+                      {CREATOR_PRO_BENEFITS.map((benefit) => (
+                        <li
+                          key={benefit.id}
+                          className="flex items-start gap-2 text-[11px] leading-snug text-neutral-700"
+                        >
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#E5A00D]" />
+                          <div>
+                            <span className="font-extrabold text-neutral-950">
+                              {benefit.title}:
+                            </span>{" "}
+                            <span>{benefit.description}</span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Creator Subscription Features & Payouts Coming Soon Notice inside card */}
+                  <div className="mt-4 rounded-2xl border border-amber-300/80 bg-white px-3.5 py-2.5">
+                    <p className="flex items-center gap-2 text-xs font-extrabold text-neutral-950">
+                      <Wallet className="h-4 w-4 shrink-0 text-[#E5A00D]" />
+                      <span>{CREATOR_PAYOUTS_COMING_SOON_NOTICE}</span>
+                    </p>
+                    <p className="mt-1 text-[11px] text-neutral-600">
+                      Get verified now to start building your audience,
+                      followers, and monetisation eligibility ahead of launch.
+                    </p>
+                  </div>
+                </>
+              )}
 
               {isBusinessPlan && (
                 <div className="mt-3 space-y-2 rounded-xl border border-blue-200/80 bg-white/90 p-3">
@@ -601,28 +843,210 @@ export default function SubscriptionCenter() {
                 type="button"
                 onClick={() => handleSubscribe(plan.tier)}
                 disabled={isButtonDisabled}
-                className={`mt-4 inline-flex w-full items-center justify-center rounded-full px-3 py-2 text-[11px] font-bold text-white transition disabled:opacity-50 ${
+                className={`mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-3 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-50 ${
                   isBusinessPlan
-                    ? "bg-[#2563EB] hover:bg-[#1D4ED8]"
-                    : "bg-neutral-950 hover:bg-neutral-800"
+                    ? "bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
+                    : isCurrentPlan
+                      ? "bg-neutral-950 text-[#FEF08A] hover:bg-neutral-800"
+                      : "bg-[#FEF08A] text-neutral-950 shadow-xs hover:bg-[#FDE047]"
                 }`}
               >
-                {checkoutPlan === plan.tier
-                  ? "Opening checkout..."
-                  : isCurrentPlan
-                    ? isTestMode
-                      ? "Test payment again"
-                      : "Current subscription"
-                    : !isTestMode && isBlockedByOtherPlan
-                      ? "Subscription active"
-                      : isBusinessPlan
-                        ? "Turn Account into Business (₦5,000/mo)"
-                        : "Subscribe"}
+                {checkoutPlan === plan.tier ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Opening Paystack checkout...</span>
+                  </>
+                ) : isCurrentPlan ? (
+                  isTestMode ? (
+                    "Test Creator Pro Payment Again"
+                  ) : (
+                    "Creator Pro Active · Light Yellow Badge Awarded"
+                  )
+                ) : !isTestMode && isBlockedByOtherPlan ? (
+                  "Subscription active"
+                ) : isBusinessPlan ? (
+                  "Turn Account into Business"
+                ) : (
+                  <>
+                    <VerifiedTick variant="creator" className="h-4 w-4" />
+                    <span>Subscribe &amp; Get Verified · ₦3,500/mo</span>
+                  </>
+                )}
               </button>
             </article>
           );
         })}
       </div>
+
+      {/* Monetisation Eligibility Requirements & Live Progress Tracker */}
+      <section className="rounded-3xl border border-neutral-200 bg-white p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-black text-neutral-950 sm:text-base">
+              <ShieldCheck className="h-5 w-5 text-[#E5A00D]" />
+              <span>Creator Monetisation Eligibility</span>
+            </h2>
+            <p className="mt-1 text-xs text-neutral-600">
+              {accountOverview?.isVerified
+                ? "Your Creator Pro verification is active — track your live progress toward Jomvera Creator Monetisation below."
+                : "Meet these requirements to qualify for Jomvera Creator Subscriptions & Payouts once launched."}
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF08A] px-3 py-1 text-[11px] font-black text-neutral-950">
+            <Clock className="h-3.5 w-3.5" />
+            <span>{CREATOR_PAYOUTS_COMING_SOON_NOTICE}</span>
+          </span>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          {CREATOR_MONETISATION_REQUIREMENTS.map((req) => {
+            const elig = accountOverview?.monetisationEligibility;
+            const isVerifiedUser = Boolean(accountOverview?.isVerified);
+
+            let statusLabel = "Requirement";
+            let isMet = false;
+            let progressText: string | null = null;
+
+            if (isVerifiedUser && elig) {
+              switch (req.id) {
+                case "age_18_plus":
+                  statusLabel = "Confirmed at payout";
+                  break;
+                case "verified_account":
+                  isMet = elig.isVerifiedAccount;
+                  statusLabel = isMet ? "Met ✓" : "Required";
+                  break;
+                case "min_500_followers":
+                  isMet = elig.followersCount >= elig.minFollowersTarget;
+                  statusLabel = isMet ? "Met ✓" : "In progress";
+                  progressText = `${elig.followersCount.toLocaleString()} / ${elig.minFollowersTarget.toLocaleString()} followers`;
+                  break;
+                case "active_paying_followers":
+                  isMet =
+                    elig.activePayingFollowersCount >=
+                    elig.activePayingFollowersTarget;
+                  statusLabel = isMet ? "Met ✓" : "In progress";
+                  progressText = `${elig.activePayingFollowersCount} / ${elig.activePayingFollowersTarget} active paying followers`;
+                  break;
+                case "verified_email":
+                  isMet = elig.emailVerified;
+                  statusLabel = isMet ? "Verified ✓" : "Action needed";
+                  break;
+                case "active_2m_last_30d":
+                  isMet =
+                    elig.accountAgeDays >= elig.minAgeDaysActivity &&
+                    elig.activeWithinLast30Days;
+                  statusLabel = isMet ? "Met ✓" : "In progress";
+                  progressText = `${elig.accountAgeDays} / ${elig.minAgeDaysActivity} days old · ${elig.recentPostsLast30Days} post${elig.recentPostsLast30Days === 1 ? "" : "s"} in last 30d`;
+                  break;
+                case "profile_3m_complete":
+                  isMet =
+                    elig.accountAgeDays >= elig.minAgeDaysProfile &&
+                    elig.hasCompleteProfile;
+                  statusLabel = isMet ? "Met ✓" : "In progress";
+                  progressText = `${elig.accountAgeDays} / ${elig.minAgeDaysProfile} days old · ${
+                    elig.hasCompleteProfile
+                      ? "Profile complete"
+                      : "Complete name, bio, photo & header"
+                  }`;
+                  break;
+              }
+            }
+
+            return (
+              <div
+                key={req.id}
+                className={`rounded-2xl border p-3.5 ${
+                  isMet
+                    ? "border-emerald-200 bg-emerald-50"
+                    : "border-neutral-200 bg-[#FAFAF8]"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2">
+                    {isMet ? (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    ) : (
+                      <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#E5A00D]" />
+                    )}
+                    <p className="text-xs font-extrabold text-neutral-950">
+                      {req.title}
+                    </p>
+                  </div>
+                  {isVerifiedUser && (
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                        isMet
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-neutral-200 text-neutral-700"
+                      }`}
+                    >
+                      {statusLabel}
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-600">
+                  {req.detail}
+                </p>
+
+                {progressText && (
+                  <p className="mt-2 text-[11px] font-extrabold text-[#A36D00]">
+                    {progressText}
+                  </p>
+                )}
+
+                {isVerifiedUser &&
+                  elig &&
+                  req.id === "profile_3m_complete" && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {[
+                        { label: "Display Name", ok: elig.hasDisplayName },
+                        { label: "Bio", ok: elig.hasBio },
+                        { label: "Profile Pic", ok: elig.hasAvatar },
+                        { label: "Header Image", ok: elig.hasHeader },
+                      ].map((part) => (
+                        <span
+                          key={part.label}
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            part.ok
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-neutral-200 text-neutral-600"
+                          }`}
+                        >
+                          {part.label} {part.ok ? "✓" : "•"}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <p className="text-xs font-extrabold text-neutral-950">
+            {CREATOR_PAYOUTS_COMING_SOON_NOTICE}
+          </p>
+          {accountOverview?.isVerified ? (
+            <Link
+              href={
+                accountOverview.handle
+                  ? `/${encodeURIComponent(accountOverview.handle)}/creator-rank`
+                  : "/creator-rank"
+              }
+              className="inline-flex items-center gap-1 text-xs font-extrabold text-[#A36D00] hover:underline"
+            >
+              <span>Open Creator Studio</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          ) : (
+            <span className="text-[11px] font-bold text-neutral-600">
+              Subscribe above to unlock live tracking &amp; your Light Yellow badge
+            </span>
+          )}
+        </div>
+      </section>
 
       {accountLoading && (
         <p className="flex items-center gap-2 text-xs text-neutral-500">

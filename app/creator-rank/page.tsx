@@ -10,6 +10,10 @@ import {
   CreatorRankDiscoveryResponse,
   RankedCreator,
 } from "@/types/creator-rank";
+import {
+  CREATOR_MONETISATION_REQUIREMENTS,
+  CREATOR_PAYOUTS_COMING_SOON_NOTICE,
+} from "@/types/database";
 import { socialStore } from "@/lib/jomvera-store";
 import {
   Area,
@@ -308,10 +312,10 @@ export default function CreatorRankDashboardPage() {
               <p className="mt-2.5 text-xs leading-relaxed text-neutral-300 sm:text-sm">
                 Creator Studio is available on every Jomvera account and unlocks
                 automatically as soon as you subscribe to{" "}
-                <strong className="text-[#FCBC0C]">
+                <strong className="text-[#FEF08A]">
                   Jomvera Creator Pro (₦3,500/month)
                 </strong>{" "}
-                and receive your Yellow Verified badge.
+                and receive your Light Yellow verified badge.
               </p>
 
               <div className="mt-6 grid gap-3 text-left sm:grid-cols-3">
@@ -898,9 +902,23 @@ export default function CreatorRankDashboardPage() {
 
                   <p className="text-xs leading-relaxed text-neutral-600">
                     {isVerifiedSubscriber
-                      ? "Your verified subscription unlocks full content analytics, monetisation tracking, and priority access to Jomvera Creator Bounties."
+                      ? "Your verified Creator Pro subscription with the Light Yellow badge unlocks full content analytics, monetisation eligibility tracking, priority campus reach, and Creator Bounties."
                       : "Get verified to track your content and monetisation analytics, unlock Creator Bounties, and access verified discovery opportunities—without manipulating organic CreatorRank."}
                   </p>
+
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5">
+                    <p className="text-xs font-extrabold text-neutral-950">
+                      {CREATOR_PAYOUTS_COMING_SOON_NOTICE}
+                    </p>
+                    <ul className="mt-2 space-y-1 text-[11px] text-neutral-700">
+                      {CREATOR_MONETISATION_REQUIREMENTS.map((req) => (
+                        <li key={req.id} className="flex items-start gap-1.5">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
+                          <span>{req.title}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
 
                   <div className="space-y-2.5">
                     {dashboard.verifiedOpportunities.map((opp) => {
