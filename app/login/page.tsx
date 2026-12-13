@@ -92,7 +92,7 @@ function LoginForm() {
       {enteringAccount && (
         <JomveraAnimatedSplash subtitle="Opening your account..." />
       )}
-      <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/80 bg-white/82 p-6 shadow-[0_24px_80px_rgba(10,10,10,0.2)] backdrop-blur-md sm:p-8">
+      <div className="jomvera-auth-card relative z-10 w-full max-w-md rounded-3xl border border-white/80 bg-white/82 p-6 shadow-[0_24px_80px_rgba(10,10,10,0.2)] backdrop-blur-md sm:p-8">
         <div className="absolute right-4 top-4 sm:right-5 sm:top-5">
           <ThemeToggle variant="compact" />
         </div>
@@ -137,7 +137,7 @@ function LoginForm() {
                 }}
                 placeholder="you@example.com"
                 autoComplete="email"
-                className="w-full rounded-xl border border-neutral-200 bg-white/95 pl-10 pr-4 py-3 text-sm text-neutral-900 outline-none focus:border-neutral-950 focus:bg-white transition"
+                className="jomvera-auth-input w-full rounded-xl border border-neutral-200 bg-white/95 pl-10 pr-4 py-3 text-sm text-neutral-900 outline-none focus:border-neutral-950 focus:bg-white transition"
               />
             </div>
           </div>
@@ -167,7 +167,7 @@ function LoginForm() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
                 autoComplete="current-password"
-                className="w-full rounded-xl border border-neutral-200 bg-white/95 pl-10 pr-11 py-3 text-sm text-neutral-900 outline-none focus:border-neutral-950 focus:bg-white transition"
+                className="jomvera-auth-input w-full rounded-xl border border-neutral-200 bg-white/95 pl-10 pr-11 py-3 text-sm text-neutral-900 outline-none focus:border-neutral-950 focus:bg-white transition"
               />
               <button
                 type="button"
@@ -190,7 +190,7 @@ function LoginForm() {
               role="checkbox"
               aria-checked={rememberMe}
               onClick={() => setRememberMe((prev) => !prev)}
-              className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-neutral-200 bg-white/90 px-3 py-1.5 text-[11px] font-bold text-neutral-800 transition hover:border-neutral-400"
+              className="jomvera-auth-pill group inline-flex cursor-pointer items-center gap-2 rounded-full border border-neutral-200 bg-white/90 px-3 py-1.5 text-[11px] font-bold text-neutral-800 transition hover:border-neutral-400"
             >
               <span
                 className={`inline-flex h-4 w-4 items-center justify-center rounded-md border transition ${
@@ -208,7 +208,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-neutral-800 disabled:opacity-60 cursor-pointer"
+            className="jomvera-auth-submit w-full inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-neutral-800 disabled:opacity-60 cursor-pointer"
           >
             {loading ? (
               <>

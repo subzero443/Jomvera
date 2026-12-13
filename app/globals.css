@@ -736,3 +736,67 @@ html.dark [class~="bg-[#E9E9EB]"] {
   background-color: #24242c !important;
   color: #fafafa !important;
 }
+
+/* Unified Dark Theme for Login & Register Pages + Vivid Backdrop */
+html.dark .jomvera-auth-backdrop {
+  background-color: #09090b !important;
+}
+
+html.dark .jomvera-auth-backdrop [class~="border-neutral-300/90"] {
+  border-color: #272732 !important;
+}
+
+html.dark .jomvera-auth-veil {
+  background: linear-gradient(
+    to bottom,
+    rgba(9, 9, 11, 0.34),
+    rgba(9, 9, 11, 0.24),
+    rgba(9, 9, 11, 0.44)
+  ) !important;
+}
+
+html.dark .jomvera-auth-card {
+  background-color: rgba(16, 16, 21, 0.92) !important;
+  border-color: rgba(252, 188, 12, 0.26) !important;
+  box-shadow:
+    0 28px 90px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+html.dark .jomvera-auth-input {
+  background-color: #101016 !important;
+  border-color: #2a2a36 !important;
+  color: #fafafa !important;
+}
+
+html.dark .jomvera-auth-input:focus {
+  background-color: #16161f !important;
+  border-color: #fcbc0c !important;
+  box-shadow: 0 0 0 2px rgba(252, 188, 12, 0.2) !important;
+}
+
+html.dark .jomvera-auth-pill {
+  background-color: #14141c !important;
+  border-color: #2a2a36 !important;
+  color: #e4e4e7 !important;
+}
+
+html.dark .jomvera-auth-pill:hover {
+  background-color: #1b1b26 !important;
+  border-color: rgba(252, 188, 12, 0.45) !important;
+}
+
+html.dark .jomvera-auth-submit {
+  background-color: #fef08a !important;
+  border-color: #eab308 !important;
+  color: #09090b !important;
+  box-shadow: 0 10px 28px rgba(252, 188, 12, 0.22) !important;
+}
+
+html.dark .jomvera-auth-submit:hover {
+  background-color: #fde047 !important;
+}
+
+html.dark .jomvera-auth-submit svg {
+  color: #09090b !important;
+}

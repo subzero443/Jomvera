@@ -30,7 +30,7 @@ export default function AuthVividBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-[#F7F6F0]"
+      className="jomvera-auth-backdrop pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-[#F7F6F0]"
     >
       {/* Subtle warm golden ambient highlights */}
       <div className="absolute -left-24 top-10 h-80 w-80 rounded-full bg-[#FCBC0C]/25 blur-3xl" />
@@ -360,8 +360,8 @@ export default function AuthVividBackdrop() {
         </div>
       </div>
 
-      {/* Light Translucent Veil (No Blur): Keeps every screenshot vivid and sharp */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#FAFAF8]/15 via-[#FAFAF8]/12 to-[#FAFAF8]/20" />
+      {/* Adaptive Translucent Veil (No Blur): Keeps every screenshot vivid and sharp */}
+      <div className="jomvera-auth-veil absolute inset-0 bg-gradient-to-b from-[#FAFAF8]/15 via-[#FAFAF8]/12 to-[#FAFAF8]/20" />
     </div>
   );
 }
