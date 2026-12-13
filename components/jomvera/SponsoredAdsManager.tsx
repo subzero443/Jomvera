@@ -175,7 +175,8 @@ export default function SponsoredAdsManager({
   const [billingEmail, setBillingEmail] = useState("");
 
   // Media Upload (Image or Video -> /api/ads/media -> Supabase Storage sponsored-ads-media)
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const [mediaType, setMediaType] = useState<"none" | "image" | "video">(
     "none"
   );
@@ -443,8 +444,11 @@ export default function SponsoredAdsManager({
       );
     } finally {
       setUploadingMedia(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
+      if (imageInputRef.current) {
+        imageInputRef.current.value = "";
+      }
+      if (videoInputRef.current) {
+        videoInputRef.current.value = "";
       }
     }
   };
@@ -961,59 +965,111 @@ export default function SponsoredAdsManager({
             </label>
 
             {/* Image & Video Uploader */}
-            <div className="space-y-2.5 rounded-2xl border border-dashed border-neutral-300 bg-[#FAFAF8] p-4">
+            <div className="space-y-3 rounded-2xl border border-dashed border-neutral-300 bg-[#FAFAF8] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-extrabold text-neutral-900">
-                  <ImagePlus className="h-4 w-4 text-[#E5A00D]" />
-                  <Film className="h-4 w-4 text-[#2563EB]" />
-                  <span>Upload Image or Video</span>
+                  <ImagePlus className="h-4 w-4 text-[#C98E00]" />
+                  <Film className="h-4 w-4 text-[#C98E00]" />
+                  <span>Creative Media (Image or Video Ad)</span>
                 </div>
                 <span className="text-[11px] font-medium text-neutral-500">
-                  Images ≤ {MEDIA_CONFIG.sponsoredAds.imageMaxSizeMB} MB · Videos ≤{" "}
+                  Image ≤ {MEDIA_CONFIG.sponsoredAds.imageMaxSizeMB} MB · Video ≤{" "}
                   {MEDIA_CONFIG.sponsoredAds.videoMaxSizeMB} MB
                 </span>
               </div>
 
+              <p className="text-[11px] leading-relaxed text-neutral-600">
+                Upload an <strong>image banner</strong> for the Campus Feed or a{" "}
+                <strong>promotional video (MP4 / WebM / MOV)</strong> that plays
+                both in the Campus Feed and inside the swipeable Video Player.
+              </p>
+
               <input
-                ref={fileInputRef}
+                ref={imageInputRef}
                 type="file"
-                accept={MEDIA_CONFIG.sponsoredAds.acceptAttr}
+                accept={MEDIA_CONFIG.sponsoredAds.acceptedImageMimeTypes.join(",")}
+                onChange={(e) => void handleMediaFileChange(e)}
+                className="hidden"
+              />
+              <input
+                ref={videoInputRef}
+                type="file"
+                accept={MEDIA_CONFIG.sponsoredAds.acceptedVideoMimeTypes.join(",")}
                 onChange={(e) => void handleMediaFileChange(e)}
                 className="hidden"
               />
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
                   type="button"
                   disabled={uploadingMedia}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-neutral-800 disabled:opacity-60"
+                  onClick={() => imageInputRef.current?.click()}
+                  className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition disabled:opacity-60 ${
+                    mediaType === "image" && mediaUrl
+                      ? "border-[#C98E00] bg-[#F5B800] text-neutral-950 shadow-xs"
+                      : "border-neutral-200 bg-white text-neutral-900 hover:border-[#F5B800] hover:bg-[#F5B800]/15 hover:text-[#C98E00]"
+                  }`}
                 >
                   {uploadingMedia ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FCBC0C]" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Upload className="h-3.5 w-3.5 text-[#FCBC0C]" />
+                    <ImagePlus className="h-4 w-4" />
                   )}
                   <span>
-                    {uploadingMedia
-                      ? "Uploading media..."
-                      : mediaUrl
-                        ? "Replace Image / Video"
-                        : "Select Image or Video"}
+                    {mediaType === "image" && mediaUrl
+                      ? "Replace Ad Image"
+                      : "Upload Ad Image"}
                   </span>
                 </button>
 
-                {mediaUrl && (
+                <button
+                  type="button"
+                  disabled={uploadingMedia}
+                  onClick={() => videoInputRef.current?.click()}
+                  className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition disabled:opacity-60 ${
+                    mediaType === "video" && mediaUrl
+                      ? "border-[#C98E00] bg-[#F5B800] text-neutral-950 shadow-xs"
+                      : "border-neutral-200 bg-white text-neutral-900 hover:border-[#F5B800] hover:bg-[#F5B800]/15 hover:text-[#C98E00]"
+                  }`}
+                >
+                  {uploadingMedia ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Film className="h-4 w-4" />
+                  )}
+                  <span>
+                    {mediaType === "video" && mediaUrl
+                      ? "Replace Ad Video"
+                      : "Upload Ad Video"}
+                  </span>
+                </button>
+              </div>
+
+              {mediaUrl && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5B800]/45 bg-[#F5B800]/15 px-3 py-1 text-[11px] font-extrabold text-[#C98E00]">
+                    {mediaType === "video" ? (
+                      <>
+                        <Play className="h-3 w-3 fill-current" />
+                        <span>Video Ad · Appears in Feed &amp; Video Player</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-3 w-3" />
+                        <span>Image Ad · Appears in Campus Feed</span>
+                      </>
+                    )}
+                  </span>
                   <button
                     type="button"
                     onClick={clearMedia}
-                    className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Remove</span>
                   </button>
-                )}
-              </div>
+                </div>
+              )}
 
               {(mediaNotice || mediaFileName) && (
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">

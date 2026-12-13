@@ -9,9 +9,10 @@ import SharePostModal from "@/components/jomvera/SharePostModal";
 import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import UserAvatar from "@/components/jomvera/UserAvatar";
-import { PostCommentItem, SocialPost } from "@/lib/jomvera-social";
+import { PostCommentItem, SocialPost, SponsorMeta } from "@/lib/jomvera-social";
 import { socialStore } from "@/lib/jomvera-store";
 import { PublicPostViewerContext } from "@/lib/posts/public-post";
+import { getPostPermalinkUrl } from "@/lib/posts/share-utils";
 import {
   formatRemainingAvailability,
   isPostExpired,
@@ -24,15 +25,19 @@ import {
 } from "@/lib/media/active-video-manager";
 import {
   ArrowLeft,
+  ArrowUpRight,
   Bookmark,
   Captions,
+  Check,
   ChevronDown,
   ChevronUp,
   Clock,
+  Download,
   Eye,
   EyeOff,
   Gauge,
   Heart,
+  Link2,
   Loader2,
   Lock,
   Maximize2,
@@ -45,6 +50,7 @@ import {
   RotateCw,
   Send,
   Share2,
+  Sparkles,
   Trash2,
   UserCheck,
   UserPlus,
@@ -95,6 +101,8 @@ interface RawVideoFeedRow {
   reposts_count?: number;
   shares_count?: number;
   is_sponsored?: boolean;
+  sponsor_meta?: unknown;
+  target_campus?: string | null;
   created_at: string;
   deleted_at?: string | null;
   expires_at?: string | null;
@@ -111,6 +119,176 @@ interface RawVideoFeedRow {
     campus?: string | null;
     is_private?: boolean | null;
   } | null;
+}
+
+interface PublicSponsoredVideoAdRow {
+  id: string;
+  advertiserId?: string | null;
+  postId?: string | null;
+  title?: string | null;
+  brandName?: string | null;
+  caption?: string | null;
+  mediaUrl: string;
+  mediaType?: string | null;
+  destinationType?: string | null;
+  destinationUrl?: string | null;
+  ctaLabel?: string | null;
+  targetCampus?: string | null;
+  createdAt?: string | null;
+  advertiser?: {
+    full_name?: string | null;
+    handle?: string | null;
+    avatar_url?: string | null;
+    is_verified?: boolean | null;
+  } | null;
+}
+
+function parseSponsorMeta(raw: unknown): SponsorMeta | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const obj = raw as Record<string, unknown>;
+  const ctaLabel =
+    typeof obj.ctaLabel === "string"
+      ? obj.ctaLabel
+      : typeof obj.cta_label === "string"
+        ? obj.cta_label
+        : "Learn More";
+  const ctaHref =
+    typeof obj.ctaHref === "string"
+      ? obj.ctaHref
+      : typeof obj.cta_href === "string"
+        ? obj.cta_href
+        : typeof obj.destinationUrl === "string"
+          ? obj.destinationUrl
+          : "/discover";
+  const rawFormat =
+    typeof obj.adFormat === "string" ? obj.adFormat : "Promotional Video";
+  const adFormat: SponsorMeta["adFormat"] =
+    rawFormat === "Sponsored Post" ||
+    rawFormat === "Promotional Video" ||
+    rawFormat === "Campus Campaign" ||
+    rawFormat === "Event Promotion"
+      ? rawFormat
+      : "Promotional Video";
+  const rawDest =
+    typeof obj.destinationType === "string" ? obj.destinationType : undefined;
+  const destinationType: SponsorMeta["destinationType"] =
+    rawDest === "website" || rawDest === "whatsapp" || rawDest === "contact"
+      ? rawDest
+      : undefined;
+  const targetCampuses = Array.isArray(obj.targetCampuses)
+    ? obj.targetCampuses.filter((c): c is string => typeof c === "string")
+    : typeof obj.targetCampus === "string" && obj.targetCampus.trim()
+      ? [obj.targetCampus.trim()]
+      : ["All Campuses in Nigeria"];
+
+  return {
+    campaignId:
+      typeof obj.campaignId === "string"
+        ? obj.campaignId
+        : typeof obj.campaign_id === "string"
+          ? obj.campaign_id
+          : undefined,
+    adFormat,
+    ctaLabel: ctaLabel || "Learn More",
+    ctaHref: ctaHref || "/discover",
+    destinationType,
+    targetCampuses,
+  };
+}
+
+function mapSponsoredVideoAdToPost(ad: PublicSponsoredVideoAdRow): SocialPost {
+  const brand = (ad.brandName || ad.title || "Campus Brand").trim();
+  const authorHandle = ad.advertiser?.handle || "jomvera";
+  const createdAtIso = ad.createdAt || new Date().toISOString();
+  const campus = ad.targetCampus || "All Campuses in Nigeria";
+  const destinationType: SponsorMeta["destinationType"] =
+    ad.destinationType === "website" ||
+    ad.destinationType === "whatsapp" ||
+    ad.destinationType === "contact"
+      ? ad.destinationType
+      : "website";
+  return {
+    id: ad.postId || `ad-campaign-${ad.id}`,
+    authorId: ad.advertiserId || `ad-${ad.id}`,
+    authorName: brand,
+    authorHandle,
+    authorAvatar: ad.advertiser?.avatar_url || "",
+    authorBadge: "Business",
+    authorCampus: campus,
+    isPrivateAuthor: false,
+    isSponsored: true,
+    sponsorMeta: {
+      campaignId: ad.id,
+      adFormat: "Promotional Video",
+      ctaLabel: ad.ctaLabel || "Learn More",
+      ctaHref: ad.destinationUrl || "/discover",
+      destinationType,
+      targetCampuses: [campus],
+    },
+    pillar: "entertainment",
+    contentType: "short_video",
+    caption: ad.caption || ad.title || "",
+    hashtags: [],
+    mentions: [],
+    media: [
+      {
+        id: `ad-vid-${ad.id}`,
+        type: "video",
+        url: ad.mediaUrl,
+      },
+    ],
+    likesCount: 0,
+    commentsCount: 0,
+    repostsCount: 0,
+    sharesCount: 0,
+    createdAtIso,
+    timestampLabel: "Sponsored",
+    deletedAt: null,
+    expiresAt: null,
+    expiredAt: null,
+    storageProvider: "supabase",
+    storagePath: null,
+    deletionStatus: "active",
+    comments: [],
+  };
+}
+
+function interleaveSponsoredVideos(
+  primary: SocialPost,
+  organics: SocialPost[],
+  sponsoredAds: SocialPost[]
+): SocialPost[] {
+  const base = [primary, ...organics];
+  if (sponsoredAds.length === 0) return base;
+
+  const existingIds = new Set(base.map((p) => p.id));
+  const existingCampaignIds = new Set(
+    base
+      .map((p) => p.sponsorMeta?.campaignId)
+      .filter((id): id is string => Boolean(id))
+  );
+
+  const freshAds = sponsoredAds.filter(
+    (ad) =>
+      !existingIds.has(ad.id) &&
+      (!ad.sponsorMeta?.campaignId ||
+        !existingCampaignIds.has(ad.sponsorMeta.campaignId))
+  );
+  if (freshAds.length === 0) return base;
+
+  const result: SocialPost[] = [];
+  let adIdx = 0;
+
+  // Show a sponsored video after every 2 organic videos (or right after the 1st if only 1 organic video exists)
+  const interval = base.length <= 2 ? 1 : 2;
+  for (let i = 0; i < base.length; i++) {
+    result.push(base[i]);
+    if ((i + 1) % interval === 0 && adIdx < freshAds.length) {
+      result.push(freshAds[adIdx]);
+      adIdx += 1;
+    }
+  }
+  return result;
 }
 
 function mapVideoFeedRow(row: RawVideoFeedRow): SocialPost | null {
@@ -136,20 +314,31 @@ function mapVideoFeedRow(row: RawVideoFeedRow): SocialPost | null {
           : `${Math.floor(ageMinutes / 1440)}d`;
 
   const authorHandle = row.author?.handle || "member";
+  const sponsorMeta = parseSponsorMeta(row.sponsor_meta);
+  const rawSponsorBrand =
+    row.sponsor_meta && typeof row.sponsor_meta === "object"
+      ? (row.sponsor_meta as Record<string, unknown>).brandName ||
+        (row.sponsor_meta as Record<string, unknown>).brand_name
+      : undefined;
   return {
     id: row.id,
     authorId: row.author_id,
-    authorName: row.author?.full_name || authorHandle,
+    authorName:
+      (typeof rawSponsorBrand === "string" && rawSponsorBrand.trim()) ||
+      row.author?.full_name ||
+      authorHandle,
     authorHandle,
     authorAvatar: row.author?.avatar_url || "",
-    authorBadge: row.author?.is_verified
-      ? row.author.subscription_tier === "BUSINESS"
+    authorBadge:
+      row.is_sponsored || row.author?.subscription_tier === "BUSINESS"
         ? "Business"
-        : "Verified"
-      : null,
-    authorCampus: row.author?.campus || undefined,
+        : row.author?.is_verified
+          ? "Verified"
+          : null,
+    authorCampus: row.target_campus || row.author?.campus || undefined,
     isPrivateAuthor: Boolean(row.author?.is_private),
     isSponsored: Boolean(row.is_sponsored),
+    sponsorMeta,
     pillar: row.pillar || "entertainment",
     contentType: row.content_type,
     caption: row.content || "",
@@ -181,7 +370,7 @@ function renderCaption(caption: string) {
           key={idx}
           href={`/home?q=${encodeURIComponent(part)}`}
           onClick={(e) => e.stopPropagation()}
-          className="font-bold text-[#FEF08A] hover:underline"
+          className="font-bold text-[#FFD23F] hover:underline"
         >
           {part}
         </Link>
@@ -213,6 +402,7 @@ interface VideoSlideProps {
   playbackRate: number;
   cleanMode: boolean;
   isOwner: boolean;
+  isViewerVerified: boolean;
   isLiked: boolean;
   isReposted: boolean;
   isSaved: boolean;
@@ -229,6 +419,11 @@ interface VideoSlideProps {
   onToggleFollow: () => void;
   onOpenComments: () => void;
   onOpenShare: () => void;
+  onRequestVerifiedDownload: () => void;
+  onTrackSponsoredEvent: (
+    campaignId: string,
+    eventType: "impression" | "click" | "engagement"
+  ) => void;
   onDeleteOwnPost?: () => void;
 }
 
@@ -240,6 +435,7 @@ function VideoSlideCard({
   playbackRate,
   cleanMode,
   isOwner,
+  isViewerVerified,
   isLiked,
   isReposted,
   isSaved,
@@ -256,6 +452,8 @@ function VideoSlideCard({
   onToggleFollow,
   onOpenComments,
   onOpenShare,
+  onRequestVerifiedDownload,
+  onTrackSponsoredEvent,
   onDeleteOwnPost,
 }: VideoSlideProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -263,6 +461,7 @@ function VideoSlideCard({
   const lastTapRef = useRef<number>(0);
   const tapTimerRef = useRef<number | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
+  const impressionTrackedRef = useRef<boolean>(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
@@ -274,6 +473,18 @@ function VideoSlideCard({
   const [playbackError, setPlaybackError] = useState("");
   const [heartBurst, setHeartBurst] = useState(false);
   const [seekHint, setSeekHint] = useState<string | null>(null);
+  const [downloadingVideo, setDownloadingVideo] = useState(false);
+  const [downloadedVideo, setDownloadedVideo] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  // Track Sponsored Video Ad impression once when snapped into view
+  useEffect(() => {
+    const campaignId = slidePost.sponsorMeta?.campaignId;
+    if (!isActive || !slidePost.isSponsored || !campaignId) return;
+    if (impressionTrackedRef.current) return;
+    impressionTrackedRef.current = true;
+    onTrackSponsoredEvent(campaignId, "impression");
+  }, [isActive, onTrackSponsoredEvent, slidePost.isSponsored, slidePost.sponsorMeta?.campaignId]);
 
   useEffect(() => {
     return () => {
@@ -497,6 +708,81 @@ function VideoSlideCard({
   const media = slidePost.media[0];
   if (!media) return null;
 
+  const isSyntheticAdSlide = slidePost.id.startsWith("ad-campaign-");
+
+  const handleCopyVideoLink = async () => {
+    const shareTargetUrl =
+      isSyntheticAdSlide && slidePost.sponsorMeta?.ctaHref
+        ? /^https?:\/\//i.test(slidePost.sponsorMeta.ctaHref)
+          ? slidePost.sponsorMeta.ctaHref
+          : `${window.location.origin}${slidePost.sponsorMeta.ctaHref}`
+        : getPostPermalinkUrl(slidePost.id);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareTargetUrl);
+      } else {
+        const input = document.createElement("textarea");
+        input.value = shareTargetUrl;
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand("copy");
+        input.remove();
+      }
+      setCopiedLink(true);
+      showTransientHint("Link copied!");
+      window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      showTransientHint("Unable to copy");
+    }
+  };
+
+  const handleDownloadVideo = async () => {
+    if (!isViewerVerified) {
+      onRequestVerifiedDownload();
+      return;
+    }
+    if (downloadingVideo) return;
+    setDownloadingVideo(true);
+    try {
+      const safeHandle = (slidePost.authorHandle || "creator").replace(
+        /[^a-zA-Z0-9_-]/g,
+        ""
+      );
+      const fileName = `jomvera-${safeHandle}-${slidePost.id.slice(0, 8)}.mp4`;
+      const response = await fetch(media.url);
+      if (!response.ok) throw new Error("Download failed");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
+      setDownloadedVideo(true);
+      showTransientHint("Video saved");
+      window.setTimeout(() => setDownloadedVideo(false), 2600);
+    } catch {
+      // Fallback direct download link for cross-origin video URLs
+      const anchor = document.createElement("a");
+      anchor.href = media.url;
+      anchor.target = "_blank";
+      anchor.rel = "noreferrer";
+      anchor.download = `jomvera-video-${slidePost.id.slice(0, 8)}.mp4`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setDownloadedVideo(true);
+      showTransientHint("Download started");
+      window.setTimeout(() => setDownloadedVideo(false), 2600);
+    } finally {
+      setDownloadingVideo(false);
+    }
+  };
+
   const progressPercent =
     duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
 
@@ -507,16 +793,16 @@ function VideoSlideCard({
 
   return (
     <div className="mx-auto flex h-full w-full max-w-[680px] flex-col justify-center px-0 py-0 sm:px-4 sm:py-3">
-      <div className="flex h-full max-h-[880px] flex-col overflow-hidden bg-white shadow-[0_24px_70px_-24px_rgba(10,10,15,0.28)] sm:rounded-[30px] sm:border sm:border-neutral-200/90">
-        {/* Cinema Video Stage */}
+      <div className="jomvera-vp-frame flex h-full max-h-[890px] flex-col overflow-hidden bg-neutral-950/80 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:rounded-[32px] sm:border sm:border-white/20">
+        {/* Ultra-Transparent Cinema Video Stage */}
         <div
           ref={stageRef}
-          className="relative flex flex-1 min-h-0 w-full items-center justify-center overflow-hidden bg-[#07070A]"
+          className="relative flex flex-1 min-h-0 w-full items-center justify-center overflow-hidden bg-[#050508]"
         >
-          {/* Subtle Ambient Radial Glow */}
+          {/* Subtle Ambient Gold Radial Glow */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_15%,rgba(252,188,12,0.14),transparent_55%),radial-gradient(circle_at_50%_100%,rgba(0,0,0,0.65),transparent_55%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(245,184,0,0.14),transparent_55%),radial-gradient(circle_at_50%_100%,rgba(0,0,0,0.58),transparent_60%)]"
           />
 
           <video
@@ -555,49 +841,57 @@ function VideoSlideCard({
             className="relative z-10 h-full w-full cursor-pointer object-contain"
           />
 
-          {/* Top & Bottom Cinema Vignettes for effortless HUD contrast */}
+          {/* Feather-Light Vignettes so the video shines through transparently */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-24 bg-gradient-to-b from-black/55 via-black/20 to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-20 bg-gradient-to-b from-black/40 via-black/10 to-transparent"
           />
           {!cleanMode && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-56 bg-gradient-to-t from-black/75 via-black/30 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-56 bg-gradient-to-t from-black/65 via-black/22 to-transparent"
             />
           )}
 
-          {/* Upper-Left Sound Pill + Live Audio Wave Indicator */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleMute();
-            }}
-            aria-label={isMuted ? "Unmute video" : "Mute video"}
-            title={isMuted ? "Unmute (M)" : "Mute (M)"}
-            className="absolute left-3.5 top-3.5 z-20 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-neutral-950/65 px-3 text-[#FEF08A] shadow-lg backdrop-blur-xl transition hover:scale-105 hover:bg-neutral-950/85 active:scale-95"
-          >
-            {isMuted ? (
-              <VolumeX className="h-4.5 w-4.5 text-[#FCBC0C]" />
-            ) : (
-              <Volume2 className="h-4.5 w-4.5 text-[#FEF08A]" />
-            )}
-            {!isMuted && isPlaying ? (
-              <span className="flex items-end gap-0.5 h-3" aria-hidden="true">
-                <span className="w-0.5 h-2 animate-pulse rounded-full bg-[#FEF08A]" />
-                <span className="w-0.5 h-3 animate-pulse rounded-full bg-[#FCBC0C]" />
-                <span className="w-0.5 h-1.5 animate-pulse rounded-full bg-[#FEF08A]" />
-              </span>
-            ) : (
-              <span className="text-[10px] font-extrabold tracking-wide text-white/90">
-                {isMuted ? "Muted" : "Sound"}
-              </span>
-            )}
-          </button>
+          {/* Upper-Left Ultra-Transparent Sound Pill + Optional Sponsored Tag */}
+          <div className="absolute left-3.5 top-3.5 z-20 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleMute();
+              }}
+              aria-label={isMuted ? "Unmute video" : "Mute video"}
+              title={isMuted ? "Unmute (M)" : "Mute (M)"}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-black/28 px-3 text-[#FFD23F] shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl transition hover:scale-105 hover:border-[#F5B800]/65 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] active:scale-95"
+            >
+              {isMuted ? (
+                <VolumeX className="h-4.5 w-4.5 text-[#F5B800]" />
+              ) : (
+                <Volume2 className="h-4.5 w-4.5 text-[#FFD23F]" />
+              )}
+              {!isMuted && isPlaying ? (
+                <span className="flex items-end gap-0.5 h-3" aria-hidden="true">
+                  <span className="w-0.5 h-2 animate-pulse rounded-full bg-[#FFD23F]" />
+                  <span className="w-0.5 h-3 animate-pulse rounded-full bg-[#F5B800]" />
+                  <span className="w-0.5 h-1.5 animate-pulse rounded-full bg-[#FFD23F]" />
+                </span>
+              ) : (
+                <span className="text-[10px] font-extrabold tracking-wide text-white/90">
+                  {isMuted ? "Muted" : "Sound"}
+                </span>
+              )}
+            </button>
 
-          {/* Upper-Right Floating Glass Cinema Control Island */}
-          <div className="absolute right-3.5 top-3.5 z-20 flex items-center gap-1 rounded-full border border-white/20 bg-neutral-950/60 p-1 shadow-lg backdrop-blur-xl">
+            {slidePost.isSponsored && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#F5B800]/70 bg-[#F5B800]/90 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-neutral-950 shadow-md backdrop-blur-md">
+                Sponsored
+              </span>
+            )}
+          </div>
+
+          {/* Upper-Right Ultra-Transparent Glass Cinema Control Island */}
+          <div className="absolute right-3.5 top-3.5 z-20 flex items-center gap-1 rounded-full border border-white/22 bg-black/28 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl">
             <button
               type="button"
               onClick={(e) => {
@@ -606,7 +900,7 @@ function VideoSlideCard({
               }}
               aria-label={`Playback speed ${playbackRate}x`}
               title="Change playback speed"
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-black text-[#FEF08A] transition hover:bg-white/15"
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-black text-[#FFD23F] transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
             >
               <Gauge className="h-3.5 w-3.5" />
               <span className="tabular-nums">{playbackRate}×</span>
@@ -623,8 +917,8 @@ function VideoSlideCard({
               title={showCaptions ? "Hide captions" : "Show captions"}
               className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition ${
                 showCaptions
-                  ? "bg-[#FEF08A] text-neutral-950 shadow-xs"
-                  : "text-white/85 hover:bg-white/15 hover:text-[#FEF08A]"
+                  ? "bg-[#F5B800] text-neutral-950 shadow-xs"
+                  : "text-white/90 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
               }`}
             >
               <Captions className="h-4 w-4" />
@@ -641,8 +935,8 @@ function VideoSlideCard({
               title={cleanMode ? "Show details" : "Cinema clean view"}
               className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition ${
                 cleanMode
-                  ? "bg-[#FCBC0C] text-neutral-950"
-                  : "text-white/85 hover:bg-white/15 hover:text-[#FEF08A]"
+                  ? "bg-[#F5B800] text-neutral-950"
+                  : "text-white/90 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
               }`}
             >
               {cleanMode ? (
@@ -660,7 +954,7 @@ function VideoSlideCard({
               }}
               aria-label="Picture in Picture"
               title="Picture-in-Picture"
-              className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/85 transition hover:bg-white/15 hover:text-[#FEF08A] sm:inline-flex"
+              className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/90 transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F] sm:inline-flex"
             >
               <PictureInPicture2 className="h-4 w-4" />
             </button>
@@ -673,7 +967,7 @@ function VideoSlideCard({
               }}
               aria-label="Fullscreen"
               title="Fullscreen"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/85 transition hover:bg-white/15 hover:text-[#FEF08A]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/90 transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
             >
               <Maximize2 className="h-4 w-4" />
             </button>
@@ -681,8 +975,8 @@ function VideoSlideCard({
 
           {/* Buffering Spinner */}
           {isBuffering && isPlaying && (
-            <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-950/75 p-3.5 backdrop-blur-md">
-              <Loader2 className="h-7 w-7 animate-spin text-[#FCBC0C]" />
+            <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-black/40 p-3.5 backdrop-blur-xl">
+              <Loader2 className="h-7 w-7 animate-spin text-[#F5B800]" />
             </div>
           )}
 
@@ -692,275 +986,420 @@ function VideoSlideCard({
               aria-hidden="true"
               className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 animate-ping"
             >
-              <Heart className="h-20 w-20 fill-rose-500 text-rose-400 drop-shadow-[0_8px_24px_rgba(244,63,94,0.65)]" />
+              <Heart className="h-20 w-20 fill-[#F5B800] text-[#FFD23F] drop-shadow-[0_8px_24px_rgba(245,184,0,0.7)]" />
             </div>
           )}
 
-          {/* ±5s Seek Indicator Toast */}
+          {/* Transient Toast (±5s / Link copied / Video saved) */}
           {seekHint && (
-            <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#FCBC0C]/50 bg-neutral-950/85 px-4 py-1.5 text-sm font-black text-[#FEF08A] shadow-xl backdrop-blur-md">
+            <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#F5B800]/60 bg-black/55 px-4 py-1.5 text-sm font-black text-[#FFD23F] shadow-xl backdrop-blur-xl">
               {seekHint}
             </div>
           )}
 
-          {/* Center Tactile Play Orb when Paused */}
+          {/* Center Ultra-Transparent Play Orb when Paused */}
           {!isPlaying && !seekHint && (
             <button
               type="button"
               onClick={() => void togglePlayPause()}
               aria-label="Play video"
-              className="absolute left-1/2 top-1/2 z-20 inline-flex h-[70px] w-[70px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#FEF08A]/80 bg-neutral-950/75 text-[#FEF08A] shadow-[0_14px_45px_rgba(0,0,0,0.55)] backdrop-blur-xl transition hover:scale-108 hover:bg-neutral-950 active:scale-95"
+              className="absolute left-1/2 top-1/2 z-20 inline-flex h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#F5B800]/75 bg-black/38 text-[#FFD23F] shadow-[0_14px_45px_rgba(0,0,0,0.45)] backdrop-blur-xl transition hover:scale-108 hover:bg-[#F5B800]/25 hover:border-[#FFD23F] active:scale-95"
             >
-              <Play className="ml-1 h-8 w-8 fill-[#FCBC0C] text-[#FEF08A]" />
+              <Play className="ml-1 h-8 w-8 fill-[#F5B800] text-[#FFD23F]" />
             </button>
           )}
 
           {playbackError && (
             <p
               role="alert"
-              className="absolute left-4 right-4 top-16 z-20 rounded-2xl border border-rose-300 bg-rose-50/95 px-4 py-2.5 text-center text-xs font-bold text-rose-800 shadow-lg backdrop-blur-md"
+              className="absolute left-4 right-4 top-16 z-20 rounded-2xl border border-rose-300/60 bg-rose-950/75 px-4 py-2.5 text-center text-xs font-bold text-rose-100 shadow-lg backdrop-blur-xl"
             >
               {playbackError}
             </p>
           )}
 
-          {/* FROSTED APPLE-GLASS CREATOR PROFILE + INTEGRATED 5-ACTION BAR */}
-          {!cleanMode && (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="absolute inset-x-3 bottom-3 z-20 rounded-[26px] border border-white/20 bg-neutral-950/58 p-3.5 text-white shadow-[0_20px_50px_rgba(0,0,0,0.55)] ring-1 ring-white/10 backdrop-blur-2xl sm:inset-x-4 sm:bottom-4 sm:p-4"
-            >
-              {/* Creator Profile Row */}
-              <div className="flex items-center justify-between gap-2.5">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <Link
-                    href={`/${encodeURIComponent(slidePost.authorHandle)}/profile`}
-                    className="shrink-0"
-                  >
-                    <UserAvatar
-                      src={slidePost.authorAvatar}
-                      name={slidePost.authorName}
-                      handle={slidePost.authorHandle}
-                      shape={
-                        slidePost.authorBadge === "Business"
-                          ? "business"
-                          : "circle"
-                      }
-                      className="h-10 w-10 ring-2 ring-[#FEF08A]/60"
-                      textClassName="text-xs"
-                    />
-                  </Link>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <Link
-                        href={`/${encodeURIComponent(slidePost.authorHandle)}/profile`}
-                        className="truncate text-sm font-black tracking-tight text-white hover:underline"
-                      >
-                        {slidePost.authorName}
-                      </Link>
-                      {slidePost.authorBadge && (
-                        <VerifiedTick
-                          variant={
-                            slidePost.authorBadge === "Business"
-                              ? "business"
-                              : "creator"
-                          }
-                          className="h-4 w-4 shrink-0"
-                        />
-                      )}
+          {/* ULTRA-TRANSPARENT LIQUID-GLASS CREATOR CARD + INTEGRATED ACTION DOCK + SCRUBBER */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="absolute inset-x-2.5 bottom-2.5 z-20 space-y-2 sm:inset-x-3.5 sm:bottom-3.5"
+          >
+            {!cleanMode && (
+              <div className="rounded-[26px] border border-white/20 bg-black/26 p-3 text-white shadow-[0_18px_48px_rgba(0,0,0,0.34)] ring-1 ring-white/10 backdrop-blur-2xl sm:p-3.5">
+                {/* Creator / Advertiser Profile Row */}
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Link
+                      href={`/${encodeURIComponent(slidePost.authorHandle)}/profile`}
+                      className="shrink-0"
+                    >
+                      <UserAvatar
+                        src={slidePost.authorAvatar}
+                        name={slidePost.authorName}
+                        handle={slidePost.authorHandle}
+                        shape={
+                          slidePost.authorBadge === "Business"
+                            ? "business"
+                            : "circle"
+                        }
+                        className="h-10 w-10 ring-2 ring-[#F5B800]/70"
+                        textClassName="text-xs"
+                      />
+                    </Link>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          href={`/${encodeURIComponent(slidePost.authorHandle)}/profile`}
+                          className="truncate text-sm font-black tracking-tight text-white drop-shadow-xs hover:text-[#FFD23F]"
+                        >
+                          {slidePost.authorName}
+                        </Link>
+                        {slidePost.authorBadge && (
+                          <VerifiedTick
+                            variant={
+                              slidePost.authorBadge === "Business"
+                                ? "business"
+                                : "creator"
+                            }
+                            className="h-4 w-4 shrink-0"
+                          />
+                        )}
+                      </div>
+                      <p className="truncate text-[11px] font-bold text-white/80">
+                        {slidePost.isSponsored ? (
+                          <>
+                            <span className="text-[#FFD23F]">Sponsored</span>
+                            {slidePost.authorCampus
+                              ? ` · ${slidePost.authorCampus}`
+                              : ""}
+                          </>
+                        ) : (
+                          <>
+                            @{slidePost.authorHandle}
+                            {slidePost.authorCampus
+                              ? ` · ${slidePost.authorCampus}`
+                              : ""}
+                          </>
+                        )}
+                      </p>
                     </div>
-                    <p className="truncate text-[11px] font-bold text-white/75">
-                      @{slidePost.authorHandle}
-                      {slidePost.authorCampus
-                        ? ` · ${slidePost.authorCampus}`
-                        : ""}
-                    </p>
                   </div>
+
+                  {!isOwner && !slidePost.isSponsored && (
+                    <button
+                      type="button"
+                      onClick={onToggleFollow}
+                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3.5 py-1.5 text-[11px] font-black transition active:scale-95 ${
+                        isFollowing
+                          ? "border border-white/30 bg-white/12 text-white hover:border-[#F5B800]/60 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                          : "bg-[#F5B800] text-neutral-950 shadow-xs hover:bg-[#FFD23F]"
+                      }`}
+                    >
+                      {isFollowing ? (
+                        <>
+                          <UserCheck className="h-3.5 w-3.5" />
+                          <span>Following</span>
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus className="h-3.5 w-3.5" />
+                          <span>Follow</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
 
-                {!isOwner && (
+                {/* Toggleable Caption */}
+                {showCaptions && slidePost.caption && (
+                  <p className="mt-2 max-h-16 overflow-y-auto whitespace-pre-line text-xs leading-relaxed text-white/95 drop-shadow-xs sm:text-[13px]">
+                    {renderCaption(slidePost.caption)}
+                  </p>
+                )}
+
+                {/* Sponsored Video Ad CTA Button */}
+                {slidePost.isSponsored && slidePost.sponsorMeta && (
+                  <div className="mt-2.5">
+                    {/^(https?:\/\/|mailto:|tel:)/i.test(
+                      slidePost.sponsorMeta.ctaHref
+                    ) ? (
+                      <a
+                        href={slidePost.sponsorMeta.ctaHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => {
+                          if (slidePost.sponsorMeta?.campaignId) {
+                            onTrackSponsoredEvent(
+                              slidePost.sponsorMeta.campaignId,
+                              "click"
+                            );
+                          }
+                        }}
+                        className="flex items-center justify-between rounded-2xl border border-[#F5B800]/70 bg-[#F5B800]/90 px-3.5 py-2 text-xs font-black text-neutral-950 shadow-md backdrop-blur-md transition hover:bg-[#FFD23F]"
+                      >
+                        <span className="truncate">
+                          {slidePost.sponsorMeta.ctaLabel}
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0" />
+                      </a>
+                    ) : (
+                      <Link
+                        href={slidePost.sponsorMeta.ctaHref}
+                        onClick={() => {
+                          if (slidePost.sponsorMeta?.campaignId) {
+                            onTrackSponsoredEvent(
+                              slidePost.sponsorMeta.campaignId,
+                              "click"
+                            );
+                          }
+                        }}
+                        className="flex items-center justify-between rounded-2xl border border-[#F5B800]/70 bg-[#F5B800]/90 px-3.5 py-2 text-xs font-black text-neutral-950 shadow-md backdrop-blur-md transition hover:bg-[#FFD23F]"
+                      >
+                        <span className="truncate">
+                          {slidePost.sponsorMeta.ctaLabel}
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0" />
+                      </Link>
+                    )}
+                  </div>
+                )}
+
+                {/* Integrated 7-Action Transparent Glass Dock with Gold Yellow Hovers */}
+                <div className="mt-2.5 grid grid-cols-7 gap-1 border-t border-white/15 pt-2 text-[11px] font-extrabold">
                   <button
                     type="button"
-                    onClick={onToggleFollow}
-                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3.5 py-1.5 text-[11px] font-black transition active:scale-95 ${
-                      isFollowing
-                        ? "border border-white/30 bg-white/12 text-white hover:bg-white/22"
-                        : "bg-[#FEF08A] text-neutral-950 shadow-xs hover:bg-[#FDE047]"
+                    onClick={() => {
+                      onToggleLike();
+                      if (
+                        slidePost.isSponsored &&
+                        slidePost.sponsorMeta?.campaignId &&
+                        !isLiked
+                      ) {
+                        onTrackSponsoredEvent(
+                          slidePost.sponsorMeta.campaignId,
+                          "engagement"
+                        );
+                      }
+                    }}
+                    aria-label="Like video"
+                    title="Like"
+                    className={`flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
+                      isLiked
+                        ? "bg-[#F5B800]/28 text-[#FFD23F] ring-1 ring-[#F5B800]/55"
+                        : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
                     }`}
                   >
-                    {isFollowing ? (
-                      <>
-                        <UserCheck className="h-3.5 w-3.5" />
-                        <span>Following</span>
-                      </>
+                    <Heart
+                      className={`h-4 w-4 shrink-0 ${
+                        isLiked ? "fill-[#F5B800] text-[#FFD23F]" : ""
+                      }`}
+                    />
+                    <span className="hidden tabular-nums sm:inline">
+                      {slidePost.likesCount}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onOpenComments}
+                    aria-label="Open comments"
+                    title="Comments"
+                    className="flex cursor-pointer items-center justify-center gap-1 rounded-2xl bg-white/10 py-2 text-white/92 transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50 active:scale-95"
+                  >
+                    <MessageCircle className="h-4 w-4 shrink-0" />
+                    <span className="hidden tabular-nums sm:inline">
+                      {commentsDisplayCount}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onToggleRepost();
+                      if (
+                        slidePost.isSponsored &&
+                        slidePost.sponsorMeta?.campaignId &&
+                        !isReposted
+                      ) {
+                        onTrackSponsoredEvent(
+                          slidePost.sponsorMeta.campaignId,
+                          "engagement"
+                        );
+                      }
+                    }}
+                    aria-label="Repost video"
+                    title="Repost"
+                    className={`flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
+                      isReposted
+                        ? "bg-[#F5B800]/28 text-[#FFD23F] ring-1 ring-[#F5B800]/55"
+                        : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
+                    }`}
+                  >
+                    <Repeat2 className="h-4 w-4 shrink-0" />
+                    <span className="hidden tabular-nums sm:inline">
+                      {slidePost.repostsCount}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onToggleSave}
+                    aria-label={isSaved ? "Remove saved video" : "Save video"}
+                    title={isSaved ? "Saved" : "Save"}
+                    className={`flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
+                      isSaved
+                        ? "bg-[#F5B800]/28 text-[#FFD23F] ring-1 ring-[#F5B800]/55"
+                        : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
+                    }`}
+                  >
+                    <Bookmark
+                      className={`h-4 w-4 shrink-0 ${
+                        isSaved ? "fill-[#F5B800] text-[#FFD23F]" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {/* Verified-Only Video Download Button */}
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadVideo()}
+                    disabled={downloadingVideo}
+                    aria-label={
+                      isViewerVerified
+                        ? "Download video"
+                        : "Download video (Verified users only)"
+                    }
+                    title={
+                      isViewerVerified
+                        ? "Download video"
+                        : "Verified Creator Pro only — tap to learn more"
+                    }
+                    className={`relative flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
+                      downloadedVideo
+                        ? "bg-[#F5B800]/30 text-[#FFD23F] ring-1 ring-[#F5B800]/60"
+                        : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
+                    } disabled:opacity-60`}
+                  >
+                    {downloadingVideo ? (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#FFD23F]" />
+                    ) : downloadedVideo ? (
+                      <Check className="h-4 w-4 shrink-0 text-[#FFD23F]" />
                     ) : (
-                      <>
-                        <UserPlus className="h-3.5 w-3.5" />
-                        <span>Follow</span>
-                      </>
+                      <Download className="h-4 w-4 shrink-0" />
+                    )}
+                    {!isViewerVerified && (
+                      <Lock className="absolute right-1 top-1 h-2.5 w-2.5 text-[#FFD23F]" />
                     )}
                   </button>
-                )}
-              </div>
 
-              {/* Toggleable Caption */}
-              {showCaptions && slidePost.caption && (
-                <p className="mt-2.5 max-h-20 overflow-y-auto whitespace-pre-line text-xs leading-relaxed text-white/95 sm:text-[13px]">
-                  {renderCaption(slidePost.caption)}
-                </p>
-              )}
-
-              {/* Integrated 5-Button Action Dock: Like · Comment · Repost · Save · Share */}
-              <div className="mt-3 grid grid-cols-5 gap-1.5 border-t border-white/15 pt-2.5 text-[11px] font-extrabold">
-                <button
-                  type="button"
-                  onClick={onToggleLike}
-                  aria-label="Like video"
-                  className={`flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
-                    isLiked
-                      ? "bg-rose-500/25 text-rose-300 ring-1 ring-rose-400/35"
-                      : "bg-white/8 text-white/90 hover:bg-white/16"
-                  }`}
-                >
-                  <Heart
-                    className={`h-4 w-4 shrink-0 ${
-                      isLiked ? "fill-rose-400 text-rose-400" : ""
+                  {/* Free 1-Tap Copy Video Link (Available to Everyone) */}
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyVideoLink()}
+                    aria-label="Copy video link"
+                    title={copiedLink ? "Link copied!" : "Copy video link"}
+                    className={`flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
+                      copiedLink
+                        ? "bg-[#F5B800]/30 text-[#FFD23F] ring-1 ring-[#F5B800]/60"
+                        : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
                     }`}
-                  />
-                  <span className="tabular-nums">{slidePost.likesCount}</span>
-                </button>
+                  >
+                    {copiedLink ? (
+                      <Check className="h-4 w-4 shrink-0 text-[#FFD23F]" />
+                    ) : (
+                      <Link2 className="h-4 w-4 shrink-0" />
+                    )}
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={onOpenComments}
-                  aria-label="Open comments"
-                  className="flex cursor-pointer items-center justify-center gap-1 rounded-2xl bg-white/8 py-2 text-white/90 transition hover:bg-white/16 active:scale-95"
-                >
-                  <MessageCircle className="h-4 w-4 shrink-0" />
-                  <span className="tabular-nums">{commentsDisplayCount}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onToggleRepost}
-                  aria-label="Repost video"
-                  className={`flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
-                    isReposted
-                      ? "bg-emerald-500/25 text-emerald-300 ring-1 ring-emerald-400/35"
-                      : "bg-white/8 text-white/90 hover:bg-white/16"
-                  }`}
-                >
-                  <Repeat2 className="h-4 w-4 shrink-0" />
-                  <span className="tabular-nums">{slidePost.repostsCount}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onToggleSave}
-                  aria-label={isSaved ? "Remove saved video" : "Save video"}
-                  className={`flex cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
-                    isSaved
-                      ? "bg-[#FCBC0C]/25 text-[#FEF08A] ring-1 ring-[#FCBC0C]/45"
-                      : "bg-white/8 text-white/90 hover:bg-white/16"
-                  }`}
-                >
-                  <Bookmark
-                    className={`h-4 w-4 shrink-0 ${
-                      isSaved ? "fill-[#FEF08A] text-[#FEF08A]" : ""
-                    }`}
-                  />
-                  <span className="hidden sm:inline">
-                    {isSaved ? "Saved" : "Save"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onOpenShare}
-                  aria-label="Share video"
-                  className="flex cursor-pointer items-center justify-center gap-1 rounded-2xl bg-white/8 py-2 text-[#FEF08A] transition hover:bg-white/16 active:scale-95"
-                >
-                  <Share2 className="h-4 w-4 shrink-0" />
-                  <span className="tabular-nums text-white/95">
-                    {slidePost.sharesCount}
-                  </span>
-                </button>
+                  {/* Free Share Button (Available to Everyone) */}
+                  <button
+                    type="button"
+                    onClick={onOpenShare}
+                    aria-label="Share video"
+                    title="Share video"
+                    className="flex cursor-pointer items-center justify-center gap-1 rounded-2xl bg-white/10 py-2 text-[#FFD23F] transition hover:bg-[#F5B800]/25 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/55 active:scale-95"
+                  >
+                    <Share2 className="h-4 w-4 shrink-0" />
+                    <span className="hidden tabular-nums text-white/95 sm:inline">
+                      {slidePost.sharesCount}
+                    </span>
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
 
-        {/* Modern Precision Playback Deck (No public clock — glowing progress rail + −5s / Play / +5s) */}
-        <div className="border-t border-neutral-200 bg-white px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => skipBySeconds(-5)}
-              aria-label="Rewind 5 seconds"
-              title="Back 5s"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#FAFAF8] text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-100 active:scale-95"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
+            {/* Ultra-Transparent Floating Precision Scrubber Deck (No public duration clock) */}
+            <div className="rounded-full border border-white/18 bg-black/28 px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.3)] backdrop-blur-2xl sm:px-4">
+              <div className="flex items-center gap-2 sm:gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => skipBySeconds(-5)}
+                  aria-label="Rewind 5 seconds"
+                  title="Back 5s"
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/90 transition hover:border-[#F5B800]/60 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] active:scale-95"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
 
-            <button
-              type="button"
-              onClick={() => void togglePlayPause()}
-              aria-label={isPlaying ? "Pause video" : "Play video"}
-              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#FEF08A] text-neutral-950 shadow-xs ring-1 ring-[#EAB308]/60 transition hover:bg-[#FDE047] active:scale-95"
-            >
-              {isPlaying ? (
-                <Pause className="h-4.5 w-4.5 fill-neutral-950 text-neutral-950" />
-              ) : (
-                <Play className="ml-0.5 h-4.5 w-4.5 fill-neutral-950 text-neutral-950" />
-              )}
-            </button>
+                <button
+                  type="button"
+                  onClick={() => void togglePlayPause()}
+                  aria-label={isPlaying ? "Pause video" : "Play video"}
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F5B800] text-neutral-950 shadow-[0_0_18px_rgba(245,184,0,0.45)] transition hover:bg-[#FFD23F] active:scale-95"
+                >
+                  {isPlaying ? (
+                    <Pause className="h-4 w-4 fill-neutral-950 text-neutral-950" />
+                  ) : (
+                    <Play className="ml-0.5 h-4 w-4 fill-neutral-950 text-neutral-950" />
+                  )}
+                </button>
 
-            <button
-              type="button"
-              onClick={() => skipBySeconds(5)}
-              aria-label="Forward 5 seconds"
-              title="Forward 5s"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#FAFAF8] text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-100 active:scale-95"
-            >
-              <RotateCw className="h-3.5 w-3.5" />
-            </button>
+                <button
+                  type="button"
+                  onClick={() => skipBySeconds(5)}
+                  aria-label="Forward 5 seconds"
+                  title="Forward 5s"
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/90 transition hover:border-[#F5B800]/60 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] active:scale-95"
+                >
+                  <RotateCw className="h-3.5 w-3.5" />
+                </button>
 
-            {/* Precision Multi-Layer Glowing Scrubber */}
-            <div className="group/scrub relative flex h-7 flex-1 items-center">
-              <div className="relative h-2 w-full overflow-hidden rounded-full bg-neutral-200 transition-all group-hover/scrub:h-2.5">
-                <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-neutral-300/80 transition-all"
-                  style={{ width: `${bufferedPercent}%` }}
-                />
-                <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#FCBC0C] via-[#FDE047] to-[#E5A00D] shadow-[0_0_10px_rgba(252,188,12,0.55)]"
-                  style={{ width: `${progressPercent}%` }}
-                />
+                {/* Precision Multi-Layer Gold Glowing Scrubber */}
+                <div className="group/scrub relative flex h-7 flex-1 items-center">
+                  <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/22 transition-all group-hover/scrub:h-2">
+                    <div
+                      className="absolute inset-y-0 left-0 rounded-full bg-white/35 transition-all"
+                      style={{ width: `${bufferedPercent}%` }}
+                    />
+                    <div
+                      className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#F5B800] via-[#FFD23F] to-[#C98E00] shadow-[0_0_12px_rgba(245,184,0,0.65)]"
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-neutral-950 bg-[#FFD23F] shadow-md transition-transform group-hover/scrub:scale-125"
+                    style={{ left: `${progressPercent}%` }}
+                  />
+                  <input
+                    type="range"
+                    min={0}
+                    max={duration || 1}
+                    step={0.1}
+                    value={Math.min(currentTime, duration || 1)}
+                    onChange={handleSeek}
+                    aria-label="Seek video"
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  />
+                </div>
               </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-neutral-950 bg-[#FEF08A] shadow-md transition-transform group-hover/scrub:scale-125"
-                style={{ left: `${progressPercent}%` }}
-              />
-              <input
-                type="range"
-                min={0}
-                max={duration || 1}
-                step={0.1}
-                value={Math.min(currentTime, duration || 1)}
-                onChange={handleSeek}
-                aria-label="Seek video"
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              />
             </div>
           </div>
         </div>
 
-        {/* Owner-only Remaining Hours & Delete Bar (Yellow & Black Theme) */}
+        {/* Owner-only Remaining Hours & Delete Bar (Gold Yellow & Black Theme) */}
         {isOwner && onDeleteOwnPost && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 bg-[#FAFAF8] px-4 py-2.5 text-xs sm:px-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF08A] px-3 py-1 text-[11px] font-black text-neutral-950">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 bg-black/70 px-4 py-2.5 text-xs backdrop-blur-xl sm:px-5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5B800] px-3 py-1 text-[11px] font-black text-neutral-950">
               <Clock className="h-3.5 w-3.5 text-neutral-950" />
               <span>
                 {remainingAvailability
@@ -972,12 +1411,12 @@ function VideoSlideCard({
               type="button"
               disabled={deletingPost}
               onClick={onDeleteOwnPost}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FEF08A] transition hover:bg-neutral-800 disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#F5B800]/45 bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FFD23F] transition hover:bg-[#F5B800] hover:text-neutral-950 disabled:opacity-50"
             >
               {deletingPost ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FEF08A]" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Trash2 className="h-3.5 w-3.5 text-[#FEF08A]" />
+                <Trash2 className="h-3.5 w-3.5" />
               )}
               <span>{deletingPost ? "Deleting..." : "Delete video"}</span>
             </button>
@@ -1015,6 +1454,7 @@ export default function VideoPlayerView({
   const router = useRouter();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const localCommentSeqRef = useRef(0);
 
   // Global cinema preferences across swiped videos
   const [isMuted, setIsMuted] = useState(false);
@@ -1022,8 +1462,9 @@ export default function VideoPlayerView({
   const [rateIndex, setRateIndex] = useState(0);
   const [cleanMode, setCleanMode] = useState(false);
 
-  // Additional videos fetched for TikTok-style vertical swiping
+  // Additional videos + Sponsored Video Ads fetched for TikTok-style vertical swiping
   const [extraVideos, setExtraVideos] = useState<SocialPost[]>([]);
+  const [sponsoredVideoAds, setSponsoredVideoAds] = useState<SocialPost[]>([]);
   const [likedExtraIds, setLikedExtraIds] = useState<string[]>([]);
   const [repostedExtraIds, setRepostedExtraIds] = useState<string[]>([]);
   const [followingExtraHandles, setFollowingExtraHandles] = useState<string[]>(
@@ -1040,57 +1481,90 @@ export default function VideoPlayerView({
   const [extraCommentDraft, setExtraCommentDraft] = useState("");
   const [extraCommentBusy, setExtraCommentBusy] = useState(false);
   const [shareExtraPost, setShareExtraPost] = useState<SocialPost | null>(null);
+  const [verifiedGatePost, setVerifiedGatePost] = useState<SocialPost | null>(
+    null
+  );
+  const [gateCopied, setGateCopied] = useState(false);
   const [localAlert, setLocalAlert] = useState("");
   const [renderTimeMs] = useState(() => Date.now());
 
-  // Load other creators' active videos so scrolling/swiping shows more videos like TikTok
+  const trackSponsoredEvent = useCallback(
+    (campaignId: string, eventType: "impression" | "click" | "engagement") => {
+      if (!campaignId) return;
+      void fetch("/api/ads/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ campaignId, eventType }),
+      }).catch(() => {
+        // Non-blocking ad analytics
+      });
+    },
+    []
+  );
+
+  // Load other creators' active videos AND active Sponsored Video Ads for seamless vertical swiping
   useEffect(() => {
     let active = true;
     const loadMoreVideos = async () => {
       try {
-        const res = await fetch("/api/posts?mediaType=video&limit=20", {
-          cache: "no-store",
-        });
-        if (!res.ok) return;
-        const json: {
-          posts?: RawVideoFeedRow[];
-          likedPostIds?: string[];
-          repostedPostIds?: string[];
-          followingHandles?: string[];
-        } = await res.json();
+        const [postsRes, adsRes] = await Promise.all([
+          fetch("/api/posts?mediaType=video&limit=20", { cache: "no-store" }),
+          fetch("/api/ads?publicFeed=1&mediaType=video&limit=8", {
+            cache: "no-store",
+          }).catch(() => null),
+        ]);
 
-        if (!active) return;
+        if (postsRes.ok && active) {
+          const json: {
+            posts?: RawVideoFeedRow[];
+            likedPostIds?: string[];
+            repostedPostIds?: string[];
+            followingHandles?: string[];
+          } = await postsRes.json();
 
-        const viewerHandleLower = (viewer.username || "").toLowerCase();
-        const followSet = new Set(
-          (json.followingHandles || []).map((h) => h.toLowerCase())
-        );
+          if (!active) return;
 
-        const mapped = (json.posts || [])
-          .map(mapVideoFeedRow)
-          .filter((item): item is SocialPost => {
-            if (!item) return false;
-            if (item.id === post.id) return false;
-            if (item.deletedAt || isPostExpired(item)) return false;
-            if (
-              item.isPrivateAuthor &&
-              item.authorHandle.toLowerCase() !== viewerHandleLower &&
-              !followSet.has(item.authorHandle.toLowerCase())
-            ) {
-              return false;
-            }
-            return true;
-          });
+          const viewerHandleLower = (viewer.username || "").toLowerCase();
+          const followSet = new Set(
+            (json.followingHandles || []).map((h) => h.toLowerCase())
+          );
 
-        setExtraVideos(mapped);
-        if (Array.isArray(json.likedPostIds)) {
-          setLikedExtraIds(json.likedPostIds);
+          const mapped = (json.posts || [])
+            .map(mapVideoFeedRow)
+            .filter((item): item is SocialPost => {
+              if (!item) return false;
+              if (item.id === post.id) return false;
+              if (item.deletedAt || isPostExpired(item)) return false;
+              if (
+                item.isPrivateAuthor &&
+                item.authorHandle.toLowerCase() !== viewerHandleLower &&
+                !followSet.has(item.authorHandle.toLowerCase())
+              ) {
+                return false;
+              }
+              return true;
+            });
+
+          setExtraVideos(mapped);
+          if (Array.isArray(json.likedPostIds)) {
+            setLikedExtraIds(json.likedPostIds);
+          }
+          if (Array.isArray(json.repostedPostIds)) {
+            setRepostedExtraIds(json.repostedPostIds);
+          }
+          if (Array.isArray(json.followingHandles)) {
+            setFollowingExtraHandles(json.followingHandles);
+          }
         }
-        if (Array.isArray(json.repostedPostIds)) {
-          setRepostedExtraIds(json.repostedPostIds);
-        }
-        if (Array.isArray(json.followingHandles)) {
-          setFollowingExtraHandles(json.followingHandles);
+
+        if (adsRes && adsRes.ok && active) {
+          const adsJson: { ads?: PublicSponsoredVideoAdRow[] } =
+            await adsRes.json();
+          if (!active) return;
+          const mappedAds = (adsJson.ads || [])
+            .filter((row) => Boolean(row.mediaUrl))
+            .map(mapSponsoredVideoAdToPost);
+          setSponsoredVideoAds(mappedAds);
         }
       } catch {
         // Keep primary video smoothly even if offline
@@ -1104,8 +1578,8 @@ export default function VideoPlayerView({
   }, [post.id, viewer.username]);
 
   const videoFeed = useMemo<SocialPost[]>(
-    () => [post, ...extraVideos],
-    [post, extraVideos]
+    () => interleaveSponsoredVideos(post, extraVideos, sponsoredVideoAds),
+    [post, extraVideos, sponsoredVideoAds]
   );
 
   // Observe which video slide is snapped into view (TikTok auto-switch)
@@ -1188,13 +1662,16 @@ export default function VideoPlayerView({
     setLikedExtraIds((prev) =>
       nextEnabled ? [...prev, target.id] : prev.filter((id) => id !== target.id)
     );
-    setExtraVideos((prev) =>
-      prev.map((p) =>
+    const updateCount = (list: SocialPost[]) =>
+      list.map((p) =>
         p.id === target.id
           ? { ...p, likesCount: Math.max(0, p.likesCount + (nextEnabled ? 1 : -1)) }
           : p
-      )
-    );
+      );
+    setExtraVideos(updateCount);
+    setSponsoredVideoAds(updateCount);
+
+    if (target.id.startsWith("ad-campaign-")) return;
 
     try {
       await fetch(`/api/posts/${encodeURIComponent(target.id)}/interactions`, {
@@ -1215,8 +1692,8 @@ export default function VideoPlayerView({
     setRepostedExtraIds((prev) =>
       nextEnabled ? [...prev, target.id] : prev.filter((id) => id !== target.id)
     );
-    setExtraVideos((prev) =>
-      prev.map((p) =>
+    const updateCount = (list: SocialPost[]) =>
+      list.map((p) =>
         p.id === target.id
           ? {
               ...p,
@@ -1226,8 +1703,11 @@ export default function VideoPlayerView({
               ),
             }
           : p
-      )
-    );
+      );
+    setExtraVideos(updateCount);
+    setSponsoredVideoAds(updateCount);
+
+    if (target.id.startsWith("ad-campaign-")) return;
 
     try {
       await fetch(`/api/posts/${encodeURIComponent(target.id)}/interactions`, {
@@ -1271,6 +1751,34 @@ export default function VideoPlayerView({
     const trimmed = content.trim();
     if (!trimmed) return;
     if (!requireAuthForAction("reply to this video")) return;
+
+    if (targetPost.id.startsWith("ad-campaign-")) {
+      localCommentSeqRef.current += 1;
+      const addedLocal: PostCommentItem = {
+        id: `ad-c-${localCommentSeqRef.current}`,
+        authorName: viewer.username || "Jomvera Member",
+        authorHandle: viewer.username || "member",
+        authorAvatar: "",
+        content: trimmed,
+        createdAt: "Just now",
+      };
+      setSponsoredVideoAds((prev) =>
+        prev.map((p) =>
+          p.id === targetPost.id
+            ? {
+                ...p,
+                commentsCount: (p.commentsCount || p.comments.length) + 1,
+                comments: [...p.comments, addedLocal],
+              }
+            : p
+        )
+      );
+      if (targetPost.sponsorMeta?.campaignId) {
+        trackSponsoredEvent(targetPost.sponsorMeta.campaignId, "engagement");
+      }
+      setExtraCommentDraft("");
+      return;
+    }
 
     setExtraCommentBusy(true);
     setLocalAlert("");
@@ -1344,8 +1852,8 @@ export default function VideoPlayerView({
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-[#FAFAF8] text-neutral-950">
-      {/* Sleek Adaptive Navigation Header */}
-      <header className="z-30 shrink-0 border-b border-neutral-200 bg-white/95 backdrop-blur-xl">
+      {/* Ultra-Transparent Crystal-Glass Navigation Header */}
+      <header className="jomvera-vp-header z-30 shrink-0 border-b border-neutral-200/70 bg-white/70 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -1358,7 +1866,7 @@ export default function VideoPlayerView({
                 }
               }}
               aria-label="Go back"
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-900 shadow-2xs transition hover:bg-neutral-100"
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-neutral-200/80 bg-white/70 text-neutral-900 shadow-2xs backdrop-blur-md transition hover:border-[#F5B800] hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -1371,7 +1879,7 @@ export default function VideoPlayerView({
 
           <div className="flex items-center gap-2">
             {videoFeed.length > 1 && (
-              <span className="rounded-full border border-neutral-200 bg-[#FAFAF8] px-3 py-1 text-[11px] font-extrabold tabular-nums text-neutral-700">
+              <span className="rounded-full border border-neutral-200/80 bg-white/65 px-3 py-1 text-[11px] font-extrabold tabular-nums text-neutral-700 backdrop-blur-md">
                 {activeIndex + 1} / {videoFeed.length}
               </span>
             )}
@@ -1379,7 +1887,7 @@ export default function VideoPlayerView({
             {viewer.isAuthenticated ? (
               <Link
                 href={homeHref}
-                className="rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-neutral-800"
+                className="rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#F5B800] hover:text-neutral-950"
               >
                 Open Feed
               </Link>
@@ -1387,13 +1895,13 @@ export default function VideoPlayerView({
               <>
                 <Link
                   href={loginHref}
-                  className="rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-extrabold text-neutral-950 transition hover:bg-neutral-50"
+                  className="rounded-full border border-neutral-300/80 bg-white/70 px-4 py-2 text-xs font-extrabold text-neutral-950 backdrop-blur-md transition hover:border-[#F5B800] hover:bg-[#F5B800]/18"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/register"
-                  className="rounded-full bg-[#FEF08A] px-4 py-2 text-xs font-extrabold text-neutral-950 transition hover:bg-[#FDE047]"
+                  className="rounded-full bg-[#F5B800] px-4 py-2 text-xs font-extrabold text-neutral-950 transition hover:bg-[#FFD23F]"
                 >
                   Join Jomvera
                 </Link>
@@ -1475,6 +1983,7 @@ export default function VideoPlayerView({
                   playbackRate={playbackRate}
                   cleanMode={cleanMode}
                   isOwner={slideIsOwner}
+                  isViewerVerified={viewer.isVerified}
                   isLiked={slideIsLiked}
                   isReposted={slideIsReposted}
                   isSaved={slideIsSaved}
@@ -1517,6 +2026,11 @@ export default function VideoPlayerView({
                       setShareExtraPost(slidePost);
                     }
                   }}
+                  onRequestVerifiedDownload={() => {
+                    setGateCopied(false);
+                    setVerifiedGatePost(slidePost);
+                  }}
+                  onTrackSponsoredEvent={trackSponsoredEvent}
                   onDeleteOwnPost={
                     isPrimary ? () => void onDeleteOwnPost() : undefined
                   }
@@ -1534,7 +2048,7 @@ export default function VideoPlayerView({
               disabled={activeIndex === 0}
               onClick={() => scrollToSlide(activeIndex - 1)}
               aria-label="Previous video"
-              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-900 shadow-lg transition hover:border-neutral-950 hover:bg-[#FEF08A] disabled:opacity-35"
+              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-neutral-200/80 bg-white/75 text-neutral-900 shadow-lg backdrop-blur-xl transition hover:border-[#F5B800] hover:bg-[#F5B800] hover:text-neutral-950 disabled:opacity-35"
             >
               <ChevronUp className="h-5 w-5" />
             </button>
@@ -1543,7 +2057,7 @@ export default function VideoPlayerView({
               disabled={activeIndex >= videoFeed.length - 1}
               onClick={() => scrollToSlide(activeIndex + 1)}
               aria-label="Next video"
-              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-900 shadow-lg transition hover:border-neutral-950 hover:bg-[#FEF08A] disabled:opacity-35"
+              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-neutral-200/80 bg-white/75 text-neutral-900 shadow-lg backdrop-blur-xl transition hover:border-[#F5B800] hover:bg-[#F5B800] hover:text-neutral-950 disabled:opacity-35"
             >
               <ChevronDown className="h-5 w-5" />
             </button>
@@ -1582,7 +2096,7 @@ export default function VideoPlayerView({
                 type="button"
                 onClick={() => setCommentsDrawerPostId(null)}
                 aria-label="Close comments"
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-neutral-100 text-neutral-700 hover:bg-neutral-950 hover:text-[#FEF08A]"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-neutral-100 text-neutral-700 transition hover:bg-[#F5B800] hover:text-neutral-950"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1646,7 +2160,7 @@ export default function VideoPlayerView({
                         : !extraCommentDraft.trim() || extraCommentBusy
                     }
                     aria-label="Send reply"
-                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[#FEF08A] transition hover:bg-neutral-800 disabled:opacity-40"
+                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F5B800] text-neutral-950 transition hover:bg-[#FFD23F] disabled:opacity-40"
                   >
                     {(isDrawerPrimary ? commentSubmitting : extraCommentBusy) ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -1662,12 +2176,121 @@ export default function VideoPlayerView({
                   </p>
                   <Link
                     href={loginHref}
-                    className="rounded-full bg-[#FEF08A] px-3.5 py-1.5 text-xs font-extrabold text-neutral-950"
+                    className="rounded-full bg-[#F5B800] px-3.5 py-1.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#FFD23F]"
                   >
                     Sign in
                   </Link>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Verified-Only Video Download Gate Modal */}
+      {verifiedGatePost && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Verified users only download"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md"
+          onClick={() => setVerifiedGatePost(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-white/25 bg-neutral-950/88 p-5 text-white shadow-2xl ring-1 ring-[#F5B800]/30 backdrop-blur-2xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F5B800]/20 text-[#FFD23F] ring-1 ring-[#F5B800]/50">
+                  <Sparkles className="h-5 w-5" />
+                </span>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="text-base font-black text-white">
+                      Verified Users Only
+                    </h2>
+                    <VerifiedTick variant="creator" className="h-4 w-4" />
+                  </div>
+                  <p className="text-[11px] font-bold text-[#FFD23F]">
+                    Jomvera Creator Pro · ₦3,500/mo
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVerifiedGatePost(null)}
+                aria-label="Close modal"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition hover:bg-[#F5B800]/25 hover:text-[#FFD23F]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="mt-3.5 text-xs leading-relaxed text-white/85">
+              Direct video downloads are unlocked exclusively for{" "}
+              <strong className="text-[#FFD23F]">Verified Jomvera</strong>{" "}
+              members. You can still share this video or copy its link for free!
+            </p>
+
+            <div className="mt-4 flex flex-col gap-2">
+              <Link
+                href={viewer.isAuthenticated ? "/subscriptions" : loginHref}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F5B800] px-4 py-2.5 text-xs font-black text-neutral-950 shadow-md transition hover:bg-[#FFD23F]"
+              >
+                <Download className="h-4 w-4" />
+                <span>
+                  {viewer.isAuthenticated
+                    ? "Get Verified to Download Videos"
+                    : "Sign In & Get Verified"}
+                </span>
+              </Link>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = getPostPermalinkUrl(verifiedGatePost.id);
+                    try {
+                      await navigator.clipboard?.writeText(url);
+                      setGateCopied(true);
+                      window.setTimeout(() => setGateCopied(false), 2000);
+                    } catch {
+                      // Ignore clipboard denial
+                    }
+                  }}
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-extrabold text-white transition hover:border-[#F5B800]/60 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                >
+                  {gateCopied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[#FFD23F]" />
+                      <span>Link Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Link2 className="h-3.5 w-3.5" />
+                      <span>Copy Link</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = verifiedGatePost;
+                    setVerifiedGatePost(null);
+                    if (target.id === post.id) {
+                      onOpenShare();
+                    } else {
+                      setShareExtraPost(target);
+                    }
+                  }}
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-extrabold text-white transition hover:border-[#F5B800]/60 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>Share Video</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1679,15 +2302,16 @@ export default function VideoPlayerView({
           post={shareExtraPost}
           isOpen={Boolean(shareExtraPost)}
           onClose={() => setShareExtraPost(null)}
-          onShared={() =>
-            setExtraVideos((prev) =>
-              prev.map((item) =>
+          onShared={() => {
+            const inc = (list: SocialPost[]) =>
+              list.map((item) =>
                 item.id === shareExtraPost.id
                   ? { ...item, sharesCount: item.sharesCount + 1 }
                   : item
-              )
-            )
-          }
+              );
+            setExtraVideos(inc);
+            setSponsoredVideoAds(inc);
+          }}
         />
       )}
     </div>

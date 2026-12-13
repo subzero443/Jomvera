@@ -664,21 +664,21 @@ export default function PublicPostView({
                 <button
                   type="button"
                   onClick={() => void handleToggleLike()}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 transition ${
+                  className={`jomvera-action-btn inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 transition ${
                     isLiked
-                      ? "bg-rose-50 text-rose-600"
-                      : "hover:bg-neutral-100 hover:text-neutral-950"
+                      ? "bg-[#F5B800]/18 text-[#C98E00] hover:bg-[#F5B800]/28"
+                      : "hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
                   }`}
                 >
                   <Heart
                     className={`h-4 w-4 ${
-                      isLiked ? "fill-rose-600 text-rose-600" : ""
+                      isLiked ? "fill-[#F5B800] text-[#C98E00]" : ""
                     }`}
                   />
                   <span>{post.likesCount}</span>
                 </button>
 
-                <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-neutral-600">
+                <span className="jomvera-action-btn inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-neutral-600 transition hover:bg-[#F5B800]/18 hover:text-[#C98E00]">
                   <MessageCircle className="h-4 w-4" />
                   <span>{post.comments.length}</span>
                 </span>
@@ -686,10 +686,10 @@ export default function PublicPostView({
                 <button
                   type="button"
                   onClick={() => void handleToggleRepost()}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 transition ${
+                  className={`jomvera-action-btn inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 transition ${
                     isReposted
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "hover:bg-neutral-100 hover:text-neutral-950"
+                      ? "bg-[#F5B800]/18 text-[#C98E00] hover:bg-[#F5B800]/28"
+                      : "hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
                   }`}
                 >
                   <Repeat2 className="h-4 w-4" />
@@ -702,12 +702,12 @@ export default function PublicPostView({
                   type="button"
                   onClick={() => void handleDownload()}
                   disabled={downloading}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-extrabold text-neutral-900 transition hover:bg-neutral-50 disabled:opacity-60"
+                  className="jomvera-action-btn inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-extrabold text-neutral-900 transition hover:border-[#F5B800] hover:bg-[#F5B800]/18 hover:text-[#C98E00] disabled:opacity-60"
                 >
                   {downloading ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : downloaded ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <Check className="h-3.5 w-3.5 text-[#C98E00]" />
                   ) : (
                     <Download className="h-3.5 w-3.5" />
                   )}
@@ -725,9 +725,9 @@ export default function PublicPostView({
                 <button
                   type="button"
                   onClick={() => setShareOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-neutral-800"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#F5B800] hover:text-neutral-950"
                 >
-                  <Share2 className="h-3.5 w-3.5 text-[#FCBC0C]" />
+                  <Share2 className="h-3.5 w-3.5 text-[#F5B800]" />
                   <span>Share ({post.sharesCount})</span>
                 </button>
               </div>

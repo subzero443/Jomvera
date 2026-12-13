@@ -888,3 +888,33 @@ html.dark .jomvera-auth-submit:hover {
 html.dark .jomvera-auth-submit svg {
   color: #09090b !important;
 }
+
+/* Gold Yellow Interactive Hover Effects (Like, Comment, Repost, Download, Share) */
+.jomvera-action-btn:hover {
+  background-color: rgba(245, 184, 0, 0.18) !important;
+  color: #c98e00 !important;
+}
+
+.jomvera-action-btn:hover svg {
+  color: #c98e00 !important;
+}
+
+html.dark .jomvera-action-btn:hover {
+  background-color: rgba(245, 184, 0, 0.22) !important;
+  color: #ffd23f !important;
+}
+
+html.dark .jomvera-action-btn:hover svg {
+  color: #ffd23f !important;
+}
+
+/* Ultra-Transparent Crystal-Glass Video Player in Dark Theme */
+html.dark .jomvera-vp-header {
+  background-color: rgba(12, 12, 16, 0.62) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html.dark .jomvera-vp-frame {
+  background-color: rgba(6, 6, 10, 0.85) !important;
+  border-color: rgba(245, 184, 0, 0.22) !important;
+}

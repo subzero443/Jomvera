@@ -25,6 +25,7 @@ export interface PublicPostViewerContext {
   isAuthenticated: boolean;
   userId: string | null;
   username: string | null;
+  isVerified: boolean;
   isOwner: boolean;
   isLiked: boolean;
   isReposted: boolean;
@@ -379,13 +380,19 @@ export const getPublicPostForViewer = cache(
     } = await supabase.auth.getUser();
 
     let viewerUsername: string | null = null;
+    let viewerIsVerified = false;
     if (user) {
       const { data: viewerProfile } = await supabase
         .from("profiles")
-        .select("handle")
+        .select("handle, is_verified, subscription_tier")
         .eq("id", user.id)
         .maybeSingle();
       viewerUsername = viewerProfile?.handle || null;
+      viewerIsVerified = Boolean(
+        viewerProfile?.is_verified ||
+          viewerProfile?.subscription_tier === "CREATOR_PRO" ||
+          viewerProfile?.subscription_tier === "BUSINESS"
+      );
     }
 
     // Fallback support for curated sample posts (non-UUID IDs like "sp-1")
@@ -405,6 +412,7 @@ export const getPublicPostForViewer = cache(
           isAuthenticated: Boolean(user),
           userId: user?.id ?? null,
           username: viewerUsername,
+          isVerified: viewerIsVerified,
           isOwner:
             Boolean(viewerUsername) &&
             viewerUsername?.toLowerCase() === sample.authorHandle.toLowerCase(),
@@ -528,6 +536,7 @@ export const getPublicPostForViewer = cache(
           isAuthenticated: Boolean(user),
           userId: user?.id ?? null,
           username: viewerUsername,
+          isVerified: viewerIsVerified,
           isOwner,
           isLiked: Boolean(likeRes.data),
           isReposted: Boolean(repostRes.data),

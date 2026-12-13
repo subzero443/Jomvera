@@ -771,15 +771,15 @@ export default function PostCard({
                 onToggleLike(post.id);
                 if (!isLiked) trackSponsoredEvent("engagement");
               }}
-              className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-0.5 py-1 transition sm:flex-initial sm:gap-1.5 sm:px-2 ${
+              className={`jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition sm:flex-initial sm:gap-1.5 sm:px-2 ${
                 isLiked
-                  ? "text-rose-600 bg-rose-50"
-                  : "hover:bg-neutral-100 hover:text-neutral-950"
+                  ? "bg-[#F5B800]/18 text-[#C98E00] hover:bg-[#F5B800]/28"
+                  : "hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
               }`}
             >
               <Heart
                 className={`h-4 w-4 ${
-                  isLiked ? "fill-rose-600 text-rose-600" : ""
+                  isLiked ? "fill-[#F5B800] text-[#C98E00]" : ""
                 }`}
               />
               <span>{post.likesCount + (isLiked ? 1 : 0)}</span>
@@ -789,7 +789,7 @@ export default function PostCard({
               type="button"
               onClick={() => setCommentsOpen((prev) => !prev)}
               aria-expanded={commentsOpen}
-              className="inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-0.5 py-1 transition hover:bg-neutral-100 hover:text-neutral-950 sm:flex-initial sm:gap-1.5 sm:px-2"
+              className="jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition hover:bg-[#F5B800]/18 hover:text-[#C98E00] sm:flex-initial sm:gap-1.5 sm:px-2"
             >
               <MessageCircle className="h-4 w-4" />
               <span>{post.comments.length}</span>
@@ -802,10 +802,10 @@ export default function PostCard({
                 if (!isReposted) trackSponsoredEvent("engagement");
               }}
               aria-label={`Repost, ${post.repostsCount + (isReposted ? 1 : 0)} reposts`}
-              className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-0.5 py-1 transition sm:flex-initial sm:gap-1.5 sm:px-2 ${
+              className={`jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition sm:flex-initial sm:gap-1.5 sm:px-2 ${
                 isReposted
-                  ? "text-emerald-700 bg-emerald-50"
-                  : "hover:bg-neutral-100 hover:text-neutral-950"
+                  ? "bg-[#F5B800]/18 text-[#C98E00] hover:bg-[#F5B800]/28"
+                  : "hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
               }`}
             >
               <Repeat2 className="h-4 w-4" />
@@ -826,16 +826,16 @@ export default function PostCard({
                   ? "Download with Jomvera watermark"
                   : "Download as branded Jomvera card"
               }
-              className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-0.5 py-1 transition sm:flex-initial sm:gap-1.5 sm:px-2 ${
+              className={`jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition sm:flex-initial sm:gap-1.5 sm:px-2 ${
                 downloaded
-                  ? "bg-emerald-50 text-emerald-700"
-                  : "hover:bg-neutral-100 hover:text-neutral-950"
+                  ? "bg-[#F5B800]/22 text-[#C98E00]"
+                  : "hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
               } disabled:opacity-50`}
             >
               {downloading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : downloaded ? (
-                <Check className="h-4 w-4 text-emerald-600" />
+                <Check className="h-4 w-4 text-[#C98E00]" />
               ) : (
                 <Download className="h-4 w-4" />
               )}
@@ -848,7 +848,7 @@ export default function PostCard({
               type="button"
               onClick={() => setShareOpen(true)}
               aria-label="Share post"
-              className="inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-0.5 py-1 transition hover:bg-neutral-100 hover:text-neutral-950 sm:flex-initial sm:gap-1.5 sm:px-2"
+              className="jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition hover:bg-[#F5B800]/18 hover:text-[#C98E00] sm:flex-initial sm:gap-1.5 sm:px-2"
             >
               <Share2 className="h-4 w-4" />
               <span>{post.sharesCount + localSharesDelta}</span>
