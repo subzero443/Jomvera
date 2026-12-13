@@ -166,11 +166,65 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
+    const postIds = (data || []).map((post) => post.id);
+    const commentsByPostId = new Map<
+      string,
+      Array<{
+        id: string;
+        content: string;
+        likes_count: number;
+        parent_comment_id: string | null;
+        created_at: string;
+        author: {
+          full_name: string | null;
+          handle: string | null;
+          avatar_url: string | null;
+        } | null;
+      }>
+    >();
+
+    if (postIds.length > 0) {
+      try {
+        const adminForComments = createAdminClient();
+        const { data: commentRows } = await adminForComments
+          .from("post_comments")
+          .select(
+            "id, post_id, parent_comment_id, content, likes_count, created_at, author:profiles(full_name, handle, avatar_url)"
+          )
+          .in("post_id", postIds)
+          .order("created_at", { ascending: true })
+          .limit(300);
+
+        for (const row of commentRows || []) {
+          const authorObj = Array.isArray(row.author)
+            ? row.author[0] ?? null
+            : row.author ?? null;
+          const bucket = commentsByPostId.get(row.post_id) || [];
+          bucket.push({
+            id: row.id,
+            content: row.content,
+            likes_count: Number(row.likes_count || 0),
+            parent_comment_id: row.parent_comment_id || null,
+            created_at: row.created_at,
+            author: authorObj
+              ? {
+                  full_name: authorObj.full_name || null,
+                  handle: authorObj.handle || null,
+                  avatar_url: authorObj.avatar_url || null,
+                }
+              : null,
+          });
+          commentsByPostId.set(row.post_id, bucket);
+        }
+      } catch {
+        // Non-fatal fallback; posts still load
+      }
+    }
+
     let likedPostIds: string[] = [];
     let repostedPostIds: string[] = [];
     let followingHandles: string[] = [];
     if (user) {
-      const postIds = (data || []).map((post) => post.id);
       const [likesResult, repostsResult] = postIds.length
         ? await Promise.all([
             supabase
@@ -227,6 +281,7 @@ export async function GET(request: NextRequest) {
       author: Array.isArray(post.author)
         ? post.author[0] ?? null
         : post.author ?? null,
+      comments: commentsByPostId.get(post.id) || [],
     }));
 
     let expiredDeletedNotices: Array<{

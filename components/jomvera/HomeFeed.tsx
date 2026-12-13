@@ -67,6 +67,18 @@ type FeedPostRow = {
   is_sponsored?: boolean;
   target_campus?: string | null;
   sponsor_meta?: Record<string, unknown> | null;
+  comments?: Array<{
+    id: string;
+    content: string;
+    likes_count?: number;
+    parent_comment_id?: string | null;
+    created_at: string;
+    author?: {
+      full_name?: string | null;
+      handle?: string | null;
+      avatar_url?: string | null;
+    } | null;
+  }>;
   author?: {
     full_name: string | null;
     handle: string | null;
@@ -77,6 +89,16 @@ type FeedPostRow = {
     is_private: boolean;
   } | null;
 };
+
+function formatCommentTimestamp(iso: string): string {
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) return iso || "Just now";
+  const ageSeconds = Math.max(0, Math.floor((Date.now() - parsed) / 1000));
+  if (ageSeconds < 60) return "Just now";
+  if (ageSeconds < 3600) return `${Math.floor(ageSeconds / 60)}m`;
+  if (ageSeconds < 86400) return `${Math.floor(ageSeconds / 3600)}h`;
+  return `${Math.floor(ageSeconds / 86400)}d`;
+}
 
 function mapFeedPost(row: FeedPostRow): SocialPost {
   const ageSeconds = Math.max(
@@ -167,7 +189,18 @@ function mapFeedPost(row: FeedPostRow): SocialPost {
     storageProvider: row.storage_provider ?? null,
     storagePath: row.storage_path ?? null,
     deletionStatus: row.deletion_status ?? "active",
-    comments: [],
+    comments: Array.isArray(row.comments)
+      ? row.comments.map((c) => ({
+          id: c.id,
+          authorName:
+            c.author?.full_name || c.author?.handle || "Jomvera member",
+          authorHandle: c.author?.handle || "member",
+          authorAvatar: c.author?.avatar_url || "",
+          content: c.content,
+          createdAt: formatCommentTimestamp(c.created_at),
+          likesCount: Number(c.likes_count || 0),
+        }))
+      : [],
   };
 }
 
@@ -725,15 +758,21 @@ export default function HomeFeedPage() {
           authorHandle: author?.handle || currentUsername,
           authorAvatar: author?.avatar_url || settings.avatarUrl || "",
           content: result.comment.content,
-          createdAt: result.comment.created_at,
+          createdAt: "Just now",
+          likesCount: 0,
         };
         setPosts((prev) =>
           prev.map((post) =>
             post.id === postId
               ? {
                   ...post,
-                  commentsCount: post.commentsCount + 1,
-                  comments: [...post.comments, comment],
+                  commentsCount: Math.max(
+                    post.commentsCount + 1,
+                    post.comments.length + 1
+                  ),
+                  comments: post.comments.some((c) => c.id === comment.id)
+                    ? post.comments
+                    : [...post.comments, comment],
                 }
               : post
           )

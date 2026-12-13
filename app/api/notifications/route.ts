@@ -22,8 +22,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const admin = createAdminClient();
+
     if (request.nextUrl.searchParams.get("count") === "1") {
-      const { count, error } = await supabase
+      const { count, error } = await admin
         .from("notifications")
         .select("id", { count: "exact", head: true })
         .eq("user_id", user.id)
@@ -40,14 +42,14 @@ export async function GET(request: NextRequest) {
 
     const [{ data: rows, error }, { count, error: countError }] =
       await Promise.all([
-        supabase
+        admin
           .from("notifications")
           .select("id, actor_id, post_id, type, message, is_read, created_at")
           .eq("user_id", user.id)
           .in("type", [...SOCIAL_NOTIFICATION_TYPES])
           .order("created_at", { ascending: false })
           .limit(50),
-        supabase
+        admin
           .from("notifications")
           .select("id", { count: "exact", head: true })
           .eq("user_id", user.id)
@@ -69,12 +71,11 @@ export async function GET(request: NextRequest) {
       new Set((rows || []).flatMap((row) => (row.post_id ? [row.post_id] : [])))
     );
 
-    const admin = createAdminClient();
     const [actorsResult, postsResult] = await Promise.all([
       actorIds.length
         ? admin
             .from("profiles")
-            .select("id, handle, full_name")
+            .select("id, handle, full_name, avatar_url")
             .in("id", actorIds)
         : Promise.resolve({ data: [], error: null }),
       postIds.length
@@ -115,7 +116,7 @@ export async function GET(request: NextRequest) {
             {
               name: actor?.full_name || actor?.handle || "Jomvera member",
               username: actor?.handle || "member",
-              avatar: "",
+              avatar: actor?.avatar_url || "",
             },
           ],
           message: row.message || undefined,

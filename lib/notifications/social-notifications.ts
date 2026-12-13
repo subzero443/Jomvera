@@ -18,7 +18,8 @@ interface EnsureNotificationInput {
 
 /**
  * Guarantees a social notification row exists in `public.notifications`
- * without duplicating rows already inserted by PostgreSQL triggers.
+ * without duplicating rows already inserted by PostgreSQL triggers for
+ * the same event, while still allowing multiple comments/replies on a post.
  */
 export async function ensureSocialNotification(
   input: EnsureNotificationInput
@@ -29,15 +30,18 @@ export async function ensureSocialNotification(
 
   try {
     const admin = createAdminClient();
-    const recentCutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const dedupeMs =
+      input.type === "comment" || input.type === "mention" ? 5000 : 15000;
+    const recentCutoff = new Date(Date.now() - dedupeMs).toISOString();
 
     let existingQuery = admin
       .from("notifications")
-      .select("id")
+      .select("id, message")
       .eq("user_id", input.userId)
       .eq("actor_id", input.actorId)
       .eq("type", input.type)
       .gte("created_at", recentCutoff)
+      .order("created_at", { ascending: false })
       .limit(1);
 
     if (input.postId) {
@@ -46,6 +50,17 @@ export async function ensureSocialNotification(
 
     const { data: existing } = await existingQuery.maybeSingle();
     if (existing) {
+      // Upgrade generic trigger message (e.g. "commented on your post.") with richer context
+      if (
+        input.message &&
+        existing.message !== input.message &&
+        input.message.length > (existing.message?.length || 0)
+      ) {
+        await admin
+          .from("notifications")
+          .update({ title: input.title, message: input.message, is_read: false })
+          .eq("id", existing.id);
+      }
       return;
     }
 
@@ -70,6 +85,8 @@ export async function notifyMentionedHandles(options: {
   postId: string;
   handles: string[];
   contextLabel: "post" | "comment";
+  previewText?: string;
+  excludeUserIds?: string[];
 }): Promise<void> {
   const cleaned = Array.from(
     new Set(
@@ -81,6 +98,8 @@ export async function notifyMentionedHandles(options: {
 
   if (cleaned.length === 0) return;
 
+  const excluded = new Set(options.excludeUserIds || []);
+
   try {
     const admin = createAdminClient();
     const { data: mentionedProfiles } = await admin
@@ -91,20 +110,27 @@ export async function notifyMentionedHandles(options: {
 
     if (!mentionedProfiles || mentionedProfiles.length === 0) return;
 
+    const snippet = options.previewText
+      ? `: "${options.previewText.slice(0, 72)}"`
+      : "";
+
     await Promise.all(
       mentionedProfiles
-        .filter((p) => p.id !== options.actorId)
+        .filter((p) => p.id !== options.actorId && !excluded.has(p.id))
         .map((profile) =>
           ensureSocialNotification({
             userId: profile.id,
             actorId: options.actorId,
             postId: options.postId,
             type: "mention",
-            title: "New mention",
+            title:
+              options.contextLabel === "comment"
+                ? "New comment reply"
+                : "New mention",
             message:
               options.contextLabel === "comment"
-                ? "mentioned you in a comment"
-                : "mentioned you in a post",
+                ? `replied to you in a comment${snippet}`
+                : `mentioned you in a post${snippet}`,
           })
         )
     );

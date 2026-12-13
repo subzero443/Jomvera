@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -173,6 +173,56 @@ export default function PostCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentInput, setCommentInput] = useState("");
+  const [liveComments, setLiveComments] = useState<SocialPost["comments"] | null>(
+    null
+  );
+  const [loadingComments, setLoadingComments] = useState(false);
+
+  const displayedComments = useMemo(() => {
+    if (!liveComments) return post.comments;
+    const byId = new Map<string, SocialPost["comments"][number]>();
+    for (const c of liveComments) byId.set(c.id, c);
+    for (const c of post.comments) {
+      if (!byId.has(c.id)) byId.set(c.id, c);
+    }
+    return Array.from(byId.values());
+  }, [liveComments, post.comments]);
+
+  const fetchLatestComments = useCallback(async () => {
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        post.id
+      )
+    ) {
+      return;
+    }
+    setLoadingComments(true);
+    try {
+      const res = await fetch(
+        `/api/posts/${encodeURIComponent(post.id)}/interactions`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) return;
+      const data: { comments?: SocialPost["comments"] } = await res.json();
+      if (Array.isArray(data.comments)) {
+        setLiveComments(data.comments);
+      }
+    } catch {
+      // Keep existing comments if offline
+    } finally {
+      setLoadingComments(false);
+    }
+  }, [post.id]);
+
+  const handleToggleCommentsDrawer = () => {
+    setCommentsOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        void fetchLatestComments();
+      }
+      return next;
+    });
+  };
   const [shareOpen, setShareOpen] = useState(false);
   const [localSharesDelta, setLocalSharesDelta] = useState(0);
   const [downloading, setDownloading] = useState(false);
@@ -766,7 +816,7 @@ export default function PostCard({
           <div className="mt-3 flex max-w-xl items-center justify-between text-xs font-semibold text-neutral-500">
             <button
               type="button"
-              aria-label={`Like post, ${post.likesCount + (isLiked ? 1 : 0)} likes`}
+              aria-label={`Like post, ${post.likesCount} likes`}
               onClick={() => {
                 onToggleLike(post.id);
                 if (!isLiked) trackSponsoredEvent("engagement");
@@ -782,17 +832,19 @@ export default function PostCard({
                   isLiked ? "fill-[#F5B800] text-[#C98E00]" : ""
                 }`}
               />
-              <span>{post.likesCount + (isLiked ? 1 : 0)}</span>
+              <span>{post.likesCount}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setCommentsOpen((prev) => !prev)}
+              onClick={handleToggleCommentsDrawer}
               aria-expanded={commentsOpen}
               className="jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition hover:bg-[#F5B800]/18 hover:text-[#C98E00] sm:flex-initial sm:gap-1.5 sm:px-2"
             >
               <MessageCircle className="h-4 w-4" />
-              <span>{post.comments.length}</span>
+              <span>
+                {Math.max(post.commentsCount || 0, displayedComments.length)}
+              </span>
             </button>
 
             <button
@@ -801,7 +853,7 @@ export default function PostCard({
                 onToggleRepost(post.id);
                 if (!isReposted) trackSponsoredEvent("engagement");
               }}
-              aria-label={`Repost, ${post.repostsCount + (isReposted ? 1 : 0)} reposts`}
+              aria-label={`Repost, ${post.repostsCount} reposts`}
               className={`jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition sm:flex-initial sm:gap-1.5 sm:px-2 ${
                 isReposted
                   ? "bg-[#F5B800]/18 text-[#C98E00] hover:bg-[#F5B800]/28"
@@ -809,7 +861,7 @@ export default function PostCard({
               }`}
             >
               <Repeat2 className="h-4 w-4" />
-              <span>{post.repostsCount + (isReposted ? 1 : 0)}</span>
+              <span>{post.repostsCount}</span>
             </button>
 
             <button
@@ -870,26 +922,34 @@ export default function PostCard({
       {commentsOpen && (
         <div className="mt-3 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-2.5 sm:ml-14 sm:p-3.5">
           <div className="space-y-2.5">
-            {post.comments.length === 0 ? (
+            {loadingComments && displayedComments.length === 0 ? (
+              <p className="text-xs text-neutral-500">Loading comments...</p>
+            ) : displayedComments.length === 0 ? (
               <p className="text-xs text-neutral-500">
                 No comments yet. Start the conversation!
               </p>
             ) : (
-              post.comments.map((c) => (
+              displayedComments.map((c) => (
                 <CommentThreadItem
                   key={c.id}
                   comment={c}
                   postId={post.id}
-                  onReply={(replyContent) =>
-                    onAddComment(post.id, replyContent)
-                  }
+                  onReply={async (replyContent) => {
+                    await onAddComment(post.id, replyContent);
+                    void fetchLatestComments();
+                  }}
                 />
               ))
             )}
           </div>
 
           <form
-            onSubmit={handleSubmitComment}
+            onSubmit={(e) => {
+              handleSubmitComment(e);
+              window.setTimeout(() => {
+                void fetchLatestComments();
+              }, 600);
+            }}
             className="mt-3 flex items-center gap-2"
           >
             <input

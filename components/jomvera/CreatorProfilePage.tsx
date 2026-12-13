@@ -508,6 +508,17 @@ function CreatorProfileContent({
             storage_provider?: SocialPost["storageProvider"];
             storage_path?: string | null;
             deletion_status?: SocialPost["deletionStatus"];
+            comments?: Array<{
+              id: string;
+              content: string;
+              likes_count?: number;
+              created_at: string;
+              author?: {
+                full_name?: string | null;
+                handle?: string | null;
+                avatar_url?: string | null;
+              } | null;
+            }>;
             author?: {
               full_name?: string | null;
               handle?: string | null;
@@ -578,7 +589,36 @@ function CreatorProfileContent({
             storageProvider: row.storage_provider ?? null,
             storagePath: row.storage_path ?? null,
             deletionStatus: row.deletion_status ?? "active",
-            comments: [],
+            comments: Array.isArray(row.comments)
+              ? row.comments.map((c) => {
+                  const cAge = Math.max(
+                    0,
+                    Math.floor(
+                      (Date.now() - new Date(c.created_at).getTime()) / 60000
+                    )
+                  );
+                  const cTime =
+                    cAge < 1
+                      ? "Just now"
+                      : cAge < 60
+                        ? `${cAge}m`
+                        : cAge < 1440
+                          ? `${Math.floor(cAge / 60)}h`
+                          : `${Math.floor(cAge / 1440)}d`;
+                  return {
+                    id: c.id,
+                    authorName:
+                      c.author?.full_name ||
+                      c.author?.handle ||
+                      "Jomvera member",
+                    authorHandle: c.author?.handle || "member",
+                    authorAvatar: c.author?.avatar_url || "",
+                    content: c.content,
+                    createdAt: cTime,
+                    likesCount: Number(c.likes_count || 0),
+                  };
+                })
+              : [],
           };
         });
         setRemoteProfilePosts(mapped);

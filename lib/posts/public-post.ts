@@ -92,6 +92,7 @@ interface RawPostRow {
 interface RawCommentRow {
   id: string;
   content: string;
+  likes_count?: number | null;
   created_at: string;
   author:
     | {
@@ -282,6 +283,7 @@ function mapComments(rows: RawCommentRow[] | null): PostCommentItem[] {
       authorAvatar: author?.avatar_url || "",
       content: row.content,
       createdAt: formatRelativeTimestamp(row.created_at),
+      likesCount: Number(row.likes_count || 0),
     };
   });
 }
@@ -496,12 +498,11 @@ export const getPublicPostForViewer = cache(
       const commentsQuery = db
         .from("post_comments")
         .select(
-          "id, content, created_at, author:profiles(full_name, handle, avatar_url)"
+          "id, content, likes_count, created_at, author:profiles(full_name, handle, avatar_url)"
         )
         .eq("post_id", row.id)
-        .is("deleted_at", null)
         .order("created_at", { ascending: true })
-        .limit(50);
+        .limit(100);
 
       const [commentsRes, likeRes, repostRes] = await Promise.all([
         commentsQuery,

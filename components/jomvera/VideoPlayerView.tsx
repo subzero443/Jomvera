@@ -111,6 +111,17 @@ interface RawVideoFeedRow {
   storage_provider?: SocialPost["storageProvider"];
   storage_path?: string | null;
   deletion_status?: SocialPost["deletionStatus"];
+  comments?: Array<{
+    id: string;
+    content: string;
+    likes_count?: number;
+    created_at: string;
+    author?: {
+      full_name?: string | null;
+      handle?: string | null;
+      avatar_url?: string | null;
+    } | null;
+  }>;
   author?: {
     full_name?: string | null;
     handle?: string | null;
@@ -358,7 +369,32 @@ function mapVideoFeedRow(row: RawVideoFeedRow): SocialPost | null {
     storageProvider: row.storage_provider ?? null,
     storagePath: row.storage_path ?? null,
     deletionStatus: row.deletion_status ?? "active",
-    comments: [],
+    comments: Array.isArray(row.comments)
+      ? row.comments.map((c) => {
+          const cAge = Math.max(
+            0,
+            Math.floor((Date.now() - new Date(c.created_at).getTime()) / 60000)
+          );
+          const cTime =
+            cAge < 1
+              ? "Just now"
+              : cAge < 60
+                ? `${cAge}m`
+                : cAge < 1440
+                  ? `${Math.floor(cAge / 60)}h`
+                  : `${Math.floor(cAge / 1440)}d`;
+          return {
+            id: c.id,
+            authorName:
+              c.author?.full_name || c.author?.handle || "Jomvera member",
+            authorHandle: c.author?.handle || "member",
+            authorAvatar: c.author?.avatar_url || "",
+            content: c.content,
+            createdAt: cTime,
+            likesCount: Number(c.likes_count || 0),
+          };
+        })
+      : [],
   };
 }
 
@@ -1918,10 +1954,80 @@ export default function VideoPlayerView({
     }
   };
 
+  const [liveDrawerComments, setLiveDrawerComments] = useState<
+    Record<string, PostCommentItem[]>
+  >({});
+
   const drawerPost = useMemo(() => {
     if (!commentsDrawerPostId) return null;
-    return videoFeed.find((item) => item.id === commentsDrawerPostId) || null;
-  }, [commentsDrawerPostId, videoFeed]);
+    const found =
+      videoFeed.find((item) => item.id === commentsDrawerPostId) || null;
+    if (!found) return null;
+    const synced = liveDrawerComments[found.id];
+    if (!synced) return found;
+    const byId = new Map<string, PostCommentItem>();
+    for (const c of synced) byId.set(c.id, c);
+    for (const c of found.comments) {
+      if (!byId.has(c.id)) byId.set(c.id, c);
+    }
+    const merged = Array.from(byId.values());
+    return {
+      ...found,
+      comments: merged,
+      commentsCount: Math.max(found.commentsCount || 0, merged.length),
+    };
+  }, [commentsDrawerPostId, liveDrawerComments, videoFeed]);
+
+  // Refresh latest comments from all users whenever a video's comments drawer opens
+  useEffect(() => {
+    if (!commentsDrawerPostId) return;
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        commentsDrawerPostId
+      )
+    ) {
+      return;
+    }
+    let active = true;
+    const refreshDrawerComments = async () => {
+      try {
+        const res = await fetch(
+          `/api/posts/${encodeURIComponent(commentsDrawerPostId)}/interactions`,
+          { cache: "no-store" }
+        );
+        if (!res.ok || !active) return;
+        const data: {
+          comments?: PostCommentItem[];
+          commentsCount?: number;
+        } = await res.json();
+        if (!active || !Array.isArray(data.comments)) return;
+        setLiveDrawerComments((prev) => ({
+          ...prev,
+          [commentsDrawerPostId]: data.comments!,
+        }));
+        setExtraVideos((prev) =>
+          prev.map((item) =>
+            item.id === commentsDrawerPostId
+              ? {
+                  ...item,
+                  comments: data.comments!,
+                  commentsCount:
+                    typeof data.commentsCount === "number"
+                      ? data.commentsCount
+                      : data.comments!.length,
+                }
+              : item
+          )
+        );
+      } catch {
+        // Keep current comments if offline
+      }
+    };
+    void refreshDrawerComments();
+    return () => {
+      active = false;
+    };
+  }, [commentsDrawerPostId]);
 
   const isDrawerPrimary = drawerPost?.id === post.id;
   const playbackRate = PLAYBACK_RATES[rateIndex];
