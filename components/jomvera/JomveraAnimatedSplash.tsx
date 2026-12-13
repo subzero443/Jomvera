@@ -36,15 +36,15 @@ export function consumeAccountEntrySplash(): string | null {
   }
 }
 
-const LETTERS: { char: string; gold?: boolean; isDot?: boolean }[] = [
-  { char: "J", gold: true },
-  { char: "o", gold: true },
-  { char: "m", gold: true },
+const LETTERS: { char: string; lightYellow?: boolean; isDot?: boolean }[] = [
+  { char: "J", lightYellow: true },
+  { char: "o", lightYellow: true },
+  { char: "m", lightYellow: true },
   { char: "v" },
   { char: "e" },
   { char: "r" },
   { char: "a" },
-  { char: ".", gold: true, isDot: true },
+  { char: ".", isDot: true },
 ];
 
 interface JomveraAnimatedSplashProps {
@@ -94,13 +94,13 @@ export default function JomveraAnimatedSplash({
           : "scale-100 opacity-100"
       }`}
     >
-      {/* Subtle warm golden ambient glow */}
+      {/* Subtle light yellow ambient glow */}
       <div
         aria-hidden="true"
-        className="jomvera-aura-pulse pointer-events-none absolute h-56 w-56 rounded-full bg-[#FCBC0C]/20 blur-3xl"
+        className="jomvera-aura-pulse pointer-events-none absolute h-56 w-56 rounded-full bg-[#FEF08A]/35 blur-3xl"
       />
 
-      {/* Animated Jomvera. wordmark */}
+      {/* Animated Jomvera. wordmark: light yellow "Jom" + black "vera." */}
       <div className="relative flex flex-col items-center">
         <div
           aria-label="Jomvera"
@@ -116,16 +116,20 @@ export default function JomveraAnimatedSplash({
               }
               className={`${
                 item.isDot ? "jomvera-dot-pop" : "jomvera-letter-rise"
-              } ${item.gold ? "text-[#E5A00D]" : "text-neutral-950"}`}
+              } ${
+                item.lightYellow
+                  ? "text-[#FDE047] drop-shadow-[0_1px_1px_rgba(161,98,7,0.28)]"
+                  : "text-neutral-950"
+              }`}
             >
               {item.char}
             </span>
           ))}
         </div>
 
-        {/* Sleek animated golden loading bar */}
+        {/* Sleek animated light yellow loading bar */}
         <div className="mt-6 h-1 w-32 overflow-hidden rounded-full bg-neutral-200/80">
-          <div className="jomvera-loader-slide h-full w-1/2 rounded-full bg-gradient-to-r from-[#FCBC0C] via-[#E5A00D] to-[#FCBC0C]" />
+          <div className="jomvera-loader-slide h-full w-1/2 rounded-full bg-gradient-to-r from-[#FEF08A] via-[#FDE047] to-[#FCBC0C]" />
         </div>
 
         {subtitle && (
