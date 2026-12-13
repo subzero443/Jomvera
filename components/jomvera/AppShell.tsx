@@ -207,8 +207,27 @@ export default function AppShell({
     };
 
     void loadUnreadCount();
+
+    const interval = window.setInterval(() => {
+      if (!document.hidden) {
+        void loadUnreadCount();
+      }
+    }, 15000);
+
+    const handleFocus = () => {
+      if (!document.hidden) {
+        void loadUnreadCount();
+      }
+    };
+
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleFocus);
+
     return () => {
       active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleFocus);
     };
   }, [pathname]);
 

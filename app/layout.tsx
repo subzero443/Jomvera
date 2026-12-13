@@ -10,11 +10,52 @@ const nunitoSans = Nunito_Sans({
   display: "swap",
 });
 
+function getSiteMetadataBase(): URL {
+  const configured =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    "https://jomvera.com";
+  try {
+    return new URL(configured);
+  } catch {
+    return new URL("https://jomvera.com");
+  }
+}
+
 export const metadata: Metadata = {
-  title: "Jomvera — Discover more and Connect",
+  metadataBase: getSiteMetadataBase(),
+  title: {
+    default: "Jomvera — Discover more and Connect",
+    template: "%s · Jomvera",
+  },
   description:
-    "Join Jomvera for campus culture, creator content, scholarships, remote internships, paid contracts, grants and meaningful connections.",
+    "Join Jomvera for campus culture, creator content, short videos, scholarships, remote internships, campus businesses, and meaningful student connections.",
   applicationName: "Jomvera",
+  keywords: [
+    "Jomvera",
+    "campus social network",
+    "Nigerian campuses",
+    "FUTA",
+    "UNILAG",
+    "FUOYE",
+    "student scholarships",
+    "campus businesses",
+    "content creators",
+  ],
+  openGraph: {
+    type: "website",
+    siteName: "Jomvera",
+    title: "Jomvera — Discover more and Connect",
+    description:
+      "Campus discovery, creators, short videos, scholarships, campus businesses, and encrypted student chat — all in one place.",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Jomvera — Discover more and Connect",
+    description:
+      "Discover more. Connect everywhere. Built for students, creators, and campus businesses.",
+  },
   icons: {
     icon: [
       { url: "/icon.svg?v=play-v2", type: "image/svg+xml" },

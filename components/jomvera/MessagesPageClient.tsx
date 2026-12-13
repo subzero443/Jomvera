@@ -436,17 +436,47 @@ function MessagesContent() {
     };
   }, [selectedChat, loadPeerThreadAndKey]);
 
-  // Auto-refresh active user conversation every 7s
+  // Live Inbox list sync (works even on Jomvera official chat or inbox list) + instant tab-focus sync
   useEffect(() => {
-    if (!selectedChat || selectedChat === OFFICIAL_JOMVERA_CHAT_ID) return;
-    const interval = window.setInterval(() => {
-      if (!document.hidden) {
+    if (unauthenticated) return;
+
+    const syncAll = () => {
+      if (document.hidden) return;
+      void refreshInbox();
+      if (selectedChat && selectedChat !== OFFICIAL_JOMVERA_CHAT_ID) {
         void refreshThread(selectedChat);
+      }
+    };
+
+    const threadInterval =
+      selectedChat && selectedChat !== OFFICIAL_JOMVERA_CHAT_ID
+        ? window.setInterval(() => {
+            if (!document.hidden) {
+              void refreshThread(selectedChat);
+            }
+          }, 3500)
+        : null;
+
+    const inboxInterval = window.setInterval(() => {
+      if (!document.hidden) {
         void refreshInbox();
       }
-    }, 7000);
-    return () => window.clearInterval(interval);
-  }, [selectedChat, refreshThread, refreshInbox]);
+    }, 8000);
+
+    const handleVisibility = () => {
+      if (!document.hidden) syncAll();
+    };
+
+    window.addEventListener("focus", syncAll);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      if (threadInterval) window.clearInterval(threadInterval);
+      window.clearInterval(inboxInterval);
+      window.removeEventListener("focus", syncAll);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [selectedChat, unauthenticated, refreshThread, refreshInbox]);
 
   // Smooth scroll to latest message
   useEffect(() => {

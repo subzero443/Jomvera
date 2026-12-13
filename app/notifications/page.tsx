@@ -149,8 +149,49 @@ export default function NotificationsPage() {
     };
 
     void init();
+
+    const pollQuietly = async () => {
+      if (document.hidden) return;
+      try {
+        const response = await fetch("/api/notifications", {
+          cache: "no-store",
+        });
+        if (!response.ok) return;
+        const result: {
+          notifications?: ActivityNotificationItem[];
+          unreadCount?: number;
+        } = await response.json();
+        if (
+          active &&
+          Array.isArray(result.notifications) &&
+          typeof result.unreadCount === "number"
+        ) {
+          setNotifications(result.notifications);
+          setUnreadCount(result.unreadCount);
+        }
+      } catch {
+        // Keep current list quietly during background poll
+      }
+    };
+
+    const interval = window.setInterval(() => {
+      void pollQuietly();
+    }, 10000);
+
+    const handleFocus = () => {
+      if (!document.hidden) {
+        void pollQuietly();
+      }
+    };
+
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleFocus);
+
     return () => {
       active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleFocus);
     };
   }, []);
 
