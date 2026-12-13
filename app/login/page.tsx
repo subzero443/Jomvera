@@ -105,7 +105,7 @@ function LoginForm() {
             Sign in to Jomvera
           </h1>
           <p className="text-sm text-neutral-700 mt-1">
-            Catch up on campus gist, creators, and life-changing opportunities.
+            Discover more. Connect everywhere.
           </p>
         </div>
 

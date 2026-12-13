@@ -78,7 +78,7 @@ function RegisterForm() {
       <JomveraAnimatedSplash
         autoDismiss
         durationMs={850}
-        subtitle="Join Jomvera"
+        subtitle="You are welcome!"
       />
       {enteringAccount && (
         <JomveraAnimatedSplash subtitle="Setting up your account..." />
@@ -93,7 +93,7 @@ function RegisterForm() {
 
         <div className="text-center mb-6">
           <h1 className="text-2xl font-extrabold text-neutral-950 tracking-tight">
-            Join Jomvera
+            You are welcome!
           </h1>
           <p className="text-sm text-neutral-600 mt-1">
             Discover more. Connect everywhere.
@@ -251,7 +251,7 @@ function RegisterForm() {
 export default function RegisterPage() {
   return (
     <Suspense
-      fallback={<JomveraAnimatedSplash subtitle="Join Jomvera" />}
+      fallback={<JomveraAnimatedSplash subtitle="You are welcome!" />}
     >
       <RegisterForm />
     </Suspense>
