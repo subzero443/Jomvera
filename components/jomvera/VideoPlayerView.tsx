@@ -56,18 +56,12 @@ import {
   Maximize2,
   MessageCircle,
   MoreHorizontal,
-  Pause,
-  PictureInPicture2,
   Play,
   Repeat2,
-  RotateCcw,
-  RotateCw,
   Send,
   Share2,
   Sparkles,
   Trash2,
-  UserCheck,
-  UserPlus,
   Volume2,
   VolumeX,
   X,
@@ -456,7 +450,6 @@ interface VideoSlideProps {
   isLiked: boolean;
   isReposted: boolean;
   isSaved: boolean;
-  isFollowing: boolean;
   deletingPost: boolean;
   remainingAvailability: RemainingAvailabilityInfo | null;
   onToggleMute: () => void;
@@ -466,7 +459,6 @@ interface VideoSlideProps {
   onToggleLike: () => void;
   onToggleRepost: () => void;
   onToggleSave: () => void;
-  onToggleFollow: () => void;
   onOpenComments: () => void;
   onOpenShare: () => void;
   onRequestVerifiedDownload: () => void;
@@ -489,7 +481,6 @@ function VideoSlideCard({
   isLiked,
   isReposted,
   isSaved,
-  isFollowing,
   deletingPost,
   remainingAvailability,
   onToggleMute,
@@ -499,7 +490,6 @@ function VideoSlideCard({
   onToggleLike,
   onToggleRepost,
   onToggleSave,
-  onToggleFollow,
   onOpenComments,
   onOpenShare,
   onRequestVerifiedDownload,
@@ -517,7 +507,6 @@ function VideoSlideCard({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [bufferedPercent, setBufferedPercent] = useState(0);
   const [duration, setDuration] = useState(
     slidePost.media[0]?.durationSeconds || 0
   );
@@ -731,15 +720,6 @@ function VideoSlideCard({
     }, 240);
   };
 
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const video = videoRef.current;
-    const nextTime = Number(e.target.value);
-    if (video && Number.isFinite(nextTime)) {
-      video.currentTime = nextTime;
-      setCurrentTime(nextTime);
-    }
-  };
-
   const handleFullscreen = () => {
     const target = stageRef.current || videoRef.current;
     if (!target) return;
@@ -749,35 +729,6 @@ function VideoSlideCard({
     }
     if (typeof target.requestFullscreen === "function") {
       void target.requestFullscreen().catch(() => {});
-    }
-  };
-
-  const handlePictureInPicture = async () => {
-    const video = videoRef.current;
-    if (!video || typeof document === "undefined") return;
-    try {
-      if (document.pictureInPictureElement) {
-        await document.exitPictureInPicture();
-      } else if (
-        document.pictureInPictureEnabled &&
-        typeof video.requestPictureInPicture === "function"
-      ) {
-        await video.requestPictureInPicture();
-      }
-    } catch {
-      // Browser may block PiP if unsupported
-    }
-  };
-
-  const updateBuffered = (video: HTMLVideoElement) => {
-    if (!video.duration || !Number.isFinite(video.duration)) return;
-    try {
-      if (video.buffered.length > 0) {
-        const end = video.buffered.end(video.buffered.length - 1);
-        setBufferedPercent(Math.min(100, Math.max(0, (end / video.duration) * 100)));
-      }
-    } catch {
-      // Ignore range errors
     }
   };
 
@@ -907,12 +858,9 @@ function VideoSlideCard({
             onLoadedMetadata={(e) => {
               const dur = e.currentTarget.duration;
               if (Number.isFinite(dur) && dur > 0) setDuration(dur);
-              updateBuffered(e.currentTarget);
             }}
-            onProgress={(e) => updateBuffered(e.currentTarget)}
             onTimeUpdate={(e) => {
               setCurrentTime(e.currentTarget.currentTime);
-              updateBuffered(e.currentTarget);
             }}
             onError={() =>
               setPlaybackError(
@@ -1032,19 +980,6 @@ function VideoSlideCard({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                void handlePictureInPicture();
-              }}
-              aria-label="Picture in Picture"
-              title="Picture-in-Picture"
-              className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-full text-neutral-200 transition hover:bg-white/18 hover:text-white sm:inline-flex"
-            >
-              <PictureInPicture2 className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
                 handleFullscreen();
               }}
               aria-label="Fullscreen"
@@ -1100,432 +1035,358 @@ function VideoSlideCard({
             </p>
           )}
 
-          {/* ULTRA-TRANSPARENT LIQUID-GLASS CREATOR CARD + INTEGRATED ACTION DOCK + SCRUBBER */}
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="absolute inset-x-2.5 bottom-2.5 z-20 space-y-2 sm:inset-x-3.5 sm:bottom-3.5"
-          >
-            {!cleanMode && (
-              <div className="rounded-[26px] border border-white/18 bg-neutral-900/56 p-3 text-white shadow-[0_18px_48px_rgba(0,0,0,0.42)] ring-1 ring-white/10 backdrop-blur-2xl sm:p-3.5">
-                {/* Creator / Advertiser Profile Row */}
-                <div className="flex items-center justify-between gap-2.5">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Link
-                      href={`/${encodeURIComponent(slidePost.authorHandle)}/profile`}
-                      className="shrink-0"
-                    >
-                      <UserAvatar
-                        src={slidePost.authorAvatar}
-                        name={slidePost.authorName}
-                        handle={slidePost.authorHandle}
-                        shape={
-                          slidePost.authorBadge === "Business"
-                            ? "business"
-                            : "circle"
-                        }
-                        className="h-10 w-10 ring-2 ring-white/35"
-                        textClassName="text-xs"
-                      />
-                    </Link>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <Link
-                          href={`/${encodeURIComponent(slidePost.authorHandle)}/profile`}
-                          className="truncate text-sm font-black tracking-tight text-white drop-shadow-xs hover:text-neutral-200"
-                        >
-                          {slidePost.authorName}
-                        </Link>
-                        {slidePost.authorBadge && (
-                          <VerifiedTick
-                            variant={
-                              slidePost.authorBadge === "Business"
-                                ? "business"
-                                : "creator"
-                            }
-                            className="h-4 w-4 shrink-0"
+          {/* INSTAGRAM REELS-STYLE RIGHT-HAND VERTICAL ACTION RAIL */}
+          {!cleanMode && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute bottom-20 right-3 z-20 flex flex-col items-center gap-3.5 sm:bottom-24 sm:right-4"
+            >
+              {/* Like */}
+              <button
+                type="button"
+                onClick={() => {
+                  onToggleLike();
+                  if (
+                    slidePost.isSponsored &&
+                    slidePost.sponsorMeta?.campaignId &&
+                    !isLiked
+                  ) {
+                    onTrackSponsoredEvent(
+                      slidePost.sponsorMeta.campaignId,
+                      "engagement"
+                    );
+                  }
+                }}
+                aria-label="Like video"
+                title="Like"
+                className="group flex cursor-pointer flex-col items-center gap-1 active:scale-95"
+              >
+                <span
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-2xl transition ${
+                    isLiked
+                      ? "border-white/45 bg-white/25 text-white shadow-[0_8px_22px_rgba(0,0,0,0.38)]"
+                      : "border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] group-hover:border-white/40 group-hover:bg-neutral-800/75"
+                  }`}
+                >
+                  <Heart
+                    className={`h-5 w-5 ${
+                      isLiked ? "fill-white text-white" : ""
+                    }`}
+                  />
+                </span>
+                <span className="text-[11px] font-extrabold tabular-nums text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
+                  {slidePost.likesCount}
+                </span>
+              </button>
+
+              {/* Comment */}
+              <button
+                type="button"
+                onClick={onOpenComments}
+                aria-label="Open comments"
+                title="Comments"
+                className="group flex cursor-pointer flex-col items-center gap-1 active:scale-95"
+              >
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] backdrop-blur-2xl transition group-hover:border-white/40 group-hover:bg-neutral-800/75">
+                  <MessageCircle className="h-5 w-5" />
+                </span>
+                <span className="text-[11px] font-extrabold tabular-nums text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
+                  {commentsDisplayCount}
+                </span>
+              </button>
+
+              {/* Repost */}
+              <button
+                type="button"
+                onClick={() => {
+                  onToggleRepost();
+                  if (
+                    slidePost.isSponsored &&
+                    slidePost.sponsorMeta?.campaignId &&
+                    !isReposted
+                  ) {
+                    onTrackSponsoredEvent(
+                      slidePost.sponsorMeta.campaignId,
+                      "engagement"
+                    );
+                  }
+                }}
+                aria-label="Repost video"
+                title="Repost"
+                className="group flex cursor-pointer flex-col items-center gap-1 active:scale-95"
+              >
+                <span
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-2xl transition ${
+                    isReposted
+                      ? "border-white/45 bg-white/25 text-white shadow-[0_8px_22px_rgba(0,0,0,0.38)]"
+                      : "border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] group-hover:border-white/40 group-hover:bg-neutral-800/75"
+                  }`}
+                >
+                  <Repeat2 className="h-5 w-5" />
+                </span>
+                <span className="text-[11px] font-extrabold tabular-nums text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
+                  {slidePost.repostsCount}
+                </span>
+              </button>
+
+              {/* More (...) with Floating 4-Action Tab Box to its Left */}
+              <div ref={moreMenuRef} className="relative flex flex-col items-center">
+                {moreMenuOpen && isActive && (
+                  <div
+                    role="menu"
+                    aria-label="More video actions"
+                    className="absolute bottom-0 right-full z-30 mr-2.5 w-52 rounded-2xl border border-white/20 bg-neutral-900/88 p-1.5 text-white shadow-[0_18px_45px_rgba(0,0,0,0.58)] ring-1 ring-white/12 backdrop-blur-2xl"
+                  >
+                    <div className="grid grid-cols-1 gap-1">
+                      {/* 1. Download (Verified users only) */}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={downloadingVideo}
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          void handleDownloadVideo();
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
+                          downloadedVideo
+                            ? "bg-white/20 text-white"
+                            : "text-neutral-100 hover:bg-white/18 hover:text-white"
+                        } disabled:opacity-60`}
+                      >
+                        <span className="flex items-center gap-2">
+                          {downloadingVideo ? (
+                            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white" />
+                          ) : downloadedVideo ? (
+                            <Check className="h-4 w-4 shrink-0 text-white" />
+                          ) : (
+                            <Download className="h-4 w-4 shrink-0" />
+                          )}
+                          <span>
+                            {downloadingVideo
+                              ? "Downloading..."
+                              : downloadedVideo
+                                ? "Downloaded"
+                                : "Download"}
+                          </span>
+                        </span>
+                        {!isViewerVerified && (
+                          <Lock className="h-3.5 w-3.5 shrink-0 text-neutral-300" />
+                        )}
+                      </button>
+
+                      {/* 2. Saved / Save */}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          onToggleSave();
+                          setMoreMenuOpen(false);
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
+                          isSaved
+                            ? "bg-white/20 text-white"
+                            : "text-neutral-100 hover:bg-white/18 hover:text-white"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <Bookmark
+                            className={`h-4 w-4 shrink-0 ${
+                              isSaved ? "fill-white text-white" : ""
+                            }`}
                           />
+                          <span>{isSaved ? "Saved" : "Save"}</span>
+                        </span>
+                        {isSaved && (
+                          <Check className="h-3.5 w-3.5 shrink-0 text-white" />
                         )}
-                      </div>
-                      <p className="truncate text-[11px] font-bold text-white/80">
-                        {slidePost.isSponsored ? (
-                          <>
-                            <span className="text-neutral-200">Sponsored</span>
-                            {slidePost.authorCampus
-                              ? ` · ${slidePost.authorCampus}`
-                              : ""}
-                          </>
-                        ) : (
-                          <>
-                            @{slidePost.authorHandle}
-                            {slidePost.authorCampus
-                              ? ` · ${slidePost.authorCampus}`
-                              : ""}
-                          </>
+                      </button>
+
+                      {/* 3. Copy Video Link (Free for everyone) */}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          void handleCopyVideoLink();
+                          setMoreMenuOpen(false);
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
+                          copiedLink
+                            ? "bg-white/20 text-white"
+                            : "text-neutral-100 hover:bg-white/18 hover:text-white"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          {copiedLink ? (
+                            <Check className="h-4 w-4 shrink-0 text-white" />
+                          ) : (
+                            <Link2 className="h-4 w-4 shrink-0" />
+                          )}
+                          <span>
+                            {copiedLink ? "Link Copied" : "Copy Video Link"}
+                          </span>
+                        </span>
+                      </button>
+
+                      {/* 4. Share Link (Free for everyone) */}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          onOpenShare();
+                        }}
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold text-neutral-100 transition hover:bg-white/18 hover:text-white"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Share2 className="h-4 w-4 shrink-0 text-neutral-200" />
+                          <span>Share Link</span>
+                        </span>
+                        {slidePost.sharesCount > 0 && (
+                          <span className="tabular-nums text-[10px] text-white/70">
+                            {slidePost.sharesCount}
+                          </span>
                         )}
-                      </p>
+                      </button>
                     </div>
                   </div>
-
-                  {!isOwner && !slidePost.isSponsored && (
-                    <button
-                      type="button"
-                      onClick={onToggleFollow}
-                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3.5 py-1.5 text-[11px] font-black transition active:scale-95 ${
-                        isFollowing
-                          ? "border border-white/28 bg-white/12 text-white hover:border-white/45 hover:bg-white/22 hover:text-white"
-                          : "bg-white/90 text-neutral-950 shadow-xs hover:bg-white"
-                      }`}
-                    >
-                      {isFollowing ? (
-                        <>
-                          <UserCheck className="h-3.5 w-3.5" />
-                          <span>Following</span>
-                        </>
-                      ) : (
-                        <>
-                          <UserPlus className="h-3.5 w-3.5" />
-                          <span>Follow</span>
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-
-                {/* Toggleable Caption */}
-                {showCaptions && slidePost.caption && (
-                  <p className="mt-2 max-h-16 overflow-y-auto whitespace-pre-line text-xs leading-relaxed text-white/95 drop-shadow-xs sm:text-[13px]">
-                    {renderCaption(slidePost.caption)}
-                  </p>
                 )}
 
-                {/* Sponsored Video Ad CTA Button */}
-                {slidePost.isSponsored && slidePost.sponsorMeta && (
-                  <div className="mt-2.5">
-                    {/^(https?:\/\/|mailto:|tel:)/i.test(
-                      slidePost.sponsorMeta.ctaHref
-                    ) ? (
-                      <a
-                        href={slidePost.sponsorMeta.ctaHref}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() => {
-                          if (slidePost.sponsorMeta?.campaignId) {
-                            onTrackSponsoredEvent(
-                              slidePost.sponsorMeta.campaignId,
-                              "click"
-                            );
-                          }
-                        }}
-                        className="flex items-center justify-between rounded-2xl border border-white/30 bg-neutral-800/85 px-3.5 py-2 text-xs font-black text-white shadow-md backdrop-blur-md transition hover:bg-neutral-700/90"
-                      >
-                        <span className="truncate">
-                          {slidePost.sponsorMeta.ctaLabel}
-                        </span>
-                        <ArrowUpRight className="h-4 w-4 shrink-0" />
-                      </a>
-                    ) : (
-                      <Link
-                        href={slidePost.sponsorMeta.ctaHref}
-                        onClick={() => {
-                          if (slidePost.sponsorMeta?.campaignId) {
-                            onTrackSponsoredEvent(
-                              slidePost.sponsorMeta.campaignId,
-                              "click"
-                            );
-                          }
-                        }}
-                        className="flex items-center justify-between rounded-2xl border border-white/30 bg-neutral-800/85 px-3.5 py-2 text-xs font-black text-white shadow-md backdrop-blur-md transition hover:bg-neutral-700/90"
-                      >
-                        <span className="truncate">
-                          {slidePost.sponsorMeta.ctaLabel}
-                        </span>
-                        <ArrowUpRight className="h-4 w-4 shrink-0" />
-                      </Link>
-                    )}
-                  </div>
-                )}
-
-                {/* Integrated 4-Button Transparent Glass Dock: Like · Comment · Repost · More (...) */}
-                <div className="mt-2.5 grid grid-cols-4 gap-1.5 border-t border-white/15 pt-2 text-[11px] font-extrabold">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onToggleLike();
-                      if (
-                        slidePost.isSponsored &&
-                        slidePost.sponsorMeta?.campaignId &&
-                        !isLiked
-                      ) {
-                        onTrackSponsoredEvent(
-                          slidePost.sponsorMeta.campaignId,
-                          "engagement"
-                        );
-                      }
-                    }}
-                    aria-label="Like video"
-                    title="Like"
-                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl py-2 transition active:scale-95 ${
-                      isLiked
-                        ? "bg-white/24 text-white ring-1 ring-white/45"
-                        : "bg-white/10 text-neutral-100 hover:bg-white/22 hover:text-white hover:ring-1 hover:ring-white/35"
-                    }`}
-                  >
-                    <Heart
-                      className={`h-4 w-4 shrink-0 ${
-                        isLiked ? "fill-white text-white" : ""
-                      }`}
-                    />
-                    <span className="tabular-nums">{slidePost.likesCount}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onOpenComments}
-                    aria-label="Open comments"
-                    title="Comments"
-                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-white/10 py-2 text-neutral-100 transition hover:bg-white/22 hover:text-white hover:ring-1 hover:ring-white/35 active:scale-95"
-                  >
-                    <MessageCircle className="h-4 w-4 shrink-0" />
-                    <span className="tabular-nums">{commentsDisplayCount}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onToggleRepost();
-                      if (
-                        slidePost.isSponsored &&
-                        slidePost.sponsorMeta?.campaignId &&
-                        !isReposted
-                      ) {
-                        onTrackSponsoredEvent(
-                          slidePost.sponsorMeta.campaignId,
-                          "engagement"
-                        );
-                      }
-                    }}
-                    aria-label="Repost video"
-                    title="Repost"
-                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl py-2 transition active:scale-95 ${
-                      isReposted
-                        ? "bg-white/24 text-white ring-1 ring-white/45"
-                        : "bg-white/10 text-neutral-100 hover:bg-white/22 hover:text-white hover:ring-1 hover:ring-white/35"
-                    }`}
-                  >
-                    <Repeat2 className="h-4 w-4 shrink-0" />
-                    <span className="tabular-nums">
-                      {slidePost.repostsCount}
-                    </span>
-                  </button>
-
-                  {/* More (...) Button with Floating 4-Action Tab Box Above It */}
-                  <div ref={moreMenuRef} className="relative flex">
-                    {moreMenuOpen && isActive && (
-                      <div
-                        role="menu"
-                        aria-label="More video actions"
-                        className="absolute bottom-full right-0 z-30 mb-2.5 w-52 rounded-2xl border border-white/20 bg-neutral-900/85 p-1.5 text-white shadow-[0_18px_45px_rgba(0,0,0,0.58)] ring-1 ring-white/12 backdrop-blur-2xl"
-                      >
-                        <div className="grid grid-cols-1 gap-1">
-                          {/* 1. Download (Verified users only) */}
-                          <button
-                            type="button"
-                            role="menuitem"
-                            disabled={downloadingVideo}
-                            onClick={() => {
-                              setMoreMenuOpen(false);
-                              void handleDownloadVideo();
-                            }}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
-                              downloadedVideo
-                                ? "bg-white/20 text-white"
-                                : "text-neutral-100 hover:bg-white/18 hover:text-white"
-                            } disabled:opacity-60`}
-                          >
-                            <span className="flex items-center gap-2">
-                              {downloadingVideo ? (
-                                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white" />
-                              ) : downloadedVideo ? (
-                                <Check className="h-4 w-4 shrink-0 text-white" />
-                              ) : (
-                                <Download className="h-4 w-4 shrink-0" />
-                              )}
-                              <span>
-                                {downloadingVideo
-                                  ? "Downloading..."
-                                  : downloadedVideo
-                                    ? "Downloaded"
-                                    : "Download"}
-                              </span>
-                            </span>
-                            {!isViewerVerified && (
-                              <Lock className="h-3.5 w-3.5 shrink-0 text-neutral-300" />
-                            )}
-                          </button>
-
-                          {/* 2. Saved / Save */}
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              onToggleSave();
-                              setMoreMenuOpen(false);
-                            }}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
-                              isSaved
-                                ? "bg-white/20 text-white"
-                                : "text-neutral-100 hover:bg-white/18 hover:text-white"
-                            }`}
-                          >
-                            <span className="flex items-center gap-2">
-                              <Bookmark
-                                className={`h-4 w-4 shrink-0 ${
-                                  isSaved ? "fill-white text-white" : ""
-                                }`}
-                              />
-                              <span>{isSaved ? "Saved" : "Save"}</span>
-                            </span>
-                            {isSaved && (
-                              <Check className="h-3.5 w-3.5 shrink-0 text-white" />
-                            )}
-                          </button>
-
-                          {/* 3. Copy Video Link (Free for everyone) */}
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              void handleCopyVideoLink();
-                              setMoreMenuOpen(false);
-                            }}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
-                              copiedLink
-                                ? "bg-white/20 text-white"
-                                : "text-neutral-100 hover:bg-white/18 hover:text-white"
-                            }`}
-                          >
-                            <span className="flex items-center gap-2">
-                              {copiedLink ? (
-                                <Check className="h-4 w-4 shrink-0 text-white" />
-                              ) : (
-                                <Link2 className="h-4 w-4 shrink-0" />
-                              )}
-                              <span>
-                                {copiedLink ? "Link Copied" : "Copy Video Link"}
-                              </span>
-                            </span>
-                          </button>
-
-                          {/* 4. Share Link (Free for everyone) */}
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setMoreMenuOpen(false);
-                              onOpenShare();
-                            }}
-                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold text-neutral-100 transition hover:bg-white/18 hover:text-white"
-                          >
-                            <span className="flex items-center gap-2">
-                              <Share2 className="h-4 w-4 shrink-0 text-neutral-200" />
-                              <span>Share Link</span>
-                            </span>
-                            {slidePost.sharesCount > 0 && (
-                              <span className="tabular-nums text-[10px] text-white/70">
-                                {slidePost.sharesCount}
-                              </span>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setMoreMenuOpen((prev) => !prev)}
-                      aria-expanded={moreMenuOpen}
-                      aria-haspopup="menu"
-                      aria-label="More options: download, save, copy link, share"
-                      title="Download, Save, Copy Link & Share"
-                      className={`flex w-full cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
-                        moreMenuOpen
-                          ? "bg-white/90 text-neutral-950 shadow-xs"
-                          : "bg-white/10 text-neutral-100 hover:bg-white/22 hover:text-white hover:ring-1 hover:ring-white/35"
-                      }`}
-                    >
-                      <MoreHorizontal className="h-4.5 w-4.5 shrink-0" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Black-Grey Transparent Floating Precision Scrubber Deck (No public duration clock) */}
-            <div className="rounded-full border border-white/20 bg-neutral-900/58 px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.34)] backdrop-blur-2xl sm:px-4">
-              <div className="flex items-center gap-2 sm:gap-2.5">
                 <button
                   type="button"
-                  onClick={() => skipBySeconds(-5)}
-                  aria-label="Rewind 5 seconds"
-                  title="Back 5s"
-                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-neutral-100 transition hover:border-white/40 hover:bg-white/22 hover:text-white active:scale-95"
+                  onClick={() => setMoreMenuOpen((prev) => !prev)}
+                  aria-expanded={moreMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label="More options: download, save, copy link, share"
+                  title="Download, Save, Copy Link & Share"
+                  className={`inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-2xl transition active:scale-95 ${
+                    moreMenuOpen
+                      ? "border-white bg-white/90 text-neutral-950 shadow-xs"
+                      : "border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] hover:border-white/40 hover:bg-neutral-800/75"
+                  }`}
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
+                  <MoreHorizontal className="h-5 w-5" />
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => void togglePlayPause()}
-                  aria-label={isPlaying ? "Pause video" : "Play video"}
-                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/90 text-neutral-950 shadow-[0_0_16px_rgba(255,255,255,0.22)] transition hover:bg-white active:scale-95"
-                >
-                  {isPlaying ? (
-                    <Pause className="h-4 w-4 fill-neutral-950 text-neutral-950" />
-                  ) : (
-                    <Play className="ml-0.5 h-4 w-4 fill-neutral-950 text-neutral-950" />
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => skipBySeconds(5)}
-                  aria-label="Forward 5 seconds"
-                  title="Forward 5s"
-                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-neutral-100 transition hover:border-white/40 hover:bg-white/22 hover:text-white active:scale-95"
-                >
-                  <RotateCw className="h-3.5 w-3.5" />
-                </button>
-
-                {/* Precision Multi-Layer Silver/White Scrubber */}
-                <div className="group/scrub relative flex h-7 flex-1 items-center">
-                  <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/22 transition-all group-hover/scrub:h-2">
-                    <div
-                      className="absolute inset-y-0 left-0 rounded-full bg-white/35 transition-all"
-                      style={{ width: `${bufferedPercent}%` }}
-                    />
-                    <div
-                      className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-neutral-400 via-neutral-200 to-white shadow-[0_0_10px_rgba(255,255,255,0.45)]"
-                      style={{ width: `${progressPercent}%` }}
-                    />
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-neutral-950 bg-white shadow-md transition-transform group-hover/scrub:scale-125"
-                    style={{ left: `${progressPercent}%` }}
-                  />
-                  <input
-                    type="range"
-                    min={0}
-                    max={duration || 1}
-                    step={0.1}
-                    value={Math.min(currentTime, duration || 1)}
-                    onChange={handleSeek}
-                    aria-label="Seek video"
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  />
-                </div>
               </div>
             </div>
+          )}
+
+          {/* MINIMAL BOTTOM-LEFT USER PROFILE (NAME + @USERNAME ONLY) & CAPTION */}
+          {!cleanMode && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute bottom-5 left-3.5 right-20 z-20 space-y-2 sm:bottom-6 sm:left-4 sm:right-24"
+            >
+              {/* Name & @username Longer Transparent Glass Pill */}
+              <div className="flex w-full max-w-[310px] items-center gap-2.5 rounded-2xl border border-white/15 bg-neutral-900/26 px-3.5 py-2 text-white shadow-[0_8px_24px_rgba(0,0,0,0.22)] backdrop-blur-md sm:max-w-[360px]">
+                <Link
+                  href={`/${encodeURIComponent(slidePost.authorHandle)}/profile`}
+                  className="shrink-0"
+                >
+                  <UserAvatar
+                    src={slidePost.authorAvatar}
+                    name={slidePost.authorName}
+                    handle={slidePost.authorHandle}
+                    shape={
+                      slidePost.authorBadge === "Business"
+                        ? "business"
+                        : "circle"
+                    }
+                    className="h-9 w-9 ring-2 ring-white/35"
+                    textClassName="text-xs"
+                  />
+                </Link>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <Link
+                      href={`/${encodeURIComponent(slidePost.authorHandle)}/profile`}
+                      className="truncate text-sm font-black tracking-tight text-white drop-shadow-xs hover:text-neutral-200"
+                    >
+                      {slidePost.authorName}
+                    </Link>
+                    {slidePost.authorBadge && (
+                      <VerifiedTick
+                        variant={
+                          slidePost.authorBadge === "Business"
+                            ? "business"
+                            : "creator"
+                        }
+                        className="h-4 w-4 shrink-0"
+                      />
+                    )}
+                  </div>
+                  <p className="truncate text-[11px] font-bold text-white/80">
+                    {slidePost.isSponsored
+                      ? "Sponsored"
+                      : `@${slidePost.authorHandle}`}
+                  </p>
+                </div>
+              </div>
+
+              {/* Toggleable Caption */}
+              {showCaptions && slidePost.caption && (
+                <p className="max-h-16 overflow-y-auto whitespace-pre-line rounded-2xl border border-white/10 bg-neutral-900/24 px-3.5 py-2 text-xs leading-relaxed text-white/95 backdrop-blur-md sm:text-[13px]">
+                  {renderCaption(slidePost.caption)}
+                </p>
+              )}
+
+              {/* Sponsored Video Ad CTA Button */}
+              {slidePost.isSponsored && slidePost.sponsorMeta && (
+                <div>
+                  {/^(https?:\/\/|mailto:|tel:)/i.test(
+                    slidePost.sponsorMeta.ctaHref
+                  ) ? (
+                    <a
+                      href={slidePost.sponsorMeta.ctaHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => {
+                        if (slidePost.sponsorMeta?.campaignId) {
+                          onTrackSponsoredEvent(
+                            slidePost.sponsorMeta.campaignId,
+                            "click"
+                          );
+                        }
+                      }}
+                      className="flex items-center justify-between rounded-2xl border border-white/30 bg-neutral-800/85 px-3.5 py-2 text-xs font-black text-white shadow-md backdrop-blur-xl transition hover:bg-neutral-700/90"
+                    >
+                      <span className="truncate">
+                        {slidePost.sponsorMeta.ctaLabel}
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0" />
+                    </a>
+                  ) : (
+                    <Link
+                      href={slidePost.sponsorMeta.ctaHref}
+                      onClick={() => {
+                        if (slidePost.sponsorMeta?.campaignId) {
+                          onTrackSponsoredEvent(
+                            slidePost.sponsorMeta.campaignId,
+                            "click"
+                          );
+                        }
+                      }}
+                      className="flex items-center justify-between rounded-2xl border border-white/30 bg-neutral-800/85 px-3.5 py-2 text-xs font-black text-white shadow-md backdrop-blur-xl transition hover:bg-neutral-700/90"
+                    >
+                      <span className="truncate">
+                        {slidePost.sponsorMeta.ctaLabel}
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0" />
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Passive Instagram-style Bottom Hairline Progress Line (No Buttons) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2.5px] bg-white/15"
+          >
+            <div
+              className="h-full bg-white/85 transition-[width] duration-150"
+              style={{ width: `${progressPercent}%` }}
+            />
           </div>
         </div>
 
@@ -1567,7 +1428,6 @@ export default function VideoPlayerView({
   loginHref,
   isLiked,
   isReposted,
-  isFollowing,
   authPrompt,
   actionError,
   commentInput,
@@ -1577,7 +1437,6 @@ export default function VideoPlayerView({
   onCommentInputChange,
   onToggleLike,
   onToggleRepost,
-  onToggleFollow,
   onAddComment,
   onReplyComment,
   requireAuthForAction,
@@ -1601,9 +1460,6 @@ export default function VideoPlayerView({
   const [sponsoredVideoAds, setSponsoredVideoAds] = useState<SocialPost[]>([]);
   const [likedExtraIds, setLikedExtraIds] = useState<string[]>([]);
   const [repostedExtraIds, setRepostedExtraIds] = useState<string[]>([]);
-  const [followingExtraHandles, setFollowingExtraHandles] = useState<string[]>(
-    []
-  );
   const [savedPostIds, setSavedPostIds] = useState<string[]>(() =>
     socialStore.getSavedPostIds()
   );
@@ -1685,9 +1541,6 @@ export default function VideoPlayerView({
           }
           if (Array.isArray(json.repostedPostIds)) {
             setRepostedExtraIds(json.repostedPostIds);
-          }
-          if (Array.isArray(json.followingHandles)) {
-            setFollowingExtraHandles(json.followingHandles);
           }
         }
 
@@ -1848,30 +1701,6 @@ export default function VideoPlayerView({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "repost", enabled: nextEnabled }),
-      });
-    } catch {
-      // Optimistic fallback
-    }
-  };
-
-  const toggleExtraFollow = async (authorHandle: string) => {
-    if (!requireAuthForAction(`follow @${authorHandle}`)) return;
-    const lower = authorHandle.toLowerCase();
-    const currentlyFollowing = followingExtraHandles.some(
-      (h) => h.toLowerCase() === lower
-    );
-    const nextEnabled = !currentlyFollowing;
-
-    setFollowingExtraHandles((prev) => {
-      const filtered = prev.filter((h) => h.toLowerCase() !== lower);
-      return nextEnabled ? [...filtered, authorHandle] : filtered;
-    });
-
-    try {
-      await fetch("/api/follows", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: lower, enabled: nextEnabled }),
       });
     } catch {
       // Optimistic fallback
@@ -2201,12 +2030,6 @@ export default function VideoPlayerView({
               ? isReposted
               : repostedExtraIds.includes(slidePost.id);
             const slideIsSaved = savedPostIds.includes(slidePost.id);
-            const slideIsFollowing = isPrimary
-              ? isFollowing
-              : followingExtraHandles.some(
-                  (h) =>
-                    h.toLowerCase() === slidePost.authorHandle.toLowerCase()
-                );
 
             return (
               <div
@@ -2230,7 +2053,6 @@ export default function VideoPlayerView({
                   isLiked={slideIsLiked}
                   isReposted={slideIsReposted}
                   isSaved={slideIsSaved}
-                  isFollowing={slideIsFollowing}
                   deletingPost={isPrimary ? deletingPost : false}
                   remainingAvailability={slideRemaining}
                   onToggleMute={() => setIsMuted((prev) => !prev)}
@@ -2254,13 +2076,6 @@ export default function VideoPlayerView({
                     }
                   }}
                   onToggleSave={() => toggleSavePost(slidePost.id)}
-                  onToggleFollow={() => {
-                    if (isPrimary) {
-                      void onToggleFollow();
-                    } else {
-                      void toggleExtraFollow(slidePost.authorHandle);
-                    }
-                  }}
                   onOpenComments={() => setCommentsDrawerPostId(slidePost.id)}
                   onOpenShare={() => {
                     if (isPrimary) {

@@ -314,7 +314,6 @@ CRON_SECRET=<32-byte-random-hex-secret>
    - Direct Gmail support & complaints email: `jomverasocial@gmail.com` (`/support`, `/privacy`, `/terms`).
 
 ]
-In my Supabase email HTML templates pls can redesign the four with good Gold yellow, black and white theme making all responsive for all devices view add the three social media icon with a cirlce icon for X, Instagram, Whatsapp so i will send the link later that will trigger an action for users to direct them to the social media profiles of Jomvera
 
-remove back to Jomvera in the admin page add a toggle button to it  like the user login page and register page also in the admin room itself 
 
+anything left apart from paystack live key integration, npm run build social links for email template
