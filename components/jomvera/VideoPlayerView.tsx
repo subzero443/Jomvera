@@ -407,7 +407,7 @@ function renderCaption(caption: string) {
           key={idx}
           href={`/home?q=${encodeURIComponent(part)}`}
           onClick={(e) => e.stopPropagation()}
-          className="font-bold text-[#FFD23F] hover:underline"
+          className="font-bold text-neutral-200 underline-offset-2 hover:text-white hover:underline"
         >
           {part}
         </Link>
@@ -862,10 +862,10 @@ function VideoSlideCard({
           ref={stageRef}
           className="relative flex flex-1 min-h-0 w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#121217] via-[#1A1A22] to-[#0E0E13]"
         >
-          {/* Subtle Ambient Gold Radial Glow */}
+          {/* Subtle Smokey Grey Ambient Radial Glow */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(245,184,0,0.12),transparent_55%),radial-gradient(circle_at_50%_100%,rgba(24,24,30,0.65),transparent_60%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(255,255,255,0.08),transparent_55%),radial-gradient(circle_at_50%_100%,rgba(24,24,30,0.72),transparent_60%)]"
           />
 
           <video
@@ -926,18 +926,18 @@ function VideoSlideCard({
               }}
               aria-label={isMuted ? "Unmute video" : "Mute video"}
               title={isMuted ? "Unmute (M)" : "Mute (M)"}
-              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-neutral-900/52 px-3 text-[#FFD23F] shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-2xl transition hover:scale-105 hover:border-[#F5B800]/65 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] active:scale-95"
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-neutral-900/58 px-3 text-white shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-2xl transition hover:scale-105 hover:border-white/40 hover:bg-neutral-700/65 hover:text-white active:scale-95"
             >
               {isMuted ? (
-                <VolumeX className="h-4.5 w-4.5 text-[#F5B800]" />
+                <VolumeX className="h-4.5 w-4.5 text-neutral-300" />
               ) : (
-                <Volume2 className="h-4.5 w-4.5 text-[#FFD23F]" />
+                <Volume2 className="h-4.5 w-4.5 text-white" />
               )}
               {!isMuted && isPlaying ? (
                 <span className="flex items-end gap-0.5 h-3" aria-hidden="true">
-                  <span className="w-0.5 h-2 animate-pulse rounded-full bg-[#FFD23F]" />
-                  <span className="w-0.5 h-3 animate-pulse rounded-full bg-[#F5B800]" />
-                  <span className="w-0.5 h-1.5 animate-pulse rounded-full bg-[#FFD23F]" />
+                  <span className="w-0.5 h-2 animate-pulse rounded-full bg-white" />
+                  <span className="w-0.5 h-3 animate-pulse rounded-full bg-neutral-300" />
+                  <span className="w-0.5 h-1.5 animate-pulse rounded-full bg-white" />
                 </span>
               ) : (
                 <span className="text-[10px] font-extrabold tracking-wide text-white/90">
@@ -947,14 +947,14 @@ function VideoSlideCard({
             </button>
 
             {slidePost.isSponsored && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#F5B800]/70 bg-[#F5B800]/90 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-neutral-950 shadow-md backdrop-blur-md">
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-neutral-800/80 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-md backdrop-blur-xl">
                 Sponsored
               </span>
             )}
           </div>
 
           {/* Upper-Right Black-Grey Transparent Glass Cinema Control Island */}
-          <div className="absolute right-3.5 top-3.5 z-20 flex items-center gap-1 rounded-full border border-white/20 bg-neutral-900/52 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-2xl">
+          <div className="absolute right-3.5 top-3.5 z-20 flex items-center gap-1 rounded-full border border-white/20 bg-neutral-900/58 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-2xl">
             <button
               type="button"
               onClick={(e) => {
@@ -963,7 +963,7 @@ function VideoSlideCard({
               }}
               aria-label={`Playback speed ${playbackRate}x`}
               title="Change playback speed"
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-black text-[#FFD23F] transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-black text-neutral-100 transition hover:bg-white/18 hover:text-white"
             >
               <Gauge className="h-3.5 w-3.5" />
               <span className="tabular-nums">{playbackRate}×</span>
@@ -980,8 +980,8 @@ function VideoSlideCard({
               title={showCaptions ? "Hide captions" : "Show captions"}
               className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition ${
                 showCaptions
-                  ? "bg-[#F5B800] text-neutral-950 shadow-xs"
-                  : "text-white/90 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                  ? "bg-white/90 text-neutral-950 shadow-xs"
+                  : "text-neutral-200 hover:bg-white/18 hover:text-white"
               }`}
             >
               <Captions className="h-4 w-4" />
@@ -998,8 +998,8 @@ function VideoSlideCard({
               title={cleanMode ? "Show details" : "Cinema clean view"}
               className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition ${
                 cleanMode
-                  ? "bg-[#F5B800] text-neutral-950"
-                  : "text-white/90 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                  ? "bg-white/90 text-neutral-950"
+                  : "text-neutral-200 hover:bg-white/18 hover:text-white"
               }`}
             >
               {cleanMode ? (
@@ -1017,7 +1017,7 @@ function VideoSlideCard({
               }}
               aria-label="Picture in Picture"
               title="Picture-in-Picture"
-              className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/90 transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F] sm:inline-flex"
+              className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-full text-neutral-200 transition hover:bg-white/18 hover:text-white sm:inline-flex"
             >
               <PictureInPicture2 className="h-4 w-4" />
             </button>
@@ -1030,7 +1030,7 @@ function VideoSlideCard({
               }}
               aria-label="Fullscreen"
               title="Fullscreen"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white/90 transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-neutral-200 transition hover:bg-white/18 hover:text-white"
             >
               <Maximize2 className="h-4 w-4" />
             </button>
@@ -1038,8 +1038,8 @@ function VideoSlideCard({
 
           {/* Buffering Spinner */}
           {isBuffering && isPlaying && (
-            <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-black/40 p-3.5 backdrop-blur-xl">
-              <Loader2 className="h-7 w-7 animate-spin text-[#F5B800]" />
+            <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/20 bg-neutral-900/65 p-3.5 backdrop-blur-xl">
+              <Loader2 className="h-7 w-7 animate-spin text-white" />
             </div>
           )}
 
@@ -1049,26 +1049,26 @@ function VideoSlideCard({
               aria-hidden="true"
               className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 animate-ping"
             >
-              <Heart className="h-20 w-20 fill-[#F5B800] text-[#FFD23F] drop-shadow-[0_8px_24px_rgba(245,184,0,0.7)]" />
+              <Heart className="h-20 w-20 fill-white text-neutral-200 drop-shadow-[0_8px_24px_rgba(255,255,255,0.45)]" />
             </div>
           )}
 
           {/* Transient Toast (±5s / Link copied / Video saved) */}
           {seekHint && (
-            <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#F5B800]/60 bg-black/55 px-4 py-1.5 text-sm font-black text-[#FFD23F] shadow-xl backdrop-blur-xl">
+            <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30 bg-neutral-900/75 px-4 py-1.5 text-sm font-black text-white shadow-xl backdrop-blur-xl">
               {seekHint}
             </div>
           )}
 
-          {/* Center Ultra-Transparent Play Orb when Paused */}
+          {/* Center Black-Grey Transparent Play Orb when Paused */}
           {!isPlaying && !seekHint && (
             <button
               type="button"
               onClick={() => void togglePlayPause()}
               aria-label="Play video"
-              className="absolute left-1/2 top-1/2 z-20 inline-flex h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#F5B800]/75 bg-black/38 text-[#FFD23F] shadow-[0_14px_45px_rgba(0,0,0,0.45)] backdrop-blur-xl transition hover:scale-108 hover:bg-[#F5B800]/25 hover:border-[#FFD23F] active:scale-95"
+              className="absolute left-1/2 top-1/2 z-20 inline-flex h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-neutral-900/60 text-white shadow-[0_14px_45px_rgba(0,0,0,0.48)] backdrop-blur-2xl transition hover:scale-108 hover:border-white/50 hover:bg-neutral-800/75 active:scale-95"
             >
-              <Play className="ml-1 h-8 w-8 fill-[#F5B800] text-[#FFD23F]" />
+              <Play className="ml-1 h-8 w-8 fill-white text-white" />
             </button>
           )}
 
@@ -1087,7 +1087,7 @@ function VideoSlideCard({
             className="absolute inset-x-2.5 bottom-2.5 z-20 space-y-2 sm:inset-x-3.5 sm:bottom-3.5"
           >
             {!cleanMode && (
-              <div className="rounded-[26px] border border-white/20 bg-neutral-900/52 p-3 text-white shadow-[0_18px_48px_rgba(0,0,0,0.42)] ring-1 ring-white/10 backdrop-blur-2xl sm:p-3.5">
+              <div className="rounded-[26px] border border-white/18 bg-neutral-900/56 p-3 text-white shadow-[0_18px_48px_rgba(0,0,0,0.42)] ring-1 ring-white/10 backdrop-blur-2xl sm:p-3.5">
                 {/* Creator / Advertiser Profile Row */}
                 <div className="flex items-center justify-between gap-2.5">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -1104,7 +1104,7 @@ function VideoSlideCard({
                             ? "business"
                             : "circle"
                         }
-                        className="h-10 w-10 ring-2 ring-[#F5B800]/70"
+                        className="h-10 w-10 ring-2 ring-white/35"
                         textClassName="text-xs"
                       />
                     </Link>
@@ -1112,7 +1112,7 @@ function VideoSlideCard({
                       <div className="flex items-center gap-1.5">
                         <Link
                           href={`/${encodeURIComponent(slidePost.authorHandle)}/profile`}
-                          className="truncate text-sm font-black tracking-tight text-white drop-shadow-xs hover:text-[#FFD23F]"
+                          className="truncate text-sm font-black tracking-tight text-white drop-shadow-xs hover:text-neutral-200"
                         >
                           {slidePost.authorName}
                         </Link>
@@ -1130,7 +1130,7 @@ function VideoSlideCard({
                       <p className="truncate text-[11px] font-bold text-white/80">
                         {slidePost.isSponsored ? (
                           <>
-                            <span className="text-[#FFD23F]">Sponsored</span>
+                            <span className="text-neutral-200">Sponsored</span>
                             {slidePost.authorCampus
                               ? ` · ${slidePost.authorCampus}`
                               : ""}
@@ -1153,8 +1153,8 @@ function VideoSlideCard({
                       onClick={onToggleFollow}
                       className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3.5 py-1.5 text-[11px] font-black transition active:scale-95 ${
                         isFollowing
-                          ? "border border-white/30 bg-white/12 text-white hover:border-[#F5B800]/60 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
-                          : "bg-[#F5B800] text-neutral-950 shadow-xs hover:bg-[#FFD23F]"
+                          ? "border border-white/28 bg-white/12 text-white hover:border-white/45 hover:bg-white/22 hover:text-white"
+                          : "bg-white/90 text-neutral-950 shadow-xs hover:bg-white"
                       }`}
                     >
                       {isFollowing ? (
@@ -1197,7 +1197,7 @@ function VideoSlideCard({
                             );
                           }
                         }}
-                        className="flex items-center justify-between rounded-2xl border border-[#F5B800]/70 bg-[#F5B800]/90 px-3.5 py-2 text-xs font-black text-neutral-950 shadow-md backdrop-blur-md transition hover:bg-[#FFD23F]"
+                        className="flex items-center justify-between rounded-2xl border border-white/30 bg-neutral-800/85 px-3.5 py-2 text-xs font-black text-white shadow-md backdrop-blur-md transition hover:bg-neutral-700/90"
                       >
                         <span className="truncate">
                           {slidePost.sponsorMeta.ctaLabel}
@@ -1215,7 +1215,7 @@ function VideoSlideCard({
                             );
                           }
                         }}
-                        className="flex items-center justify-between rounded-2xl border border-[#F5B800]/70 bg-[#F5B800]/90 px-3.5 py-2 text-xs font-black text-neutral-950 shadow-md backdrop-blur-md transition hover:bg-[#FFD23F]"
+                        className="flex items-center justify-between rounded-2xl border border-white/30 bg-neutral-800/85 px-3.5 py-2 text-xs font-black text-white shadow-md backdrop-blur-md transition hover:bg-neutral-700/90"
                       >
                         <span className="truncate">
                           {slidePost.sponsorMeta.ctaLabel}
@@ -1247,13 +1247,13 @@ function VideoSlideCard({
                     title="Like"
                     className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl py-2 transition active:scale-95 ${
                       isLiked
-                        ? "bg-[#F5B800]/28 text-[#FFD23F] ring-1 ring-[#F5B800]/55"
-                        : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
+                        ? "bg-white/24 text-white ring-1 ring-white/45"
+                        : "bg-white/10 text-neutral-100 hover:bg-white/22 hover:text-white hover:ring-1 hover:ring-white/35"
                     }`}
                   >
                     <Heart
                       className={`h-4 w-4 shrink-0 ${
-                        isLiked ? "fill-[#F5B800] text-[#FFD23F]" : ""
+                        isLiked ? "fill-white text-white" : ""
                       }`}
                     />
                     <span className="tabular-nums">{slidePost.likesCount}</span>
@@ -1264,7 +1264,7 @@ function VideoSlideCard({
                     onClick={onOpenComments}
                     aria-label="Open comments"
                     title="Comments"
-                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-white/10 py-2 text-white/92 transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50 active:scale-95"
+                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-white/10 py-2 text-neutral-100 transition hover:bg-white/22 hover:text-white hover:ring-1 hover:ring-white/35 active:scale-95"
                   >
                     <MessageCircle className="h-4 w-4 shrink-0" />
                     <span className="tabular-nums">{commentsDisplayCount}</span>
@@ -1289,8 +1289,8 @@ function VideoSlideCard({
                     title="Repost"
                     className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl py-2 transition active:scale-95 ${
                       isReposted
-                        ? "bg-[#F5B800]/28 text-[#FFD23F] ring-1 ring-[#F5B800]/55"
-                        : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
+                        ? "bg-white/24 text-white ring-1 ring-white/45"
+                        : "bg-white/10 text-neutral-100 hover:bg-white/22 hover:text-white hover:ring-1 hover:ring-white/35"
                     }`}
                   >
                     <Repeat2 className="h-4 w-4 shrink-0" />
@@ -1305,7 +1305,7 @@ function VideoSlideCard({
                       <div
                         role="menu"
                         aria-label="More video actions"
-                        className="absolute bottom-full right-0 z-30 mb-2.5 w-52 rounded-2xl border border-white/22 bg-neutral-900/86 p-1.5 text-white shadow-[0_18px_45px_rgba(0,0,0,0.58)] ring-1 ring-[#F5B800]/25 backdrop-blur-2xl"
+                        className="absolute bottom-full right-0 z-30 mb-2.5 w-52 rounded-2xl border border-white/20 bg-neutral-900/85 p-1.5 text-white shadow-[0_18px_45px_rgba(0,0,0,0.58)] ring-1 ring-white/12 backdrop-blur-2xl"
                       >
                         <div className="grid grid-cols-1 gap-1">
                           {/* 1. Download (Verified users only) */}
@@ -1319,15 +1319,15 @@ function VideoSlideCard({
                             }}
                             className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
                               downloadedVideo
-                                ? "bg-[#F5B800]/25 text-[#FFD23F]"
-                                : "text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                                ? "bg-white/20 text-white"
+                                : "text-neutral-100 hover:bg-white/18 hover:text-white"
                             } disabled:opacity-60`}
                           >
                             <span className="flex items-center gap-2">
                               {downloadingVideo ? (
-                                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#FFD23F]" />
+                                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white" />
                               ) : downloadedVideo ? (
-                                <Check className="h-4 w-4 shrink-0 text-[#FFD23F]" />
+                                <Check className="h-4 w-4 shrink-0 text-white" />
                               ) : (
                                 <Download className="h-4 w-4 shrink-0" />
                               )}
@@ -1340,7 +1340,7 @@ function VideoSlideCard({
                               </span>
                             </span>
                             {!isViewerVerified && (
-                              <Lock className="h-3.5 w-3.5 shrink-0 text-[#FFD23F]" />
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-neutral-300" />
                             )}
                           </button>
 
@@ -1354,20 +1354,20 @@ function VideoSlideCard({
                             }}
                             className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
                               isSaved
-                                ? "bg-[#F5B800]/25 text-[#FFD23F]"
-                                : "text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                                ? "bg-white/20 text-white"
+                                : "text-neutral-100 hover:bg-white/18 hover:text-white"
                             }`}
                           >
                             <span className="flex items-center gap-2">
                               <Bookmark
                                 className={`h-4 w-4 shrink-0 ${
-                                  isSaved ? "fill-[#F5B800] text-[#FFD23F]" : ""
+                                  isSaved ? "fill-white text-white" : ""
                                 }`}
                               />
                               <span>{isSaved ? "Saved" : "Save"}</span>
                             </span>
                             {isSaved && (
-                              <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD23F]" />
+                              <Check className="h-3.5 w-3.5 shrink-0 text-white" />
                             )}
                           </button>
 
@@ -1381,13 +1381,13 @@ function VideoSlideCard({
                             }}
                             className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold transition ${
                               copiedLink
-                                ? "bg-[#F5B800]/25 text-[#FFD23F]"
-                                : "text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                                ? "bg-white/20 text-white"
+                                : "text-neutral-100 hover:bg-white/18 hover:text-white"
                             }`}
                           >
                             <span className="flex items-center gap-2">
                               {copiedLink ? (
-                                <Check className="h-4 w-4 shrink-0 text-[#FFD23F]" />
+                                <Check className="h-4 w-4 shrink-0 text-white" />
                               ) : (
                                 <Link2 className="h-4 w-4 shrink-0" />
                               )}
@@ -1405,10 +1405,10 @@ function VideoSlideCard({
                               setMoreMenuOpen(false);
                               onOpenShare();
                             }}
-                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold text-white/92 transition hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-extrabold text-neutral-100 transition hover:bg-white/18 hover:text-white"
                           >
                             <span className="flex items-center gap-2">
-                              <Share2 className="h-4 w-4 shrink-0 text-[#FFD23F]" />
+                              <Share2 className="h-4 w-4 shrink-0 text-neutral-200" />
                               <span>Share Link</span>
                             </span>
                             {slidePost.sharesCount > 0 && (
@@ -1430,8 +1430,8 @@ function VideoSlideCard({
                       title="Download, Save, Copy Link & Share"
                       className={`flex w-full cursor-pointer items-center justify-center gap-1 rounded-2xl py-2 transition active:scale-95 ${
                         moreMenuOpen
-                          ? "bg-[#F5B800] text-neutral-950 shadow-xs"
-                          : "bg-white/10 text-white/92 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] hover:ring-1 hover:ring-[#F5B800]/50"
+                          ? "bg-white/90 text-neutral-950 shadow-xs"
+                          : "bg-white/10 text-neutral-100 hover:bg-white/22 hover:text-white hover:ring-1 hover:ring-white/35"
                       }`}
                     >
                       <MoreHorizontal className="h-4.5 w-4.5 shrink-0" />
@@ -1442,14 +1442,14 @@ function VideoSlideCard({
             )}
 
             {/* Black-Grey Transparent Floating Precision Scrubber Deck (No public duration clock) */}
-            <div className="rounded-full border border-white/20 bg-neutral-900/52 px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.34)] backdrop-blur-2xl sm:px-4">
+            <div className="rounded-full border border-white/20 bg-neutral-900/58 px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.34)] backdrop-blur-2xl sm:px-4">
               <div className="flex items-center gap-2 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={() => skipBySeconds(-5)}
                   aria-label="Rewind 5 seconds"
                   title="Back 5s"
-                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/90 transition hover:border-[#F5B800]/60 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] active:scale-95"
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-neutral-100 transition hover:border-white/40 hover:bg-white/22 hover:text-white active:scale-95"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
@@ -1458,7 +1458,7 @@ function VideoSlideCard({
                   type="button"
                   onClick={() => void togglePlayPause()}
                   aria-label={isPlaying ? "Pause video" : "Play video"}
-                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F5B800] text-neutral-950 shadow-[0_0_18px_rgba(245,184,0,0.45)] transition hover:bg-[#FFD23F] active:scale-95"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/90 text-neutral-950 shadow-[0_0_16px_rgba(255,255,255,0.22)] transition hover:bg-white active:scale-95"
                 >
                   {isPlaying ? (
                     <Pause className="h-4 w-4 fill-neutral-950 text-neutral-950" />
@@ -1472,12 +1472,12 @@ function VideoSlideCard({
                   onClick={() => skipBySeconds(5)}
                   aria-label="Forward 5 seconds"
                   title="Forward 5s"
-                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/90 transition hover:border-[#F5B800]/60 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] active:scale-95"
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-neutral-100 transition hover:border-white/40 hover:bg-white/22 hover:text-white active:scale-95"
                 >
                   <RotateCw className="h-3.5 w-3.5" />
                 </button>
 
-                {/* Precision Multi-Layer Gold Glowing Scrubber */}
+                {/* Precision Multi-Layer Silver/White Scrubber */}
                 <div className="group/scrub relative flex h-7 flex-1 items-center">
                   <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/22 transition-all group-hover/scrub:h-2">
                     <div
@@ -1485,13 +1485,13 @@ function VideoSlideCard({
                       style={{ width: `${bufferedPercent}%` }}
                     />
                     <div
-                      className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#F5B800] via-[#FFD23F] to-[#C98E00] shadow-[0_0_12px_rgba(245,184,0,0.65)]"
+                      className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-neutral-400 via-neutral-200 to-white shadow-[0_0_10px_rgba(255,255,255,0.45)]"
                       style={{ width: `${progressPercent}%` }}
                     />
                   </div>
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-neutral-950 bg-[#FFD23F] shadow-md transition-transform group-hover/scrub:scale-125"
+                    className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-neutral-950 bg-white shadow-md transition-transform group-hover/scrub:scale-125"
                     style={{ left: `${progressPercent}%` }}
                   />
                   <input
@@ -1510,10 +1510,10 @@ function VideoSlideCard({
           </div>
         </div>
 
-        {/* Owner-only Remaining Hours & Delete Bar (Gold Yellow & Black-Grey Glass Theme) */}
+        {/* Owner-only Remaining Hours & Delete Bar (Black-Grey Transparent Glass Theme) */}
         {isOwner && onDeleteOwnPost && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 bg-neutral-900/78 px-4 py-2.5 text-xs backdrop-blur-xl sm:px-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5B800] px-3 py-1 text-[11px] font-black text-neutral-950">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 bg-neutral-900/80 px-4 py-2.5 text-xs backdrop-blur-xl sm:px-5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-200/90 px-3 py-1 text-[11px] font-black text-neutral-950">
               <Clock className="h-3.5 w-3.5 text-neutral-950" />
               <span>
                 {remainingAvailability
@@ -1525,7 +1525,7 @@ function VideoSlideCard({
               type="button"
               disabled={deletingPost}
               onClick={onDeleteOwnPost}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#F5B800]/45 bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FFD23F] transition hover:bg-[#F5B800] hover:text-neutral-950 disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-neutral-950/90 px-3.5 py-1.5 text-[11px] font-extrabold text-neutral-100 transition hover:bg-white hover:text-neutral-950 disabled:opacity-50"
             >
               {deletingPost ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2095,8 +2095,8 @@ export default function VideoPlayerView({
                 href={homeHref}
                 className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${
                   isDark
-                    ? "border border-white/20 bg-neutral-800/80 text-white hover:bg-[#F5B800] hover:text-neutral-950"
-                    : "bg-neutral-950 text-white hover:bg-[#F5B800] hover:text-neutral-950"
+                    ? "border border-white/20 bg-neutral-800/80 text-white hover:bg-white hover:text-neutral-950"
+                    : "bg-neutral-950 text-white hover:bg-neutral-800"
                 }`}
               >
                 Open Feed
@@ -2105,17 +2105,21 @@ export default function VideoPlayerView({
               <>
                 <Link
                   href={loginHref}
-                  className={`rounded-full px-4 py-2 text-xs font-extrabold backdrop-blur-md transition hover:border-[#F5B800] hover:bg-[#F5B800]/18 ${
+                  className={`rounded-full px-4 py-2 text-xs font-extrabold backdrop-blur-md transition ${
                     isDark
-                      ? "border border-white/20 bg-neutral-800/70 text-white"
-                      : "border border-neutral-300/80 bg-white/70 text-neutral-950"
+                      ? "border border-white/20 bg-neutral-800/70 text-white hover:border-white/40 hover:bg-neutral-700/80"
+                      : "border border-neutral-300/80 bg-white/70 text-neutral-950 hover:bg-neutral-100"
                   }`}
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/register"
-                  className="rounded-full bg-[#F5B800] px-4 py-2 text-xs font-extrabold text-neutral-950 transition hover:bg-[#FFD23F]"
+                  className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${
+                    isDark
+                      ? "bg-white text-neutral-950 hover:bg-neutral-200"
+                      : "bg-neutral-950 text-white hover:bg-neutral-800"
+                  }`}
                 >
                   Join Jomvera
                 </Link>
@@ -2127,10 +2131,16 @@ export default function VideoPlayerView({
 
       {/* Inline Auth Prompt or Action Error */}
       {(authPrompt && !viewer.isAuthenticated) || actionError || localAlert ? (
-        <div className="z-20 border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-bold text-amber-950">
+        <div
+          className={`z-20 border-b px-4 py-2 text-center text-xs font-bold backdrop-blur-xl ${
+            isDark
+              ? "border-white/12 bg-neutral-900/85 text-neutral-100"
+              : "border-neutral-200 bg-neutral-100/95 text-neutral-900"
+          }`}
+        >
           {authPrompt && !viewer.isAuthenticated ? (
             <span className="inline-flex flex-wrap items-center justify-center gap-2">
-              <Lock className="h-3.5 w-3.5 text-[#A36D00]" />
+              <Lock className="h-3.5 w-3.5 text-neutral-500" />
               <span>{authPrompt}</span>
               <Link
                 href={loginHref}
@@ -2140,7 +2150,7 @@ export default function VideoPlayerView({
               </Link>
             </span>
           ) : (
-            <span className="text-rose-800">{actionError || localAlert}</span>
+            <span className="text-rose-600">{actionError || localAlert}</span>
           )}
         </div>
       ) : null}
@@ -2262,7 +2272,7 @@ export default function VideoPlayerView({
               disabled={activeIndex === 0}
               onClick={() => scrollToSlide(activeIndex - 1)}
               aria-label="Previous video"
-              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-neutral-900/68 text-white shadow-lg backdrop-blur-xl transition hover:border-[#F5B800] hover:bg-[#F5B800] hover:text-neutral-950 disabled:opacity-35"
+              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-neutral-900/68 text-white shadow-lg backdrop-blur-xl transition hover:border-white/45 hover:bg-neutral-700/85 hover:text-white disabled:opacity-35"
             >
               <ChevronUp className="h-5 w-5" />
             </button>
@@ -2271,7 +2281,7 @@ export default function VideoPlayerView({
               disabled={activeIndex >= videoFeed.length - 1}
               onClick={() => scrollToSlide(activeIndex + 1)}
               aria-label="Next video"
-              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-neutral-900/68 text-white shadow-lg backdrop-blur-xl transition hover:border-[#F5B800] hover:bg-[#F5B800] hover:text-neutral-950 disabled:opacity-35"
+              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-neutral-900/68 text-white shadow-lg backdrop-blur-xl transition hover:border-white/45 hover:bg-neutral-700/85 hover:text-white disabled:opacity-35"
             >
               <ChevronDown className="h-5 w-5" />
             </button>
@@ -2310,7 +2320,7 @@ export default function VideoPlayerView({
                 type="button"
                 onClick={() => setCommentsDrawerPostId(null)}
                 aria-label="Close comments"
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-neutral-100 text-neutral-700 transition hover:bg-[#F5B800] hover:text-neutral-950"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-neutral-100 text-neutral-700 transition hover:bg-neutral-950 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2374,7 +2384,7 @@ export default function VideoPlayerView({
                         : !extraCommentDraft.trim() || extraCommentBusy
                     }
                     aria-label="Send reply"
-                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F5B800] text-neutral-950 transition hover:bg-[#FFD23F] disabled:opacity-40"
+                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-white transition hover:bg-neutral-800 disabled:opacity-40"
                   >
                     {(isDrawerPrimary ? commentSubmitting : extraCommentBusy) ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -2390,7 +2400,7 @@ export default function VideoPlayerView({
                   </p>
                   <Link
                     href={loginHref}
-                    className="rounded-full bg-[#F5B800] px-3.5 py-1.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#FFD23F]"
+                    className="rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-neutral-800"
                   >
                     Sign in
                   </Link>
@@ -2412,11 +2422,11 @@ export default function VideoPlayerView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-white/25 bg-neutral-950/88 p-5 text-white shadow-2xl ring-1 ring-[#F5B800]/30 backdrop-blur-2xl sm:p-6"
+            className="w-full max-w-md rounded-3xl border border-white/22 bg-neutral-900/90 p-5 text-white shadow-2xl ring-1 ring-white/15 backdrop-blur-2xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F5B800]/20 text-[#FFD23F] ring-1 ring-[#F5B800]/50">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/12 text-white ring-1 ring-white/25">
                   <Sparkles className="h-5 w-5" />
                 </span>
                 <div>
@@ -2426,7 +2436,7 @@ export default function VideoPlayerView({
                     </h2>
                     <VerifiedTick variant="creator" className="h-4 w-4" />
                   </div>
-                  <p className="text-[11px] font-bold text-[#FFD23F]">
+                  <p className="text-[11px] font-bold text-neutral-300">
                     Jomvera Creator Pro · ₦3,500/mo
                   </p>
                 </div>
@@ -2435,7 +2445,7 @@ export default function VideoPlayerView({
                 type="button"
                 onClick={() => setVerifiedGatePost(null)}
                 aria-label="Close modal"
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition hover:bg-[#F5B800]/25 hover:text-[#FFD23F]"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/22 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2443,14 +2453,14 @@ export default function VideoPlayerView({
 
             <p className="mt-3.5 text-xs leading-relaxed text-white/85">
               Direct video downloads are unlocked exclusively for{" "}
-              <strong className="text-[#FFD23F]">Verified Jomvera</strong>{" "}
+              <strong className="text-white">Verified Jomvera</strong>{" "}
               members. You can still share this video or copy its link for free!
             </p>
 
             <div className="mt-4 flex flex-col gap-2">
               <Link
                 href={viewer.isAuthenticated ? "/subscriptions" : loginHref}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F5B800] px-4 py-2.5 text-xs font-black text-neutral-950 shadow-md transition hover:bg-[#FFD23F]"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-black text-neutral-950 shadow-md transition hover:bg-neutral-200"
               >
                 <Download className="h-4 w-4" />
                 <span>
@@ -2473,11 +2483,11 @@ export default function VideoPlayerView({
                       // Ignore clipboard denial
                     }
                   }}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-extrabold text-white transition hover:border-[#F5B800]/60 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-extrabold text-white transition hover:border-white/40 hover:bg-white/22 hover:text-white"
                 >
                   {gateCopied ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[#FFD23F]" />
+                      <Check className="h-3.5 w-3.5 text-white" />
                       <span>Link Copied</span>
                     </>
                   ) : (
@@ -2499,7 +2509,7 @@ export default function VideoPlayerView({
                       setShareExtraPost(target);
                     }
                   }}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-extrabold text-white transition hover:border-[#F5B800]/60 hover:bg-[#F5B800]/22 hover:text-[#FFD23F]"
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-extrabold text-white transition hover:border-white/40 hover:bg-white/22 hover:text-white"
                 >
                   <Share2 className="h-3.5 w-3.5" />
                   <span>Share Video</span>

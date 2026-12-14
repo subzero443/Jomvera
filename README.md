@@ -314,7 +314,7 @@ CRON_SECRET=<32-byte-random-hex-secret>
    - Direct Gmail support & complaints email: `jomverasocial@gmail.com` (`/support`, `/privacy`, `/terms`).
 
 
-hello redesign the admin room login page like a modern admin login page gold yellow white and black make the video player theme to be black grey transparent UI and make the toggle b utton when switched to black ansd white make Jomvera Logo at the visible also the back left arrow make it like iphone style own too with black and grey transparent deisgn 
+
 
 remove logout button from home page, Inbox , notification and opportunities
 Remove subscriptions page from Discover and opportunities 
@@ -323,4 +323,3 @@ In my Supabase email HTML templates pls can redesign the four with good Gold yel
 
 remove back to Jomvera in the admin page add a toggle button to it  like the user login page and register page also in the admin room itself 
 
-you will notice that when toggle button is switched to white in the video player page the text back become invisible let it be black and clear 
