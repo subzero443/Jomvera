@@ -105,9 +105,7 @@ export default function PublicPostView({
   const hasImageMedia =
     (post.contentType === "image" || post.contentType === "carousel") &&
     post.media.some((item) => item.type === "image");
-  const hasVideoMedia =
-    post.contentType === "short_video" &&
-    post.media.some((item) => item.type === "video");
+  const hasVideoMedia = post.media.some((item) => item.type === "video");
   const isHydrated = useSyncExternalStore(
     subscribePublicHydration,
     getPublicClientHydrated,

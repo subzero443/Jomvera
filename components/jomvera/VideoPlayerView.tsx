@@ -738,7 +738,8 @@ function VideoSlideCard({
     getServerNetworkTier
   );
   const playerVideoPreload = getOptimalPlayerVideoPreload(isActive, networkTier);
-  const media = slidePost.media[0];
+  const media =
+    slidePost.media.find((item) => item.type === "video") || slidePost.media[0];
   if (!media) return null;
 
   const isSyntheticAdSlide = slidePost.id.startsWith("ad-campaign-");
@@ -825,8 +826,8 @@ function VideoSlideCard({
   );
 
   return (
-    <div className="mx-auto flex h-full w-full max-w-[680px] flex-col justify-center px-0 py-0 sm:px-4 sm:py-3">
-      <div className="jomvera-vp-frame flex h-full max-h-[890px] flex-col overflow-hidden bg-neutral-900/78 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:rounded-[32px] sm:border sm:border-white/18">
+    <div className="mx-auto flex h-full w-full flex-col items-center justify-center px-0 py-0 sm:px-4 sm:py-3 md:px-6">
+      <div className="jomvera-vp-frame flex h-full w-full min-h-0 flex-col overflow-hidden bg-neutral-900/80 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:max-h-[calc(100dvh-5.5rem)] sm:max-w-[480px] sm:rounded-[30px] sm:border sm:border-white/18 md:max-w-[520px] lg:max-w-[540px]">
         {/* Black-Grey Transparent Cinema Video Stage */}
         <div
           ref={stageRef}
@@ -884,7 +885,7 @@ function VideoSlideCard({
           )}
 
           {/* Upper-Left Black-Grey Transparent Sound Pill + Optional Sponsored Tag */}
-          <div className="absolute left-3.5 top-3.5 z-20 flex items-center gap-2">
+          <div className="absolute left-2.5 top-2.5 z-20 flex items-center gap-1.5 sm:left-3.5 sm:top-3.5 sm:gap-2">
             <button
               type="button"
               onClick={(e) => {
@@ -893,7 +894,7 @@ function VideoSlideCard({
               }}
               aria-label={isMuted ? "Unmute video" : "Mute video"}
               title={isMuted ? "Unmute (M)" : "Mute (M)"}
-              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-neutral-900/58 px-3 text-white shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-2xl transition hover:scale-105 hover:border-white/40 hover:bg-neutral-700/65 hover:text-white active:scale-95"
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-neutral-900/58 px-2.5 text-white shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-2xl transition hover:scale-105 hover:border-white/40 hover:bg-neutral-700/65 hover:text-white active:scale-95 sm:h-10 sm:px-3"
             >
               {isMuted ? (
                 <VolumeX className="h-4.5 w-4.5 text-neutral-300" />
@@ -921,7 +922,7 @@ function VideoSlideCard({
           </div>
 
           {/* Upper-Right Black-Grey Transparent Glass Cinema Control Island */}
-          <div className="absolute right-3.5 top-3.5 z-20 flex items-center gap-1 rounded-full border border-white/20 bg-neutral-900/58 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-2xl">
+          <div className="absolute right-2.5 top-2.5 z-20 flex items-center gap-0.5 rounded-full border border-white/20 bg-neutral-900/58 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-2xl sm:right-3.5 sm:top-3.5 sm:gap-1">
             <button
               type="button"
               onClick={(e) => {
@@ -1039,7 +1040,7 @@ function VideoSlideCard({
           {!cleanMode && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute bottom-20 right-3 z-20 flex flex-col items-center gap-3.5 sm:bottom-24 sm:right-4"
+              className="absolute bottom-24 right-2.5 z-20 flex flex-col items-center gap-3 sm:bottom-24 sm:right-3.5 sm:gap-3.5"
             >
               {/* Like */}
               <button
@@ -1062,7 +1063,7 @@ function VideoSlideCard({
                 className="group flex cursor-pointer flex-col items-center gap-1 active:scale-95"
               >
                 <span
-                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-2xl transition ${
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-2xl transition sm:h-11 sm:w-11 ${
                     isLiked
                       ? "border-white/45 bg-white/25 text-white shadow-[0_8px_22px_rgba(0,0,0,0.38)]"
                       : "border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] group-hover:border-white/40 group-hover:bg-neutral-800/75"
@@ -1087,7 +1088,7 @@ function VideoSlideCard({
                 title="Comments"
                 className="group flex cursor-pointer flex-col items-center gap-1 active:scale-95"
               >
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] backdrop-blur-2xl transition group-hover:border-white/40 group-hover:bg-neutral-800/75">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] backdrop-blur-2xl transition group-hover:border-white/40 group-hover:bg-neutral-800/75 sm:h-11 sm:w-11">
                   <MessageCircle className="h-5 w-5" />
                 </span>
                 <span className="text-[11px] font-extrabold tabular-nums text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
@@ -1116,7 +1117,7 @@ function VideoSlideCard({
                 className="group flex cursor-pointer flex-col items-center gap-1 active:scale-95"
               >
                 <span
-                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-2xl transition ${
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-2xl transition sm:h-11 sm:w-11 ${
                     isReposted
                       ? "border-white/45 bg-white/25 text-white shadow-[0_8px_22px_rgba(0,0,0,0.38)]"
                       : "border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] group-hover:border-white/40 group-hover:bg-neutral-800/75"
@@ -1135,7 +1136,7 @@ function VideoSlideCard({
                   <div
                     role="menu"
                     aria-label="More video actions"
-                    className="absolute bottom-0 right-full z-30 mr-2.5 w-52 rounded-2xl border border-white/20 bg-neutral-900/88 p-1.5 text-white shadow-[0_18px_45px_rgba(0,0,0,0.58)] ring-1 ring-white/12 backdrop-blur-2xl"
+                    className="absolute bottom-0 right-full z-30 mr-2.5 w-52 max-w-[calc(100vw-5.25rem)] rounded-2xl border border-white/20 bg-neutral-900/88 p-1.5 text-white shadow-[0_18px_45px_rgba(0,0,0,0.58)] ring-1 ring-white/12 backdrop-blur-2xl"
                   >
                     <div className="grid grid-cols-1 gap-1">
                       {/* 1. Download (Verified users only) */}
@@ -1258,7 +1259,7 @@ function VideoSlideCard({
                   aria-haspopup="menu"
                   aria-label="More options: download, save, copy link, share"
                   title="Download, Save, Copy Link & Share"
-                  className={`inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-2xl transition active:scale-95 ${
+                  className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-2xl transition active:scale-95 sm:h-11 sm:w-11 ${
                     moreMenuOpen
                       ? "border-white bg-white/90 text-neutral-950 shadow-xs"
                       : "border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] hover:border-white/40 hover:bg-neutral-800/75"
@@ -1274,7 +1275,7 @@ function VideoSlideCard({
           {!cleanMode && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute bottom-5 left-3.5 right-20 z-20 space-y-2 sm:bottom-6 sm:left-4 sm:right-24"
+              className="absolute bottom-4 left-3 right-16 z-20 space-y-2 pb-[env(safe-area-inset-bottom)] sm:bottom-5 sm:left-4 sm:right-20"
             >
               {/* Borderless User Profile Avatar, Name & @username Underneath */}
               <div className="flex items-center gap-2.5 text-white">
@@ -1885,7 +1886,7 @@ export default function VideoPlayerView({
 
   return (
     <div
-      className={`flex h-dvh flex-col overflow-hidden transition-colors duration-300 ${
+      className={`fixed inset-0 z-40 flex h-dvh w-full flex-col overflow-hidden transition-colors duration-300 ${
         isDark
           ? "bg-gradient-to-b from-[#0C0C10] via-[#16161D] to-[#09090C] text-white"
           : "bg-gradient-to-b from-[#F4F4F7] via-[#ECECF1] to-[#E6E6EC] text-neutral-950"
@@ -1899,8 +1900,8 @@ export default function VideoPlayerView({
             : "border-b border-neutral-300/75 bg-white/80"
         }`}
       >
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-2.5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => {
@@ -1912,7 +1913,7 @@ export default function VideoPlayerView({
               }}
               aria-label="Go back"
               title="Back"
-              className="jomvera-vp-back-ios inline-flex h-9 cursor-pointer items-center gap-0.5 rounded-full pl-2 pr-3 text-xs font-bold text-white shadow-[0_6px_18px_rgba(0,0,0,0.28)] backdrop-blur-2xl transition active:scale-95"
+              className="jomvera-vp-back-ios inline-flex h-9 shrink-0 cursor-pointer items-center gap-0.5 rounded-full pl-2 pr-3 text-xs font-bold text-white shadow-[0_6px_18px_rgba(0,0,0,0.28)] backdrop-blur-2xl transition active:scale-95"
             >
               <ChevronLeft className="-ml-0.5 h-5 w-5 stroke-[2.6]" />
               <span className="hidden sm:inline">Back</span>
@@ -1925,10 +1926,10 @@ export default function VideoPlayerView({
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {videoFeed.length > 1 && (
               <span
-                className={`rounded-full px-3 py-1 text-[11px] font-extrabold tabular-nums backdrop-blur-md ${
+                className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold tabular-nums backdrop-blur-md sm:px-3 ${
                   isDark
                     ? "border border-white/18 bg-neutral-800/75 text-white/90"
                     : "border border-neutral-200/80 bg-white/65 text-neutral-700"
@@ -1941,7 +1942,7 @@ export default function VideoPlayerView({
             {viewer.isAuthenticated ? (
               <Link
                 href={homeHref}
-                className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${
+                className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold transition sm:px-4 sm:py-2 sm:text-xs ${
                   isDark
                     ? "border border-white/20 bg-neutral-800/80 text-white hover:bg-white hover:text-neutral-950"
                     : "bg-neutral-950 text-white hover:bg-neutral-800"
@@ -1953,7 +1954,7 @@ export default function VideoPlayerView({
               <>
                 <Link
                   href={loginHref}
-                  className={`rounded-full px-4 py-2 text-xs font-extrabold backdrop-blur-md transition ${
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold backdrop-blur-md transition sm:px-4 sm:py-2 sm:text-xs ${
                     isDark
                       ? "border border-white/20 bg-neutral-800/70 text-white hover:border-white/40 hover:bg-neutral-700/80"
                       : "border border-neutral-300/80 bg-white/70 text-neutral-950 hover:bg-neutral-100"
@@ -1963,7 +1964,7 @@ export default function VideoPlayerView({
                 </Link>
                 <Link
                   href="/register"
-                  className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${
+                  className={`hidden rounded-full px-3 py-1.5 text-[11px] font-extrabold transition min-[380px]:inline-flex sm:px-4 sm:py-2 sm:text-xs ${
                     isDark
                       ? "bg-white text-neutral-950 hover:bg-neutral-200"
                       : "bg-neutral-950 text-white hover:bg-neutral-800"
@@ -2004,10 +2005,10 @@ export default function VideoPlayerView({
       ) : null}
 
       {/* TikTok-Style Vertical Scroll-Snap Cinema Video Feed */}
-      <div className="relative flex-1 overflow-hidden">
+      <div className="relative flex-1 min-h-0 w-full overflow-hidden">
         <div
           ref={scrollContainerRef}
-          className="h-full w-full snap-y snap-mandatory overflow-y-auto scroll-smooth"
+          className="h-full w-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain scroll-smooth"
         >
           {videoFeed.map((slidePost, idx) => {
             const isPrimary = slidePost.id === post.id;
@@ -2038,7 +2039,7 @@ export default function VideoPlayerView({
                   slideRefs.current[idx] = el;
                 }}
                 data-slide-index={idx}
-                className="h-full w-full snap-start snap-always"
+                className="h-full min-h-full w-full shrink-0 snap-start snap-always"
               >
                 <VideoSlideCard
                   slidePost={slidePost}
@@ -2100,7 +2101,7 @@ export default function VideoPlayerView({
 
         {/* Desktop Up / Down Quick Swipe Navigation Controls */}
         {videoFeed.length > 1 && (
-          <div className="pointer-events-none fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-2.5 md:flex">
+          <div className="pointer-events-none fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-2.5 md:flex lg:right-6">
             <button
               type="button"
               disabled={activeIndex === 0}
