@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito_Sans } from "next/font/google";
+import { Nunito } from "next/font/google";
 import CookieConsentBanner from "@/components/jomvera/CookieConsentBanner";
 import GlobalScrollMotion from "@/components/jomvera/GlobalScrollMotion";
 import LiveRealtimeNotifications from "@/components/jomvera/LiveRealtimeNotifications";
 import "./globals.css";
 
-const nunitoSans = Nunito_Sans({
+const sfCompactRoundedFallback = Nunito({
   subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
-  variable: "--font-nunito-sans",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-sf-compact-rounded",
   display: "swap",
   preload: true,
 });
@@ -109,7 +109,8 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${nunitoSans.variable} font-sans h-full antialiased scroll-smooth`}
+      data-scroll-behavior="smooth"
+      className={`${sfCompactRoundedFallback.variable} font-sans h-full antialiased scroll-smooth`}
     >
       <head>
         {supabaseOrigin && (
