@@ -6,10 +6,21 @@ import "./globals.css";
 
 const nunitoSans = Nunito_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: ["400", "600", "700", "800"],
   variable: "--font-nunito-sans",
   display: "swap",
+  preload: true,
 });
+
+function getSupabaseOrigin(): string | null {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
 
 function getSiteMetadataBase(): URL {
   const configured =
@@ -91,6 +102,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const supabaseOrigin = getSupabaseOrigin();
+
   return (
     <html
       lang="en"
@@ -98,6 +111,24 @@ export default function RootLayout({
       className={`${nunitoSans.variable} font-sans h-full antialiased scroll-smooth`}
     >
       <head>
+        {supabaseOrigin && (
+          <>
+            <link rel="dns-prefetch" href={supabaseOrigin} />
+            <link
+              rel="preconnect"
+              href={supabaseOrigin}
+              crossOrigin="anonymous"
+            />
+          </>
+        )}
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+        <link
+          rel="preconnect"
+          href="https://images.unsplash.com"
+          crossOrigin="anonymous"
+        />
+        <link rel="dns-prefetch" href="https://js.paystack.co" />
+        <link rel="dns-prefetch" href="https://api.paystack.co" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-[#FAFAF8] text-neutral-900 font-sans">

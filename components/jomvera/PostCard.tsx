@@ -13,6 +13,14 @@ import { downloadBrandedPostImage } from "@/lib/posts/download-post-image";
 import { getPostPermalinkPath } from "@/lib/posts/share-utils";
 import { formatRemainingAvailability } from "@/lib/media/video-expiry-helpers";
 import {
+  getNetworkTier,
+  getOptimalFeedVideoPreload,
+  getOptimalImageQuality,
+  getServerNetworkTier,
+  shouldAutoPlayFeedVideo,
+  subscribeNetworkTier,
+} from "@/lib/network-quality";
+import {
   isVideoVisibleInLayout,
   pauseAllOtherVideos,
   pauseHiddenVideos,
@@ -105,6 +113,12 @@ function PostMediaImage({
   alt: string;
   className: string;
 }) {
+  const networkTier = useSyncExternalStore(
+    subscribeNetworkTier,
+    getNetworkTier,
+    getServerNetworkTier
+  );
+  const imageQuality = getOptimalImageQuality(networkTier);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const isOptimizable = (() => {
     try {
@@ -144,7 +158,7 @@ function PostMediaImage({
       width={1200}
       height={900}
       sizes="(max-width: 640px) calc(100vw - 5rem), 600px"
-      quality={65}
+      quality={imageQuality}
       loading="lazy"
       unoptimized={src.toLowerCase().includes(".gif")}
       className={className}
@@ -237,6 +251,13 @@ export default function PostCard({
     post.media[0]?.durationSeconds || 0
   );
   const [videoPlaybackError, setVideoPlaybackError] = useState("");
+  const networkTier = useSyncExternalStore(
+    subscribeNetworkTier,
+    getNetworkTier,
+    getServerNetworkTier
+  );
+  const feedVideoPreload = getOptimalFeedVideoPreload(networkTier);
+  const allowAutoPlay = shouldAutoPlayFeedVideo(networkTier);
   const isCardHydrated = useSyncExternalStore(
     subscribeCardHydration,
     getCardClientHydrated,
@@ -314,9 +335,9 @@ export default function PostCard({
     post.media.length > 0;
   const canOpenVideoPlayer = isVideoPost && post.id !== "preview";
 
-  // X-style scroll-triggered muted autoplay for feed videos (strictly single active & visible)
+  // X-style scroll-triggered muted autoplay for feed videos (strictly single active & visible, skipped on 2G/Data Saver)
   React.useEffect(() => {
-    if (!isVideoPost) return;
+    if (!isVideoPost || !allowAutoPlay) return;
     const video = videoRef.current;
     if (!video || typeof IntersectionObserver === "undefined") return;
 
@@ -362,7 +383,7 @@ export default function PostCard({
         video.pause();
       }
     };
-  }, [isVideoPost]);
+  }, [allowAutoPlay, isVideoPost]);
 
   const formatVideoTime = (seconds: number) => {
     if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -699,7 +720,7 @@ export default function PostCard({
                     muted={videoMuted}
                     loop
                     playsInline
-                    preload="metadata"
+                    preload={feedVideoPreload}
                     aria-label={`Video post by ${post.authorName}`}
                     onPlay={(e) => {
                       pauseAllOtherVideos(e.currentTarget);

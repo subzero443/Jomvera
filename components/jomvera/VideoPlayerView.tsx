@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import JomveraLogo from "@/components/JomveraLogo";
@@ -23,6 +30,12 @@ import {
   pauseAllOtherVideos,
   pauseHiddenVideos,
 } from "@/lib/media/active-video-manager";
+import {
+  getNetworkTier,
+  getOptimalPlayerVideoPreload,
+  getServerNetworkTier,
+  subscribeNetworkTier,
+} from "@/lib/network-quality";
 import {
   ArrowUpRight,
   Bookmark,
@@ -768,6 +781,12 @@ function VideoSlideCard({
     }
   };
 
+  const networkTier = useSyncExternalStore(
+    subscribeNetworkTier,
+    getNetworkTier,
+    getServerNetworkTier
+  );
+  const playerVideoPreload = getOptimalPlayerVideoPreload(isActive, networkTier);
   const media = slidePost.media[0];
   if (!media) return null;
 
@@ -875,7 +894,7 @@ function VideoSlideCard({
             muted={isMuted}
             loop
             playsInline
-            preload={isActive ? "auto" : "metadata"}
+            preload={playerVideoPreload}
             onClick={handleVideoTap}
             onPlay={(e) => {
               pauseAllOtherVideos(e.currentTarget);
