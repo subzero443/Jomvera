@@ -1276,11 +1276,11 @@ function VideoSlideCard({
               onClick={(e) => e.stopPropagation()}
               className="absolute bottom-5 left-3.5 right-20 z-20 space-y-2 sm:bottom-6 sm:left-4 sm:right-24"
             >
-              {/* Name & @username Longer Transparent Glass Pill */}
-              <div className="flex w-full max-w-[310px] items-center gap-2.5 rounded-2xl border border-white/15 bg-neutral-900/26 px-3.5 py-2 text-white shadow-[0_8px_24px_rgba(0,0,0,0.22)] backdrop-blur-md sm:max-w-[360px]">
+              {/* Borderless User Profile Avatar, Name & @username Underneath */}
+              <div className="flex items-center gap-2.5 text-white">
                 <Link
                   href={`/${encodeURIComponent(slidePost.authorHandle)}/profile`}
-                  className="shrink-0"
+                  className="shrink-0 drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]"
                 >
                   <UserAvatar
                     src={slidePost.authorAvatar}
@@ -1291,7 +1291,7 @@ function VideoSlideCard({
                         ? "business"
                         : "circle"
                     }
-                    className="h-9 w-9 ring-2 ring-white/35"
+                    className="h-9 w-9 ring-2 ring-white/40"
                     textClassName="text-xs"
                   />
                 </Link>
@@ -1299,7 +1299,7 @@ function VideoSlideCard({
                   <div className="flex items-center gap-1.5">
                     <Link
                       href={`/${encodeURIComponent(slidePost.authorHandle)}/profile`}
-                      className="truncate text-sm font-black tracking-tight text-white drop-shadow-xs hover:text-neutral-200"
+                      className="truncate text-sm font-black tracking-tight text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] hover:text-neutral-200"
                     >
                       {slidePost.authorName}
                     </Link>
@@ -1310,11 +1310,11 @@ function VideoSlideCard({
                             ? "business"
                             : "creator"
                         }
-                        className="h-4 w-4 shrink-0"
+                        className="h-4 w-4 shrink-0 drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)]"
                       />
                     )}
                   </div>
-                  <p className="truncate text-[11px] font-bold text-white/80">
+                  <p className="truncate text-xs font-bold text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
                     {slidePost.isSponsored
                       ? "Sponsored"
                       : `@${slidePost.authorHandle}`}
