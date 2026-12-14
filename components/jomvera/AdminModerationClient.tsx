@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import UserAvatar from "@/components/jomvera/UserAvatar";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
+import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import {
   LayoutDashboard,
   Users,
@@ -758,10 +759,10 @@ export default function AdminModerationClient({
         <div className="flex items-center justify-between gap-2">
           <div>
             <div className="text-2xl font-black tracking-tight leading-none">
-              <span className="text-[#FCBC0C]">Jom</span>
+              <span className="text-[#F5B800]">Jom</span>
               <span className="text-white">vera.</span>
             </div>
-            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#FCBC0C]/30 bg-[#FCBC0C]/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-[#FCBC0C]">
+            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#F5B800]/30 bg-[#F5B800]/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-[#FFD23F]">
               <ShieldAlert className="h-3 w-3" />
               Control Room
             </span>
@@ -887,6 +888,7 @@ export default function AdminModerationClient({
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle variant="compact" />
             <button
               type="button"
               onClick={() => void fetchAdminData(true)}
@@ -894,7 +896,7 @@ export default function AdminModerationClient({
               className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950 disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 text-[#E5A00D] ${
+                className={`h-3.5 w-3.5 text-[#C98E00] ${
                   refreshing ? "animate-spin" : ""
                 }`}
               />

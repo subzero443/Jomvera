@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
@@ -75,20 +74,14 @@ export default function AdminLoginClient({
         className="pointer-events-none absolute -right-24 bottom-8 h-96 w-96 rounded-full bg-[#FFD23F]/10 blur-3xl"
       />
 
-      {/* Top Navigation Return Bar */}
-      <div className="relative z-10 mb-5 flex w-full max-w-4xl items-center justify-between">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-xs font-bold text-white/90 backdrop-blur-xl transition hover:border-[#F5B800]/60 hover:bg-[#F5B800]/15 hover:text-[#FFD23F]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Jomvera</span>
-        </Link>
-
+      {/* Top Utility Bar: Restricted Badge + Theme Toggle */}
+      <div className="relative z-10 mb-5 flex w-full max-w-4xl items-center justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5B800]/35 bg-[#F5B800]/12 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#FFD23F]">
           <ShieldCheck className="h-3.5 w-3.5" />
           <span>Restricted Access</span>
         </span>
+
+        <ThemeToggle variant="compact" />
       </div>
 
       {/* Executive Split Card: Obsidian Black & Gold Left + Crisp White Right */}

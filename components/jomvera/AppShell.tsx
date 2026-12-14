@@ -137,6 +137,8 @@ export default function AppShell({
   const isMessagesPage = /^(?:\/[^/]+)?\/messages$/.test(pathname);
   const isSettingsPage =
     pathname === "/settings" || /^\/[^/]+\/settings$/.test(pathname);
+  const hideSignOut =
+    isHomePage || isMessagesPage || isActivityPage || isOpportunitiesPage;
   const hidePostAndSettings =
     isHomePage ||
     isCreatorStudioPage ||
@@ -252,6 +254,8 @@ export default function AppShell({
     if (
       isHomePage ||
       isSubscriptionsPage ||
+      isDiscoverPage ||
+      isOpportunitiesPage ||
       isProfilePage ||
       isCreatorStudioPage ||
       isMessagesPage ||
@@ -294,6 +298,8 @@ export default function AppShell({
   }, [
     isHomePage,
     isSubscriptionsPage,
+    isDiscoverPage,
+    isOpportunitiesPage,
     isProfilePage,
     isCreatorStudioPage,
     isMessagesPage,
@@ -398,6 +404,8 @@ export default function AppShell({
     },
     ...(!isProfilePage &&
     !isHomePage &&
+    !isDiscoverPage &&
+    !isOpportunitiesPage &&
     !isActivityPage &&
     !isMessagesPage &&
     !isSubscriptionsPage &&
@@ -464,6 +472,8 @@ export default function AppShell({
             </Link>
           )}
           {!isHomePage &&
+            !isDiscoverPage &&
+            !isOpportunitiesPage &&
             !isProfilePage &&
             !isCreatorStudioPage &&
             !isActivityPage &&
@@ -487,12 +497,14 @@ export default function AppShell({
               <Settings className="h-4 w-4" />
             </Link>
           )}
-          <SignOutButton
-            variant="compact"
-            onClick={() => void signOut()}
-            loading={loggingOut}
-            title={logoutError || undefined}
-          />
+          {!hideSignOut && (
+            <SignOutButton
+              variant="compact"
+              onClick={() => void signOut()}
+              loading={loggingOut}
+              title={logoutError || undefined}
+            />
+          )}
         </div>
       </header>
 
@@ -507,12 +519,16 @@ export default function AppShell({
               <div className="absolute left-1/2 -translate-x-1/2">
                 <JDotMark href={homeHref} />
               </div>
-              <SignOutButton
-                variant="sidebar"
-                onClick={() => void signOut()}
-                loading={loggingOut}
-                title={logoutError || undefined}
-              />
+              <div className="flex min-w-9 items-center justify-end">
+                {!hideSignOut && (
+                  <SignOutButton
+                    variant="sidebar"
+                    onClick={() => void signOut()}
+                    loading={loggingOut}
+                    title={logoutError || undefined}
+                  />
+                )}
+              </div>
             </div>
             <p className="mt-1.5 px-2 text-center text-[11px] font-semibold text-neutral-500">
               Campus content, businesses &amp; opportunities.
