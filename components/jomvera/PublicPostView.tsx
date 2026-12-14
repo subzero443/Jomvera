@@ -8,7 +8,7 @@ import SharePostModal from "@/components/jomvera/SharePostModal";
 import CommentThreadItem from "@/components/jomvera/CommentThreadItem";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import UserAvatar from "@/components/jomvera/UserAvatar";
-import VideoPlayerView from "@/components/jomvera/VideoPlayerView";
+import CinemaVideoPlayer from "@/components/jomvera/CinemaVideoPlayer";
 import { PostCommentItem, SocialPost } from "@/lib/jomvera-social";
 import { PublicPostViewerContext } from "@/lib/posts/public-post";
 import { downloadBrandedPostImage } from "@/lib/posts/download-post-image";
@@ -350,7 +350,7 @@ export default function PublicPostView({
   if (hasVideoMedia) {
     return (
       <>
-        <VideoPlayerView
+        <CinemaVideoPlayer
           post={post}
           viewer={viewer}
           homeHref={homeHref}

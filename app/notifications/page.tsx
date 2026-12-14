@@ -77,6 +77,7 @@ export default function NotificationsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
+  const [alertsGranted, setAlertsGranted] = useState(false);
 
   const fetchNotifications = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -187,11 +188,30 @@ export default function NotificationsPage() {
     window.addEventListener("focus", handleFocus);
     document.addEventListener("visibilitychange", handleFocus);
 
+    const handleLiveNotification = () => {
+      void pollQuietly();
+    };
+    window.addEventListener(
+      "jomvera:live-notification",
+      handleLiveNotification
+    );
+
+    const permTimer = window.setTimeout(() => {
+      if ("Notification" in window && Notification.permission === "granted") {
+        setAlertsGranted(true);
+      }
+    }, 0);
+
     return () => {
       active = false;
       window.clearInterval(interval);
+      window.clearTimeout(permTimer);
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleFocus);
+      window.removeEventListener(
+        "jomvera:live-notification",
+        handleLiveNotification
+      );
     };
   }, []);
 
@@ -303,15 +323,35 @@ export default function NotificationsPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-4 sm:px-6">
           <div>
-            <h1 className="text-xl font-extrabold text-neutral-950">
-              Notifications
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-extrabold text-neutral-950">
+                Notifications
+              </h1>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                Live
+              </span>
+            </div>
             <p className="text-xs text-neutral-500">
               Follows, likes, comments, reposts, and mentions.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {!alertsGranted && (
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(
+                    new CustomEvent("jomvera:request-push-permission")
+                  )
+                }
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCBC0C] px-3 py-1.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#E5A00D]"
+              >
+                <Bell className="h-3.5 w-3.5" />
+                <span>Enable Device Alerts</span>
+              </button>
+            )}
             <button
               type="button"
               disabled={refreshing}

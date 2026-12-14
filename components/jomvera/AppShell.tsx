@@ -224,14 +224,25 @@ export default function AppShell({
       }
     };
 
+    const handleLiveBadgeEvent = () => {
+      void loadUnreadCount();
+    };
+
     window.addEventListener("focus", handleFocus);
     document.addEventListener("visibilitychange", handleFocus);
+    window.addEventListener("jomvera:live-notification", handleLiveBadgeEvent);
+    window.addEventListener("jomvera:live-message", handleLiveBadgeEvent);
 
     return () => {
       active = false;
       window.clearInterval(interval);
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleFocus);
+      window.removeEventListener(
+        "jomvera:live-notification",
+        handleLiveBadgeEvent
+      );
+      window.removeEventListener("jomvera:live-message", handleLiveBadgeEvent);
     };
   }, [pathname]);
 
