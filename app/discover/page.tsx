@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import AppShell from "@/components/jomvera/AppShell";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import SponsoredAdsManager from "@/components/jomvera/SponsoredAdsManager";
+import CampusEventsSection from "@/components/jomvera/CampusEventsSection";
 import {
   BUSINESS_CATEGORIES,
   TRENDING_PLACES,
@@ -25,6 +26,7 @@ import {
 } from "@/types/database";
 import { isSponsoredAdCampaignId } from "@/lib/subscriptions";
 import {
+  Calendar,
   Search,
   MapPin,
   Star,
@@ -49,21 +51,24 @@ function DiscoverBusinessesContent() {
   const searchParams = useSearchParams();
   const advertiseParam = searchParams.get("advertise");
   const purposeParam = searchParams.get("purpose");
-  const initialView: "businesses" | "ads" =
-    searchParams.get("view") === "ads" ||
-    Boolean(advertiseParam) ||
-    purposeParam === "promoted_post"
-      ? "ads"
-      : "businesses";
+  const initialView: "businesses" | "events" | "ads" =
+    searchParams.get("view") === "events" || purposeParam === "sponsored_event"
+      ? "events"
+      : searchParams.get("view") === "ads" ||
+          Boolean(advertiseParam) ||
+          purposeParam === "promoted_post"
+        ? "ads"
+        : "businesses";
   const initialAdPlan: SponsoredAdCampaignId = isSponsoredAdCampaignId(
     advertiseParam
   )
     ? advertiseParam
     : "PROMO_7_DAYS";
 
-  const [discoverView, setDiscoverView] = useState<"businesses" | "ads">(
-    initialView
-  );
+  const [discoverView, setDiscoverView] = useState<
+    "businesses" | "events" | "ads"
+  >(initialView);
+  const [eventModalSignal, setEventModalSignal] = useState(0);
   const [settings] = useState(() => socialStore.getSettings());
   const [businesses, setBusinesses] = useState<BusinessProfile[]>(() =>
     socialStore.getBusinesses()
@@ -388,27 +393,43 @@ function DiscoverBusinessesContent() {
 
   return (
     <AppShell currentUsername={settings.currentUsername}>
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6">
+      <div className="mx-auto w-full max-w-6xl overflow-x-clip px-3 py-4 sm:px-6 sm:py-6 space-y-5 sm:space-y-6">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-5">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
+        <div className="flex flex-col gap-3 border-b border-neutral-200 pb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
               {discoverView === "ads"
                 ? "Jomvera Sponsored Ads"
-                : "Discover Campus Businesses & Offers"}
+                : discoverView === "events"
+                  ? "Discover Campus Events"
+                  : "Discover Campus Businesses & Offers"}
             </h1>
             <p className="mt-1 text-xs text-neutral-500 sm:text-sm">
               {discoverView === "ads"
                 ? "Create image or video ads, target CAMPUS, preview before paying, track impressions & clicks, pause or cancel campaigns, and view receipts."
-                : "Find food spots, fashion studios, hostels, gadgets, delivery, and student discounts around your university."}
+                : discoverView === "events"
+                  ? "Explore student concerts, hackathons, seminars, and promote your own 7-day Sponsored Campus Event Ad for ₦5,000 via Paystack."
+                  : "Find food spots, fashion studios, hostels, gadgets, delivery, and student discounts around your university."}
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                setDiscoverView("events");
+                setEventModalSignal((prev) => prev + 1);
+              }}
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2.5 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#eab00a] sm:w-auto sm:py-2"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Promote Event · ₦5,000</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setDiscoverView("ads")}
-              className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white hover:bg-neutral-800"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-neutral-800 sm:w-auto sm:py-2"
             >
               <Megaphone className="h-3.5 w-3.5 text-[#FCBC0C]" />
               <span>Advertise on Campus</span>
@@ -416,12 +437,12 @@ function DiscoverBusinessesContent() {
           </div>
         </div>
 
-        {/* Discover Section Switcher: Businesses & Offers | Sponsored Ads */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-neutral-200 bg-white p-1.5">
+        {/* Discover Section Switcher: Businesses | Campus Events | Sponsored Ads */}
+        <div className="grid grid-cols-3 gap-1 rounded-2xl border border-neutral-200 bg-white p-1.5 sm:gap-1.5">
           <button
             type="button"
             onClick={() => setDiscoverView("businesses")}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-extrabold transition ${
+            className={`inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-[11px] font-extrabold transition sm:px-3 sm:text-xs ${
               discoverView === "businesses"
                 ? "bg-neutral-950 text-white shadow-xs"
                 : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
@@ -439,8 +460,27 @@ function DiscoverBusinessesContent() {
 
           <button
             type="button"
+            onClick={() => setDiscoverView("events")}
+            className={`inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-[11px] font-extrabold transition sm:px-3 sm:text-xs ${
+              discoverView === "events"
+                ? "bg-neutral-950 text-white shadow-xs"
+                : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
+            }`}
+          >
+            <Calendar
+              className={`h-4 w-4 shrink-0 ${
+                discoverView === "events"
+                  ? "text-[#FCBC0C]"
+                  : "text-neutral-400"
+              }`}
+            />
+            <span className="truncate">Campus Events</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setDiscoverView("ads")}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-extrabold transition ${
+            className={`inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-[11px] font-extrabold transition sm:px-3 sm:text-xs ${
               discoverView === "ads"
                 ? "bg-neutral-950 text-white shadow-xs"
                 : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
@@ -459,6 +499,12 @@ function DiscoverBusinessesContent() {
           <SponsoredAdsManager
             initialCampaignPlan={initialAdPlan}
             callbackPath="/discover"
+          />
+        ) : discoverView === "events" ? (
+          <CampusEventsSection
+            callbackPath="/discover"
+            showSearchInput
+            openModalSignal={eventModalSignal}
           />
         ) : (
           <>

@@ -1,47 +1,27 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
 import AppShell from "@/components/jomvera/AppShell";
+import CampusEventsSection from "@/components/jomvera/CampusEventsSection";
 import OpportunityModal from "@/components/jomvera/OpportunityModal";
 import { OPPORTUNITIES, OpportunityItem, PillarId } from "@/lib/jomvera-data";
-import { CampusEventCategory, CampusEventItem } from "@/lib/jomvera-businesses";
 import { socialStore } from "@/lib/jomvera-store";
-import {
-  ALL_NIGERIA_CAMPUSES_VALUE,
-  SPONSORED_AD_CAMPUSES,
-} from "@/types/database";
+import { ALL_NIGERIA_CAMPUSES_VALUE } from "@/types/database";
 import {
   Search,
   GraduationCap,
   Calendar,
-  MapPin,
   Bookmark,
   ShieldCheck,
   ExternalLink,
-  Megaphone,
   Plus,
-  Users,
   X,
   Clock,
-  CreditCard,
   Loader2,
   CheckCircle2,
   Trash2,
   Sparkles,
 } from "lucide-react";
-
-const EVENT_CATEGORIES: ("All" | CampusEventCategory)[] = [
-  "All",
-  "Concert",
-  "Student Party",
-  "Technology Event",
-  "Hackathon",
-  "Career Fair",
-  "Seminar",
-  "Entrepreneurship",
-  "Fashion Show",
-];
 
 const SCHOLARSHIP_CATEGORIES = [
   "Undergraduate Scholarship",
@@ -55,12 +35,6 @@ const SCHOLARSHIP_CATEGORIES = [
 type LiveOpportunityItem = OpportunityItem & {
   posterId?: string | null;
   deadlineAt?: string | null;
-};
-
-type LiveCampusEventItem = CampusEventItem & {
-  organizerId?: string | null;
-  expiresAt?: string | null;
-  paymentReference?: string | null;
 };
 
 function formatDaysLeft(iso?: string | null): string | null {
@@ -79,17 +53,18 @@ function getTomorrowIsoDate(): string {
 }
 
 export default function OpportunitiesAndEventsPage() {
-  const pathname = usePathname();
   const [settings] = useState(() => socialStore.getSettings());
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [billingEmail, setBillingEmail] = useState("");
   const [mainTab, setMainTab] = useState<"opportunities" | "events">(
     "opportunities"
   );
+  const [eventsCount, setEventsCount] = useState(
+    () => socialStore.getEvents().length
+  );
+  const [eventModalSignal, setEventModalSignal] = useState(0);
   const [pillarFilter, setPillarFilter] = useState<
     "all" | Exclude<PillarId, "entertainment">
   >("all");
-  const [eventCat, setEventCat] = useState<"All" | CampusEventCategory>("All");
   const [searchQuery, setSearchQuery] = useState("");
 
   const [savedOppIds, setSavedOppIds] = useState<string[]>(() =>
@@ -99,11 +74,6 @@ export default function OpportunitiesAndEventsPage() {
     useState<OpportunityItem | null>(null);
 
   const [communityOpps, setCommunityOpps] = useState<LiveOpportunityItem[]>([]);
-  const [liveEvents, setLiveEvents] = useState<LiveCampusEventItem[]>([]);
-  const [fallbackEvents] = useState<CampusEventItem[]>(() =>
-    socialStore.getEvents()
-  );
-  const [attendingIds, setAttendingIds] = useState<string[]>([]);
 
   const [statusBanner, setStatusBanner] = useState("");
   const [statusError, setStatusError] = useState("");
@@ -125,27 +95,9 @@ export default function OpportunitiesAndEventsPage() {
   const [schError, setSchError] = useState("");
   const [deletingOppId, setDeletingOppId] = useState("");
 
-  // Paid Weekly Sponsored Campus Event Modal (₦5,000 one-time Paystack, auto-deletes after 7 days)
-  const [eventModalOpen, setEventModalOpen] = useState(false);
-  const [evtTitle, setEvtTitle] = useState("");
-  const [evtCategory, setEvtCategory] =
-    useState<CampusEventCategory>("Hackathon");
-  const [evtCampus, setEvtCampus] = useState(ALL_NIGERIA_CAMPUSES_VALUE);
-  const [evtVenue, setEvtVenue] = useState("");
-  const [evtDate, setEvtDate] = useState("");
-  const [evtOrganizer, setEvtOrganizer] = useState("");
-  const [evtTicketPrice, setEvtTicketPrice] = useState("Free RSVP");
-  const [evtDescription, setEvtDescription] = useState("");
-  const [evtRegUrl, setEvtRegUrl] = useState("");
-  const [evtSubmitting, setEvtSubmitting] = useState(false);
-  const [evtError, setEvtError] = useState("");
-
   const fetchLiveData = useCallback(async () => {
     try {
-      const [oppsRes, evtsRes] = await Promise.all([
-        fetch("/api/opportunities", { cache: "no-store" }),
-        fetch("/api/events", { cache: "no-store" }),
-      ]);
+      const oppsRes = await fetch("/api/opportunities", { cache: "no-store" });
       if (oppsRes.ok) {
         const oppsJson: { opportunities?: LiveOpportunityItem[] } =
           await oppsRes.json();
@@ -153,15 +105,21 @@ export default function OpportunitiesAndEventsPage() {
           setCommunityOpps(oppsJson.opportunities);
         }
       }
-      if (evtsRes.ok) {
-        const evtsJson: { events?: LiveCampusEventItem[] } =
-          await evtsRes.json();
-        if (Array.isArray(evtsJson.events)) {
-          setLiveEvents(evtsJson.events);
-        }
-      }
     } catch {
       // Keep local curated fallback quietly
+    }
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (
+      params.get("purpose") === "sponsored_event" ||
+      params.get("view") === "events"
+    ) {
+      const timer = window.setTimeout(() => {
+        setMainTab("events");
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
   }, []);
 
@@ -177,15 +135,9 @@ export default function OpportunitiesAndEventsPage() {
 
         if (active && meRes.ok) {
           const meJson: {
-            user?: { id?: string; email?: string | null };
-            profile?: { email?: string | null; full_name?: string | null };
+            user?: { id?: string };
           } = await meRes.json();
           setCurrentUserId(meJson.user?.id || null);
-          const resolvedEmail = meJson.user?.email || meJson.profile?.email || "";
-          if (resolvedEmail) setBillingEmail(resolvedEmail);
-          if (meJson.profile?.full_name) {
-            setEvtOrganizer((prev) => prev || meJson.profile?.full_name || "");
-          }
         }
 
         if (active && oppsRes.ok) {
@@ -197,10 +149,15 @@ export default function OpportunitiesAndEventsPage() {
         }
 
         if (active && evtsRes.ok) {
-          const evtsJson: { events?: LiveCampusEventItem[] } =
+          const evtsJson: { events?: Array<{ id: string }> } =
             await evtsRes.json();
           if (Array.isArray(evtsJson.events)) {
-            setLiveEvents(evtsJson.events);
+            const fallback = socialStore.getEvents();
+            const liveIds = new Set(evtsJson.events.map((e) => e.id));
+            setEventsCount(
+              evtsJson.events.length +
+                fallback.filter((item) => !liveIds.has(item.id)).length
+            );
           }
         }
       } catch {
@@ -213,61 +170,6 @@ export default function OpportunitiesAndEventsPage() {
     };
   }, []);
 
-  // Verify Paystack redirect callback for ₦5,000 Weekly Sponsored Campus Event Ad
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const reference = params.get("reference");
-    const purpose = params.get("purpose");
-    if (!reference || purpose !== "sponsored_event") return;
-
-    let active = true;
-    const verifyEventPayment = async () => {
-      try {
-        const res = await fetch(
-          `/api/payments/paystack/verify?reference=${encodeURIComponent(reference)}`,
-          { cache: "no-store" }
-        );
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(
-            data.error || "Unable to verify Sponsored Event payment."
-          );
-        }
-        if (!active) return;
-        setStatusBanner(
-          data.message ||
-            "Sponsored Campus Event Ad verified and live for 7 days!"
-        );
-        setMainTab("events");
-        await fetchLiveData();
-      } catch (err: unknown) {
-        if (active) {
-          setStatusError(
-            err instanceof Error
-              ? err.message
-              : "Unable to verify Sponsored Event payment."
-          );
-        }
-      } finally {
-        if (active) {
-          params.delete("reference");
-          params.delete("payment");
-          params.delete("purpose");
-          const query = params.toString();
-          window.history.replaceState(
-            {},
-            "",
-            `${window.location.pathname}${query ? `?${query}` : ""}`
-          );
-        }
-      }
-    };
-    void verifyEventPayment();
-    return () => {
-      active = false;
-    };
-  }, [fetchLiveData]);
-
   const allOpportunities = useMemo<LiveOpportunityItem[]>(() => {
     const ids = new Set(communityOpps.map((o) => o.id));
     return [
@@ -275,14 +177,6 @@ export default function OpportunitiesAndEventsPage() {
       ...OPPORTUNITIES.filter((item) => !ids.has(item.id)),
     ];
   }, [communityOpps]);
-
-  const allEvents = useMemo<LiveCampusEventItem[]>(() => {
-    const liveIds = new Set(liveEvents.map((e) => e.id));
-    return [
-      ...liveEvents,
-      ...fallbackEvents.filter((item) => !liveIds.has(item.id)),
-    ];
-  }, [liveEvents, fallbackEvents]);
 
   const toggleSaveOpp = (id: string) => {
     setSavedOppIds((prev) => {
@@ -311,20 +205,6 @@ export default function OpportunitiesAndEventsPage() {
       return matchesPillar && matchesQuery;
     });
   }, [allOpportunities, pillarFilter, searchQuery]);
-
-  const filteredEvents = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return allEvents.filter((evt) => {
-      const matchesCat = eventCat === "All" || evt.category === eventCat;
-      const matchesQuery =
-        !q ||
-        evt.title.toLowerCase().includes(q) ||
-        evt.campus.toLowerCase().includes(q) ||
-        evt.organizer.toLowerCase().includes(q) ||
-        evt.venue.toLowerCase().includes(q);
-      return matchesCat && matchesQuery;
-    });
-  }, [allEvents, eventCat, searchQuery]);
 
   const handlePublishScholarship = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -410,78 +290,13 @@ export default function OpportunitiesAndEventsPage() {
     }
   };
 
-  const handlePayAndPublishEvent = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (evtSubmitting) return;
-    setEvtError("");
-    setStatusBanner("");
-    setStatusError("");
-
-    if (!evtTitle.trim()) {
-      setEvtError("Enter your campus event title.");
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(billingEmail.trim())) {
-      setEvtError("Enter a valid billing email for your Paystack receipt.");
-      return;
-    }
-
-    setEvtSubmitting(true);
-    try {
-      const safeCallback = /^\/(?:[a-z0-9_]{3,24}\/)?opportunities$/i.test(
-        pathname || ""
-      )
-        ? pathname
-        : "/opportunities";
-
-      const res = await fetch("/api/payments/paystack/initialize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          purpose: "sponsored_event",
-          title: evtTitle.trim(),
-          category: evtCategory,
-          campus: evtCampus.trim() || ALL_NIGERIA_CAMPUSES_VALUE,
-          venue: evtVenue.trim(),
-          dateLabel: evtDate.trim() || "Upcoming",
-          organizer: evtOrganizer.trim() || "Campus Organiser",
-          ticketPrice: evtTicketPrice.trim() || "Free RSVP",
-          description: evtDescription.trim(),
-          registrationUrl: evtRegUrl.trim(),
-          billingEmail: billingEmail.trim(),
-          callbackPath: safeCallback,
-        }),
-      });
-      const data = await res.json();
-      if (res.status === 401) {
-        throw new Error(
-          "Sign in to pay ₦5,000 and publish your Sponsored Event Ad."
-        );
-      }
-      if (!res.ok || typeof data.authorization_url !== "string") {
-        throw new Error(
-          data.error || "Unable to initialize Paystack checkout."
-        );
-      }
-
-      window.location.assign(data.authorization_url);
-    } catch (err: unknown) {
-      setEvtError(
-        err instanceof Error
-          ? err.message
-          : "Unable to start Paystack checkout."
-      );
-      setEvtSubmitting(false);
-    }
-  };
-
   return (
     <AppShell currentUsername={settings.currentUsername}>
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6">
+      <div className="mx-auto w-full max-w-6xl overflow-x-clip px-3 py-4 sm:px-6 sm:py-6 space-y-5 sm:space-y-6">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-5">
+        <div className="flex flex-col gap-3 border-b border-neutral-200 pb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
           <div className="min-w-0">
-            <h1 className="text-2xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
+            <h1 className="text-xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
               Opportunities &amp; Campus Events
             </h1>
             <p className="mt-1 text-xs text-neutral-500 sm:text-sm">
@@ -490,28 +305,28 @@ export default function OpportunitiesAndEventsPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={() => {
                 setSchError("");
                 setScholarshipModalOpen(true);
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#eab00a]"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2.5 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#eab00a] sm:w-auto sm:py-2"
             >
-              <GraduationCap className="h-3.5 w-3.5" />
+              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
               <span>Post Scholarship</span>
             </button>
 
             <button
               type="button"
               onClick={() => {
-                setEvtError("");
-                setEventModalOpen(true);
+                setMainTab("events");
+                setEventModalSignal((prev) => prev + 1);
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-neutral-800"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-neutral-800 sm:w-auto sm:py-2"
             >
-              <Plus className="h-3.5 w-3.5 text-[#FCBC0C]" />
+              <Plus className="h-3.5 w-3.5 shrink-0 text-[#FCBC0C]" />
               <span>Promote Event · ₦5,000/wk</span>
             </button>
           </div>
@@ -519,15 +334,15 @@ export default function OpportunitiesAndEventsPage() {
 
         {/* Status Alerts */}
         {statusBanner && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-900">
-            <span className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span>{statusBanner}</span>
+          <div className="flex items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-xs font-bold text-emerald-900 sm:items-center sm:px-4">
+            <span className="flex min-w-0 items-start gap-2 sm:items-center">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 sm:mt-0" />
+              <span className="break-words">{statusBanner}</span>
             </span>
             <button
               type="button"
               onClick={() => setStatusBanner("")}
-              className="rounded-full p-1 hover:bg-emerald-100"
+              className="shrink-0 rounded-full p-1 hover:bg-emerald-100"
               aria-label="Dismiss message"
             >
               <X className="h-3.5 w-3.5" />
@@ -538,13 +353,13 @@ export default function OpportunitiesAndEventsPage() {
         {statusError && (
           <div
             role="alert"
-            className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800"
+            className="flex items-start justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs font-semibold text-rose-800 sm:items-center sm:px-4"
           >
-            <span>{statusError}</span>
+            <span className="min-w-0 break-words">{statusError}</span>
             <button
               type="button"
               onClick={() => setStatusError("")}
-              className="rounded-full p-1 hover:bg-rose-100"
+              className="shrink-0 rounded-full p-1 hover:bg-rose-100"
               aria-label="Dismiss error"
             >
               <X className="h-3.5 w-3.5" />
@@ -554,17 +369,17 @@ export default function OpportunitiesAndEventsPage() {
 
         {/* Top Switcher + Search */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="inline-flex w-full rounded-full border border-neutral-200 bg-white p-1 sm:w-auto">
+          <div className="grid w-full grid-cols-2 rounded-full border border-neutral-200 bg-white p-1 sm:inline-flex sm:w-auto">
             <button
               type="button"
               onClick={() => setMainTab("opportunities")}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition sm:flex-initial sm:px-5 ${
+              className={`inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-extrabold transition sm:flex-initial sm:px-5 sm:text-xs ${
                 mainTab === "opportunities"
                   ? "bg-neutral-950 text-white"
                   : "text-neutral-600"
               }`}
             >
-              <GraduationCap className="h-4 w-4 shrink-0" />
+              <GraduationCap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
               <span className="truncate">
                 Scholarships &amp; Jobs ({allOpportunities.length})
               </span>
@@ -572,15 +387,15 @@ export default function OpportunitiesAndEventsPage() {
             <button
               type="button"
               onClick={() => setMainTab("events")}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition sm:flex-initial sm:px-5 ${
+              className={`inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-extrabold transition sm:flex-initial sm:px-5 sm:text-xs ${
                 mainTab === "events"
                   ? "bg-neutral-950 text-white"
                   : "text-neutral-600"
               }`}
             >
-              <Calendar className="h-4 w-4 shrink-0" />
+              <Calendar className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
               <span className="truncate">
-                Campus Events ({allEvents.length})
+                Campus Events ({eventsCount})
               </span>
             </button>
           </div>
@@ -592,17 +407,17 @@ export default function OpportunitiesAndEventsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search scholarships, hackathons..."
-              className="w-full rounded-full border border-neutral-300 bg-white py-2 pl-10 pr-4 text-xs outline-none focus:border-neutral-950"
+              className="w-full rounded-full border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-xs outline-none focus:border-neutral-950 sm:py-2"
             />
           </div>
         </div>
 
         {/* TAB 1: SCHOLARSHIPS & OPPORTUNITIES */}
         {mainTab === "opportunities" && (
-          <div className="space-y-5">
+          <div className="space-y-4 sm:space-y-5">
             {/* Helpful Banner Explaining Scholarship Posting + Auto-Deletion */}
             <div className="flex flex-col justify-between gap-3 rounded-3xl border border-amber-200 bg-amber-50/75 p-4 sm:flex-row sm:items-center sm:px-5">
-              <div className="flex items-start gap-3">
+              <div className="flex min-w-0 items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#FCBC0C] text-neutral-950">
                   <Sparkles className="h-5 w-5" />
                 </span>
@@ -623,14 +438,14 @@ export default function OpportunitiesAndEventsPage() {
                   setSchError("");
                   setScholarshipModalOpen(true);
                 }}
-                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-[#FCBC0C] hover:bg-neutral-800"
+                className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2.5 text-xs font-extrabold text-[#FCBC0C] hover:bg-neutral-800 sm:w-auto sm:py-2"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Post a Scholarship</span>
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
               {(
                 [
                   { id: "all", label: "All Opportunities" },
@@ -643,7 +458,7 @@ export default function OpportunitiesAndEventsPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setPillarFilter(tab.id)}
-                  className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                  className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition sm:px-4 ${
                     pillarFilter === tab.id
                       ? "bg-[#FCBC0C] text-neutral-950"
                       : "border border-neutral-200 bg-white text-neutral-700"
@@ -654,7 +469,7 @@ export default function OpportunitiesAndEventsPage() {
               ))}
             </div>
 
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-5">
               {filteredOpps.map((opp) => {
                 const isSaved = savedOppIds.includes(opp.id);
                 const isOwner = Boolean(
@@ -664,14 +479,14 @@ export default function OpportunitiesAndEventsPage() {
                 return (
                   <div
                     key={opp.id}
-                    className="flex flex-col justify-between rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs transition hover:border-[#E5A00D]"
+                    className="flex min-w-0 flex-col justify-between rounded-3xl border border-neutral-200 bg-white p-4 shadow-2xs transition hover:border-[#E5A00D] sm:p-5"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-neutral-100 text-2xl">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-neutral-100 text-2xl">
                           {opp.emoji}
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           {isOwner && (
                             <button
                               type="button"
@@ -719,27 +534,27 @@ export default function OpportunitiesAndEventsPage() {
                         )}
                       </div>
 
-                      <h2 className="mt-2.5 text-base font-extrabold text-neutral-950">
+                      <h2 className="mt-2.5 break-words text-base font-extrabold text-neutral-950">
                         {opp.title}
                       </h2>
-                      <p className="mt-0.5 text-[11px] font-bold text-neutral-500">
+                      <p className="mt-0.5 break-words text-[11px] font-bold text-neutral-500">
                         {opp.sponsor} · {opp.location}
                       </p>
-                      <p className="mt-1.5 inline-block rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-800">
+                      <p className="mt-1.5 inline-block break-words rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-800">
                         {opp.reward}
                       </p>
                       <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-neutral-600">
                         {opp.summary}
                       </p>
-                      <p className="mt-2 text-[11px] font-semibold text-neutral-500">
+                      <p className="mt-2 break-words text-[11px] font-semibold text-neutral-500">
                         Eligibility: {opp.eligibility[0]}
                       </p>
                     </div>
 
                     <div className="mt-4 space-y-2 border-t border-neutral-100 pt-4">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-neutral-500">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3 w-3 text-[#E5A00D]" />
+                        <span className="inline-flex flex-wrap items-center gap-1">
+                          <Clock className="h-3 w-3 shrink-0 text-[#E5A00D]" />
                           <span>{opp.deadline}</span>
                           {daysLeft && (
                             <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-[#A36D00]">
@@ -752,7 +567,7 @@ export default function OpportunitiesAndEventsPage() {
                             href={opp.sourceUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-bold text-[#C68400] hover:underline"
+                            className="inline-flex shrink-0 items-center gap-1 font-bold text-[#C68400] hover:underline"
                           >
                             <span>Apply Link</span>
                             <ExternalLink className="h-3 w-3" />
@@ -776,168 +591,26 @@ export default function OpportunitiesAndEventsPage() {
 
         {/* TAB 2: CAMPUS EVENTS (₦5,000 WEEKLY SPONSORED EVENT ADS) */}
         {mainTab === "events" && (
-          <div className="space-y-5">
-            <div className="flex flex-col justify-between gap-3 rounded-3xl border border-amber-200 bg-amber-50/75 p-4 sm:flex-row sm:items-center sm:px-5">
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-neutral-950 text-[#FCBC0C]">
-                  <Megaphone className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-neutral-950 sm:text-sm">
-                    Promote Your Campus Event — ₦5,000 Weekly Sponsored Ad
-                  </p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-600">
-                    One-time Paystack payment of ₦5,000 promotes your event for
-                    7 days across Jomvera campuses. Once 7 days pass, the event
-                    ad is automatically deleted.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setEvtError("");
-                  setEventModalOpen(true);
-                }}
-                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2 text-xs font-extrabold text-neutral-950 hover:bg-[#eab00a]"
-              >
-                <CreditCard className="h-3.5 w-3.5" />
-                <span>Promote Event · ₦5,000</span>
-              </button>
-            </div>
-
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {EVENT_CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setEventCat(cat)}
-                  className={`shrink-0 cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition ${
-                    eventCat === cat
-                      ? "bg-neutral-950 text-white"
-                      : "border border-neutral-200 bg-white text-neutral-700"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {filteredEvents.map((evt) => {
-                const isGoing = attendingIds.includes(evt.id);
-                const eventDaysLeft = formatDaysLeft(evt.expiresAt);
-                return (
-                  <div
-                    key={evt.id}
-                    className={`flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-2xs ${
-                      evt.isSponsored
-                        ? "jomvera-sponsored-post border-amber-300"
-                        : "border-neutral-200"
-                    }`}
-                  >
-                    <div>
-                      <div className="relative h-36 w-full bg-neutral-900">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={evt.imageUrl}
-                          alt={evt.title}
-                          className="h-full w-full object-cover opacity-85"
-                        />
-                        {evt.isSponsored && (
-                          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#FCBC0C] px-2.5 py-0.5 text-[10px] font-black uppercase text-neutral-950">
-                            <Megaphone className="h-3 w-3" />
-                            Sponsored
-                          </span>
-                        )}
-                        <span className="absolute right-3 top-3 rounded-full bg-neutral-950/75 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                          {evt.emoji} {evt.category}
-                        </span>
-                      </div>
-
-                      <div className="p-5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-[11px] font-extrabold text-[#C68400]">
-                            {evt.dateLabel} · {evt.campus}
-                          </p>
-                          {eventDaysLeft && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-[#A36D00]">
-                              <Clock className="h-3 w-3" />
-                              {eventDaysLeft}
-                            </span>
-                          )}
-                        </div>
-                        <h2 className="mt-1 text-base font-extrabold text-neutral-950">
-                          {evt.title}
-                        </h2>
-                        <p className="mt-2 line-clamp-2 text-xs text-neutral-600">
-                          {evt.description}
-                        </p>
-
-                        <div className="mt-3 space-y-1 text-[11px] text-neutral-500">
-                          <p className="flex items-center gap-1.5">
-                            <MapPin className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-                            <span>{evt.venue}</span>
-                          </p>
-                          <p className="flex items-center gap-1.5">
-                            <Users className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-                            <span>
-                              {evt.attendeesCount + (isGoing ? 1 : 0)} attending
-                              · {evt.ticketPrice}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 border-t border-neutral-100 p-4">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAttendingIds((prev) =>
-                            prev.includes(evt.id)
-                              ? prev.filter((id) => id !== evt.id)
-                              : [...prev, evt.id]
-                          )
-                        }
-                        className={`flex-1 cursor-pointer rounded-xl py-2.5 text-xs font-extrabold transition ${
-                          isGoing
-                            ? "bg-emerald-600 text-white"
-                            : "bg-neutral-950 text-white hover:bg-neutral-800"
-                        }`}
-                      >
-                        {isGoing ? "RSVP Confirmed ✓" : "RSVP / Attend"}
-                      </button>
-                      {evt.registrationUrl && (
-                        <a
-                          href={evt.registrationUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 px-3 py-2.5 text-xs font-extrabold text-neutral-900 hover:border-neutral-950"
-                        >
-                          <span>Link</span>
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <CampusEventsSection
+            callbackPath="/opportunities"
+            searchQuery={searchQuery}
+            showSearchInput={false}
+            openModalSignal={eventModalSignal}
+            onEventsCountChange={setEventsCount}
+          />
         )}
       </div>
 
       {/* POST A SCHOLARSHIP MODAL (AUTO-DELETES AFTER DEADLINE DATE) */}
       {scholarshipModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/65 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/65 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           onClick={() => !schSubmitting && setScholarshipModalOpen(false)}
         >
           <form
             onSubmit={handlePublishScholarship}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl space-y-3.5 sm:p-6"
+            className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-4 shadow-2xl space-y-3.5 sm:rounded-3xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -1128,239 +801,6 @@ export default function OpportunitiesAndEventsPage() {
                 <>
                   <GraduationCap className="h-4 w-4" />
                   <span>Publish Scholarship</span>
-                </>
-              )}
-            </button>
-          </form>
-        </div>
-      )}
-
-      {/* PUBLISH / PROMOTE CAMPUS EVENT MODAL (PAID ₦5,000 WEEKLY SPONSORED AD VIA PAYSTACK) */}
-      {eventModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/65 p-4 backdrop-blur-xs"
-          onClick={() => !evtSubmitting && setEventModalOpen(false)}
-        >
-          <form
-            onSubmit={handlePayAndPublishEvent}
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl space-y-3.5 sm:p-6"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FCBC0C] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
-                  <Megaphone className="h-3 w-3" />
-                  <span>Sponsored Event Ad · ₦5,000 / 7 Days</span>
-                </span>
-                <h3 className="mt-1.5 text-base font-extrabold text-neutral-950 sm:text-lg">
-                  Publish &amp; Promote Campus Event
-                </h3>
-                <p className="mt-0.5 text-[11px] text-neutral-500">
-                  One-time weekly Paystack payment of <strong>₦5,000</strong>.
-                  Your event ad runs for 7 days and is automatically deleted
-                  once it reaches 7 days.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={evtSubmitting}
-                onClick={() => setEventModalOpen(false)}
-                className="cursor-pointer rounded-full bg-neutral-100 p-1.5 text-neutral-500"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {evtError && (
-              <p
-                role="alert"
-                className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800"
-              >
-                {evtError}
-              </p>
-            )}
-
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-neutral-700">
-                Event Title *
-              </span>
-              <input
-                type="text"
-                required
-                value={evtTitle}
-                onChange={(e) => setEvtTitle(e.target.value)}
-                placeholder="e.g. FUTA TechFest & Startup Pitch 2026"
-                className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-sm outline-none focus:border-neutral-950 focus:bg-white"
-              />
-            </label>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="mb-1 block text-xs font-bold text-neutral-700">
-                  Event Category
-                </span>
-                <select
-                  value={evtCategory}
-                  onChange={(e) =>
-                    setEvtCategory(e.target.value as CampusEventCategory)
-                  }
-                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2.5 text-xs font-bold outline-none focus:border-neutral-950 focus:bg-white"
-                >
-                  {EVENT_CATEGORIES.filter((c) => c !== "All").map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block">
-                <span className="mb-1 block text-xs font-bold text-neutral-700">
-                  Target Campus (Select or Write)
-                </span>
-                <input
-                  type="text"
-                  list="nigeria-event-campuses"
-                  value={evtCampus}
-                  onChange={(e) => setEvtCampus(e.target.value)}
-                  placeholder="e.g. FUTA, UNILAG, or All Campuses in Nigeria"
-                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs outline-none focus:border-neutral-950 focus:bg-white"
-                />
-                <datalist id="nigeria-event-campuses">
-                  {SPONSORED_AD_CAMPUSES.map((c) => (
-                    <option key={c.code} value={c.code} />
-                  ))}
-                </datalist>
-              </label>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="mb-1 block text-xs font-bold text-neutral-700">
-                  Date &amp; Time *
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={evtDate}
-                  onChange={(e) => setEvtDate(e.target.value)}
-                  placeholder="e.g. Sat, Dec 20 · 4:00 PM"
-                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs outline-none focus:border-neutral-950 focus:bg-white"
-                />
-              </label>
-
-              <label className="block">
-                <span className="mb-1 block text-xs font-bold text-neutral-700">
-                  Organiser Name *
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={evtOrganizer}
-                  onChange={(e) => setEvtOrganizer(e.target.value)}
-                  placeholder="e.g. GDG Campus FUTA"
-                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs outline-none focus:border-neutral-950 focus:bg-white"
-                />
-              </label>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="mb-1 block text-xs font-bold text-neutral-700">
-                  Venue / Location *
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={evtVenue}
-                  onChange={(e) => setEvtVenue(e.target.value)}
-                  placeholder="e.g. Main Auditorium, FUTA"
-                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs outline-none focus:border-neutral-950 focus:bg-white"
-                />
-              </label>
-
-              <label className="block">
-                <span className="mb-1 block text-xs font-bold text-neutral-700">
-                  Ticket Price / Entry
-                </span>
-                <input
-                  type="text"
-                  value={evtTicketPrice}
-                  onChange={(e) => setEvtTicketPrice(e.target.value)}
-                  placeholder="e.g. Free RSVP or ₦2,000"
-                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs outline-none focus:border-neutral-950 focus:bg-white"
-                />
-              </label>
-            </div>
-
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-neutral-700">
-                Event Description *
-              </span>
-              <textarea
-                rows={2}
-                required
-                value={evtDescription}
-                onChange={(e) => setEvtDescription(e.target.value)}
-                placeholder="Tell students what to expect, speakers, performances, or giveaways..."
-                className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2 text-xs outline-none focus:border-neutral-950 focus:bg-white"
-              />
-            </label>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="mb-1 block text-xs font-bold text-neutral-700">
-                  RSVP / Ticket Link (Optional)
-                </span>
-                <input
-                  type="url"
-                  value={evtRegUrl}
-                  onChange={(e) => setEvtRegUrl(e.target.value)}
-                  placeholder="https://tickets.your-event.com"
-                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs outline-none focus:border-neutral-950 focus:bg-white"
-                />
-              </label>
-
-              <label className="block">
-                <span className="mb-1 block text-xs font-bold text-neutral-700">
-                  Billing Email for Paystack Receipt *
-                </span>
-                <input
-                  type="email"
-                  required
-                  value={billingEmail}
-                  onChange={(e) => setBillingEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs outline-none focus:border-neutral-950 focus:bg-white"
-                />
-              </label>
-            </div>
-
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs space-y-1">
-              <div className="flex items-center justify-between font-extrabold text-neutral-950">
-                <span>Weekly Sponsored Event Ad (One-Time)</span>
-                <span className="text-base font-black">₦5,000</span>
-              </div>
-              <p className="text-[11px] font-semibold text-amber-900">
-                Runs for 7 days across campuses with a visible Sponsored label.
-                Automatically deleted once 7 days elapse.
-              </p>
-            </div>
-
-            <button
-              type="submit"
-              disabled={evtSubmitting}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FCBC0C] py-3 text-xs font-black text-neutral-950 shadow-xs transition hover:bg-[#eab00a] disabled:opacity-60"
-            >
-              {evtSubmitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Opening Paystack Checkout...</span>
-                </>
-              ) : (
-                <>
-                  <CreditCard className="h-4 w-4" />
-                  <span>Pay ₦5,000 &amp; Publish 7-Day Event Ad</span>
                 </>
               )}
             </button>
