@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import JomveraLogo from "@/components/JomveraLogo";
 import PublicPostView from "@/components/jomvera/PublicPostView";
 import {
@@ -109,6 +110,7 @@ export default function PublicPostPage({ params }: PageProps) {
 }
 
 async function PublicPostPageContent({ params }: PageProps) {
+  await connection();
   const { id } = await params;
   const result = await getPublicPostForViewer(id);
 

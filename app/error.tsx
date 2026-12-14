@@ -19,9 +19,19 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
     console.error("Jomvera application error:", error);
   }, [error]);
 
-  const handleTryAgain = () => {
+  const handleTryAgain = async () => {
     if (retrying) return;
     setRetrying(true);
+    try {
+      if (typeof window !== "undefined" && "caches" in window) {
+        const cacheKeys = await window.caches.keys();
+        await Promise.all(
+          cacheKeys.map((key) => window.caches.delete(key))
+        );
+      }
+    } catch {
+      // Ignore cache storage errors
+    }
     try {
       router.refresh();
       reset();
@@ -72,7 +82,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             <button
               type="button"
               disabled={retrying}
-              onClick={handleTryAgain}
+              onClick={() => void handleTryAgain()}
               className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FCBC0C] px-6 py-3 text-xs font-black text-neutral-950 shadow-xs ring-1 ring-[#E5A00D]/50 transition hover:bg-[#E5A00D] disabled:opacity-70"
             >
               <RefreshCw
