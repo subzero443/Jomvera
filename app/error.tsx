@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import JomveraLogo from "@/components/JomveraLogo";
 import { AlertTriangle, Home, RefreshCw } from "lucide-react";
 
@@ -11,9 +12,26 @@ interface GlobalErrorProps {
 }
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
+  const router = useRouter();
+  const [retrying, setRetrying] = useState(false);
+
   useEffect(() => {
     console.error("Jomvera application error:", error);
   }, [error]);
+
+  const handleTryAgain = () => {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      router.refresh();
+      reset();
+    } catch {
+      // Fallback to hard browser reload below
+    }
+    if (typeof window !== "undefined") {
+      window.location.reload();
+    }
+  };
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#FAFAF8] px-4 py-12 text-neutral-950">
@@ -53,11 +71,14 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
             <button
               type="button"
-              onClick={() => reset()}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FEF08A] px-6 py-3 text-xs font-black text-neutral-950 shadow-xs ring-1 ring-[#EAB308]/50 transition hover:bg-[#FDE047]"
+              disabled={retrying}
+              onClick={handleTryAgain}
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FCBC0C] px-6 py-3 text-xs font-black text-neutral-950 shadow-xs ring-1 ring-[#E5A00D]/50 transition hover:bg-[#E5A00D] disabled:opacity-70"
             >
-              <RefreshCw className="h-4 w-4" />
-              <span>Try Again</span>
+              <RefreshCw
+                className={`h-4 w-4 ${retrying ? "animate-spin" : ""}`}
+              />
+              <span>{retrying ? "Refreshing..." : "Try Again"}</span>
             </button>
             <Link
               href="/home"
