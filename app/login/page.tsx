@@ -9,6 +9,7 @@ import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import JomveraAnimatedSplash, {
   markAccountEntrySplash,
 } from "@/components/jomvera/JomveraAnimatedSplash";
+import NewUserCreatorsStep from "@/components/jomvera/NewUserCreatorsStep";
 import {
   mergeAuthenticatedProfile,
   socialStore,
@@ -35,7 +36,35 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [enteringAccount, setEnteringAccount] = useState(false);
+  const [showCreatorOnboarding, setShowCreatorOnboarding] = useState(false);
+  const [pendingDestination, setPendingDestination] = useState("/home");
+  const [onboardingUserKey, setOnboardingUserKey] = useState("");
+  const [currentHandle, setCurrentHandle] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+
+  const proceedWithSplash = async (
+    destination: string,
+    userKeyOverride?: string
+  ) => {
+    const resolvedKey = userKeyOverride ?? onboardingUserKey;
+    if (resolvedKey) {
+      try {
+        window.localStorage.setItem(
+          `jomvera_creator_onboarding_done_${resolvedKey}`,
+          "1"
+        );
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+
+    setShowCreatorOnboarding(false);
+    setEnteringAccount(true);
+    markAccountEntrySplash("Opening your account...");
+    await new Promise((resolve) => window.setTimeout(resolve, 700));
+    router.push(destination);
+    router.refresh();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,11 +96,28 @@ function LoginForm() {
       }
 
       const destination = redirectTarget || data.redirectPath || "/home";
-      setEnteringAccount(true);
-      markAccountEntrySplash("Opening your account...");
-      await new Promise((resolve) => window.setTimeout(resolve, 700));
-      router.push(destination);
-      router.refresh();
+      const userKey = String(
+        data.user?.id || data.profile?.handle || email.trim().toLowerCase()
+      );
+      let alreadyOnboarded = false;
+      try {
+        alreadyOnboarded =
+          window.localStorage.getItem(
+            `jomvera_creator_onboarding_done_${userKey}`
+          ) === "1";
+      } catch {
+        alreadyOnboarded = false;
+      }
+
+      if (Boolean(data.isNewUser) && !alreadyOnboarded) {
+        setPendingDestination(destination);
+        setOnboardingUserKey(userKey);
+        setCurrentHandle(data.profile?.handle || "");
+        setShowCreatorOnboarding(true);
+        return;
+      }
+
+      await proceedWithSplash(destination, userKey);
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : "Authentication error occurred";
@@ -92,6 +138,13 @@ function LoginForm() {
       {enteringAccount && (
         <JomveraAnimatedSplash subtitle="Opening your account..." />
       )}
+      {showCreatorOnboarding && !enteringAccount ? (
+        <NewUserCreatorsStep
+          currentHandle={currentHandle}
+          onContinue={() => void proceedWithSplash(pendingDestination)}
+          onSkip={() => void proceedWithSplash(pendingDestination)}
+        />
+      ) : (
       <div className="jomvera-auth-card relative z-10 w-full max-w-md rounded-3xl border border-white/80 bg-white/82 p-6 shadow-[0_24px_80px_rgba(10,10,10,0.2)] backdrop-blur-md sm:p-8">
         <div className="absolute right-4 top-4 sm:right-5 sm:top-5">
           <ThemeToggle variant="compact" />
@@ -234,6 +287,7 @@ function LoginForm() {
           </Link>
         </p>
       </div>
+      )}
     </div>
   );
 }

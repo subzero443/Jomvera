@@ -120,9 +120,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const { count: followingRowsCount } = await supabase
+      .from("follows")
+      .select("follower_id", { count: "exact", head: true })
+      .eq("follower_id", authData.user.id);
+
     const response = NextResponse.json({
       success: true,
       rememberMe,
+      isNewUser: (followingRowsCount ?? 0) === 0,
       user: authData.user,
       role: profile?.role || "standard",
       profile: profile
