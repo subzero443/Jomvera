@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import JomveraLogo from "@/components/JomveraLogo";
-import PublicPostView from "@/components/jomvera/PublicPostView";
+import PostDetailView from "@/components/jomvera/PostDetailView";
 import {
   getPublicPostForMetadata,
   getPublicPostForViewer,
@@ -116,7 +116,7 @@ async function PublicPostPageContent({ params }: PageProps) {
 
   if (result.status === "ok") {
     return (
-      <PublicPostView
+      <PostDetailView
         initialPost={result.post}
         source={result.source}
         viewer={result.viewer}
