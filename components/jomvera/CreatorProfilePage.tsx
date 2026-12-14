@@ -43,10 +43,6 @@ import {
   Users,
   Clock,
   Trash2,
-  LayoutGrid,
-  Repeat2,
-  Heart,
-  Bookmark,
   BarChart3,
 } from "lucide-react";
 
@@ -1472,7 +1468,7 @@ function CreatorProfileContent({
           )}
         </section>
 
-        {/* Content Tabs (Icon-Illustrated Mobile-Nav Style) */}
+        {/* Content Tabs (Text Buttons with Black & White Active/Hover States) */}
         <div
           ref={postsSectionRef}
           role="tablist"
@@ -1481,13 +1477,12 @@ function CreatorProfileContent({
         >
           {(
             [
-              { id: "posts", label: "Posts", icon: LayoutGrid },
-              { id: "reposts", label: "Reposts", icon: Repeat2 },
-              { id: "likes", label: "Likes", icon: Heart },
-              { id: "saved", label: "Saved", icon: Bookmark },
+              { id: "posts", label: "Posts" },
+              { id: "reposts", label: "Reposts" },
+              { id: "likes", label: "Likes" },
+              { id: "saved", label: "Saved" },
             ] as const
           ).map((tab) => {
-            const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
@@ -1495,21 +1490,14 @@ function CreatorProfileContent({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                aria-label={tab.label}
-                title={tab.label}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex min-w-0 cursor-pointer items-center justify-center rounded-xl px-1 py-3 transition-colors ${
+                className={`flex min-w-0 cursor-pointer items-center justify-center rounded-xl px-2 py-2.5 text-xs font-extrabold tracking-tight transition-all duration-200 active:scale-[0.98] sm:text-sm ${
                   active
-                    ? "bg-neutral-950 text-white shadow-xs"
-                    : "text-neutral-950 hover:bg-neutral-100"
+                    ? "bg-neutral-950 text-white shadow-sm dark:ring-1 dark:ring-white/20"
+                    : "bg-white text-neutral-950 hover:bg-neutral-950 hover:text-white hover:shadow-xs"
                 }`}
               >
-                <Icon
-                  aria-hidden="true"
-                  className={`h-5 w-5 sm:h-6 sm:w-6 ${
-                    active ? "text-white" : "text-neutral-950"
-                  }`}
-                />
+                {tab.label}
               </button>
             );
           })}
