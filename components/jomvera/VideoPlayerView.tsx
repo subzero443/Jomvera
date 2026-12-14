@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import JomveraLogo from "@/components/JomveraLogo";
 import CommentThreadItem from "@/components/jomvera/CommentThreadItem";
 import SharePostModal from "@/components/jomvera/SharePostModal";
-import ThemeToggle from "@/components/jomvera/ThemeToggle";
+import ThemeToggle, { useJomveraTheme } from "@/components/jomvera/ThemeToggle";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import UserAvatar from "@/components/jomvera/UserAvatar";
 import { PostCommentItem, SocialPost, SponsorMeta } from "@/lib/jomvera-social";
@@ -24,12 +24,12 @@ import {
   pauseHiddenVideos,
 } from "@/lib/media/active-video-manager";
 import {
-  ArrowLeft,
   ArrowUpRight,
   Bookmark,
   Captions,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronUp,
   Clock,
   Download,
@@ -856,16 +856,16 @@ function VideoSlideCard({
 
   return (
     <div className="mx-auto flex h-full w-full max-w-[680px] flex-col justify-center px-0 py-0 sm:px-4 sm:py-3">
-      <div className="jomvera-vp-frame flex h-full max-h-[890px] flex-col overflow-hidden bg-neutral-950/80 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:rounded-[32px] sm:border sm:border-white/20">
-        {/* Ultra-Transparent Cinema Video Stage */}
+      <div className="jomvera-vp-frame flex h-full max-h-[890px] flex-col overflow-hidden bg-neutral-900/78 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:rounded-[32px] sm:border sm:border-white/18">
+        {/* Black-Grey Transparent Cinema Video Stage */}
         <div
           ref={stageRef}
-          className="relative flex flex-1 min-h-0 w-full items-center justify-center overflow-hidden bg-[#050508]"
+          className="relative flex flex-1 min-h-0 w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#121217] via-[#1A1A22] to-[#0E0E13]"
         >
           {/* Subtle Ambient Gold Radial Glow */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(245,184,0,0.14),transparent_55%),radial-gradient(circle_at_50%_100%,rgba(0,0,0,0.58),transparent_60%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(245,184,0,0.12),transparent_55%),radial-gradient(circle_at_50%_100%,rgba(24,24,30,0.65),transparent_60%)]"
           />
 
           <video
@@ -916,7 +916,7 @@ function VideoSlideCard({
             />
           )}
 
-          {/* Upper-Left Ultra-Transparent Sound Pill + Optional Sponsored Tag */}
+          {/* Upper-Left Black-Grey Transparent Sound Pill + Optional Sponsored Tag */}
           <div className="absolute left-3.5 top-3.5 z-20 flex items-center gap-2">
             <button
               type="button"
@@ -926,7 +926,7 @@ function VideoSlideCard({
               }}
               aria-label={isMuted ? "Unmute video" : "Mute video"}
               title={isMuted ? "Unmute (M)" : "Mute (M)"}
-              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-black/28 px-3 text-[#FFD23F] shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl transition hover:scale-105 hover:border-[#F5B800]/65 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] active:scale-95"
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-neutral-900/52 px-3 text-[#FFD23F] shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-2xl transition hover:scale-105 hover:border-[#F5B800]/65 hover:bg-[#F5B800]/22 hover:text-[#FFD23F] active:scale-95"
             >
               {isMuted ? (
                 <VolumeX className="h-4.5 w-4.5 text-[#F5B800]" />
@@ -953,8 +953,8 @@ function VideoSlideCard({
             )}
           </div>
 
-          {/* Upper-Right Ultra-Transparent Glass Cinema Control Island */}
-          <div className="absolute right-3.5 top-3.5 z-20 flex items-center gap-1 rounded-full border border-white/22 bg-black/28 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+          {/* Upper-Right Black-Grey Transparent Glass Cinema Control Island */}
+          <div className="absolute right-3.5 top-3.5 z-20 flex items-center gap-1 rounded-full border border-white/20 bg-neutral-900/52 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.32)] backdrop-blur-2xl">
             <button
               type="button"
               onClick={(e) => {
@@ -1087,7 +1087,7 @@ function VideoSlideCard({
             className="absolute inset-x-2.5 bottom-2.5 z-20 space-y-2 sm:inset-x-3.5 sm:bottom-3.5"
           >
             {!cleanMode && (
-              <div className="rounded-[26px] border border-white/20 bg-black/26 p-3 text-white shadow-[0_18px_48px_rgba(0,0,0,0.34)] ring-1 ring-white/10 backdrop-blur-2xl sm:p-3.5">
+              <div className="rounded-[26px] border border-white/20 bg-neutral-900/52 p-3 text-white shadow-[0_18px_48px_rgba(0,0,0,0.42)] ring-1 ring-white/10 backdrop-blur-2xl sm:p-3.5">
                 {/* Creator / Advertiser Profile Row */}
                 <div className="flex items-center justify-between gap-2.5">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -1305,7 +1305,7 @@ function VideoSlideCard({
                       <div
                         role="menu"
                         aria-label="More video actions"
-                        className="absolute bottom-full right-0 z-30 mb-2.5 w-52 rounded-2xl border border-white/25 bg-neutral-950/82 p-1.5 text-white shadow-[0_18px_45px_rgba(0,0,0,0.55)] ring-1 ring-[#F5B800]/25 backdrop-blur-2xl"
+                        className="absolute bottom-full right-0 z-30 mb-2.5 w-52 rounded-2xl border border-white/22 bg-neutral-900/86 p-1.5 text-white shadow-[0_18px_45px_rgba(0,0,0,0.58)] ring-1 ring-[#F5B800]/25 backdrop-blur-2xl"
                       >
                         <div className="grid grid-cols-1 gap-1">
                           {/* 1. Download (Verified users only) */}
@@ -1441,8 +1441,8 @@ function VideoSlideCard({
               </div>
             )}
 
-            {/* Ultra-Transparent Floating Precision Scrubber Deck (No public duration clock) */}
-            <div className="rounded-full border border-white/18 bg-black/28 px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.3)] backdrop-blur-2xl sm:px-4">
+            {/* Black-Grey Transparent Floating Precision Scrubber Deck (No public duration clock) */}
+            <div className="rounded-full border border-white/20 bg-neutral-900/52 px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.34)] backdrop-blur-2xl sm:px-4">
               <div className="flex items-center gap-2 sm:gap-2.5">
                 <button
                   type="button"
@@ -1510,9 +1510,9 @@ function VideoSlideCard({
           </div>
         </div>
 
-        {/* Owner-only Remaining Hours & Delete Bar (Gold Yellow & Black Theme) */}
+        {/* Owner-only Remaining Hours & Delete Bar (Gold Yellow & Black-Grey Glass Theme) */}
         {isOwner && onDeleteOwnPost && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 bg-black/70 px-4 py-2.5 text-xs backdrop-blur-xl sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 bg-neutral-900/78 px-4 py-2.5 text-xs backdrop-blur-xl sm:px-5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5B800] px-3 py-1 text-[11px] font-black text-neutral-950">
               <Clock className="h-3.5 w-3.5 text-neutral-950" />
               <span>
@@ -1566,6 +1566,7 @@ export default function VideoPlayerView({
   onDeleteOwnPost,
 }: VideoPlayerViewProps) {
   const router = useRouter();
+  const { isDark } = useJomveraTheme();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
   const localCommentSeqRef = useRef(0);
@@ -2035,9 +2036,21 @@ export default function VideoPlayerView({
   if (!post.media[0]) return null;
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#FAFAF8] text-neutral-950">
-      {/* Ultra-Transparent Crystal-Glass Navigation Header */}
-      <header className="jomvera-vp-header z-30 shrink-0 border-b border-neutral-200/70 bg-white/70 backdrop-blur-2xl">
+    <div
+      className={`flex h-dvh flex-col overflow-hidden transition-colors duration-300 ${
+        isDark
+          ? "bg-gradient-to-b from-[#0C0C10] via-[#16161D] to-[#09090C] text-white"
+          : "bg-gradient-to-b from-[#F4F4F7] via-[#ECECF1] to-[#E6E6EC] text-neutral-950"
+      }`}
+    >
+      {/* Black-Grey Transparent & White Crystal-Glass Navigation Header */}
+      <header
+        className={`z-30 shrink-0 backdrop-blur-2xl transition-colors duration-300 ${
+          isDark
+            ? "jomvera-vp-header-dark border-b border-white/14 bg-neutral-900/72"
+            : "border-b border-neutral-300/75 bg-white/80"
+        }`}
+      >
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -2050,20 +2063,29 @@ export default function VideoPlayerView({
                 }
               }}
               aria-label="Go back"
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-neutral-200/80 bg-white/70 text-neutral-900 shadow-2xs backdrop-blur-md transition hover:border-[#F5B800] hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
+              title="Back"
+              className="jomvera-vp-back-ios inline-flex h-9 cursor-pointer items-center gap-0.5 rounded-full pl-2 pr-3 text-xs font-bold text-white shadow-[0_6px_18px_rgba(0,0,0,0.28)] backdrop-blur-2xl transition active:scale-95"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ChevronLeft className="-ml-0.5 h-5 w-5 stroke-[2.6]" />
+              <span className="hidden sm:inline">Back</span>
             </button>
             <JomveraLogo
-              size="xs"
+              size="sm"
               whiteBg={false}
+              tone={isDark ? "light" : "dark"}
               href={viewer.isAuthenticated ? homeHref : "/"}
             />
           </div>
 
           <div className="flex items-center gap-2">
             {videoFeed.length > 1 && (
-              <span className="rounded-full border border-neutral-200/80 bg-white/65 px-3 py-1 text-[11px] font-extrabold tabular-nums text-neutral-700 backdrop-blur-md">
+              <span
+                className={`rounded-full px-3 py-1 text-[11px] font-extrabold tabular-nums backdrop-blur-md ${
+                  isDark
+                    ? "border border-white/18 bg-neutral-800/75 text-white/90"
+                    : "border border-neutral-200/80 bg-white/65 text-neutral-700"
+                }`}
+              >
                 {activeIndex + 1} / {videoFeed.length}
               </span>
             )}
@@ -2071,7 +2093,11 @@ export default function VideoPlayerView({
             {viewer.isAuthenticated ? (
               <Link
                 href={homeHref}
-                className="rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#F5B800] hover:text-neutral-950"
+                className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${
+                  isDark
+                    ? "border border-white/20 bg-neutral-800/80 text-white hover:bg-[#F5B800] hover:text-neutral-950"
+                    : "bg-neutral-950 text-white hover:bg-[#F5B800] hover:text-neutral-950"
+                }`}
               >
                 Open Feed
               </Link>
@@ -2079,7 +2105,11 @@ export default function VideoPlayerView({
               <>
                 <Link
                   href={loginHref}
-                  className="rounded-full border border-neutral-300/80 bg-white/70 px-4 py-2 text-xs font-extrabold text-neutral-950 backdrop-blur-md transition hover:border-[#F5B800] hover:bg-[#F5B800]/18"
+                  className={`rounded-full px-4 py-2 text-xs font-extrabold backdrop-blur-md transition hover:border-[#F5B800] hover:bg-[#F5B800]/18 ${
+                    isDark
+                      ? "border border-white/20 bg-neutral-800/70 text-white"
+                      : "border border-neutral-300/80 bg-white/70 text-neutral-950"
+                  }`}
                 >
                   Sign in
                 </Link>
@@ -2232,7 +2262,7 @@ export default function VideoPlayerView({
               disabled={activeIndex === 0}
               onClick={() => scrollToSlide(activeIndex - 1)}
               aria-label="Previous video"
-              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-neutral-200/80 bg-white/75 text-neutral-900 shadow-lg backdrop-blur-xl transition hover:border-[#F5B800] hover:bg-[#F5B800] hover:text-neutral-950 disabled:opacity-35"
+              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-neutral-900/68 text-white shadow-lg backdrop-blur-xl transition hover:border-[#F5B800] hover:bg-[#F5B800] hover:text-neutral-950 disabled:opacity-35"
             >
               <ChevronUp className="h-5 w-5" />
             </button>
@@ -2241,7 +2271,7 @@ export default function VideoPlayerView({
               disabled={activeIndex >= videoFeed.length - 1}
               onClick={() => scrollToSlide(activeIndex + 1)}
               aria-label="Next video"
-              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-neutral-200/80 bg-white/75 text-neutral-900 shadow-lg backdrop-blur-xl transition hover:border-[#F5B800] hover:bg-[#F5B800] hover:text-neutral-950 disabled:opacity-35"
+              className="pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-neutral-900/68 text-white shadow-lg backdrop-blur-xl transition hover:border-[#F5B800] hover:bg-[#F5B800] hover:text-neutral-950 disabled:opacity-35"
             >
               <ChevronDown className="h-5 w-5" />
             </button>

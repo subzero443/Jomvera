@@ -9,6 +9,7 @@ interface JomveraLogoProps {
   href?: string;
   layout?: "horizontal" | "vertical";
   showDot?: boolean;
+  tone?: "auto" | "light" | "dark";
 }
 
 export function JomveraIcon({
@@ -89,6 +90,7 @@ export default function JomveraLogo({
   href = "/",
   layout = "horizontal",
   showDot = true,
+  tone = "auto",
 }: JomveraLogoProps) {
   const sizeConfig = {
     xs: {
@@ -141,7 +143,17 @@ export default function JomveraLogo({
         <span className="text-[#F5B800] drop-shadow-[0_1px_1px_rgba(146,96,0,0.28)]">
           Jom
         </span>
-        <span className="text-neutral-950">vera{showDot ? "." : ""}</span>
+        <span
+          className={
+            tone === "light"
+              ? "jomvera-logo-vera-light text-white"
+              : tone === "dark"
+                ? "jomvera-logo-vera-dark text-neutral-950"
+                : "text-neutral-950"
+          }
+        >
+          vera{showDot ? "." : ""}
+        </span>
       </span>
     </div>
   );

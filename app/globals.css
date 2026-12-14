@@ -915,6 +915,82 @@ html.dark .jomvera-vp-header {
 }
 
 html.dark .jomvera-vp-frame {
-  background-color: rgba(6, 6, 10, 0.85) !important;
-  border-color: rgba(245, 184, 0, 0.22) !important;
+  background-color: rgba(18, 18, 22, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Explicit Logo wordmark contrast locks across light/dark toggle states */
+.jomvera-logo-vera-light {
+  color: #ffffff !important;
+}
+
+.jomvera-logo-vera-dark {
+  color: #0a0a0a !important;
+}
+
+html.dark .jomvera-vp-header-dark {
+  background-color: rgba(24, 24, 30, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* iPhone-style translucent black & grey back button */
+.jomvera-vp-back-ios {
+  background: linear-gradient(
+    180deg,
+    rgba(46, 46, 54, 0.78),
+    rgba(18, 18, 22, 0.82)
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+html.dark .jomvera-vp-back-ios {
+  background: linear-gradient(
+    180deg,
+    rgba(52, 52, 62, 0.78),
+    rgba(20, 20, 26, 0.84)
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+
+.jomvera-vp-back-ios:hover {
+  border-color: rgba(255, 255, 255, 0.42) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(72, 72, 84, 0.85),
+    rgba(30, 30, 38, 0.9)
+  ) !important;
+  color: #ffffff !important;
+}
+
+.jomvera-vp-back-ios:hover svg {
+  color: #ffffff !important;
+}
+
+/* Keep Admin Login right white form panel crisp in both themes */
+.jomvera-admin-panel-light {
+  background-color: #ffffff !important;
+  color: #0a0a0a !important;
+}
+
+.jomvera-admin-panel-light .jomvera-admin-heading {
+  color: #0a0a0a !important;
+}
+
+.jomvera-admin-panel-light .jomvera-admin-muted {
+  color: #52525b !important;
+}
+
+.jomvera-admin-panel-light .jomvera-admin-input {
+  background-color: #f8f8fa !important;
+  border-color: #e4e4e7 !important;
+  color: #0a0a0a !important;
+}
+
+.jomvera-admin-panel-light .jomvera-admin-input:focus {
+  background-color: #ffffff !important;
+  border-color: #f5b800 !important;
 }
