@@ -324,7 +324,7 @@ anything left apart from paystack live key integration, npm run build social lin
 
 
 
-you know the kind of font used in https://physioaroundme.com/ implement it in my website and tell me the name of the font
+
 
 if you see the comment section in Video player, make it also black and grey transparent improving the like button there too to be straight and all mobile responsive
 

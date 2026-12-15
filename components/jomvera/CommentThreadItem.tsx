@@ -59,6 +59,7 @@ interface CommentThreadItemProps {
   postId: string;
   onReply?: (replyContent: string) => void | Promise<void>;
   requireAuth?: (actionLabel: string) => boolean;
+  variant?: "light" | "dark";
 }
 
 export default function CommentThreadItem({
@@ -66,6 +67,7 @@ export default function CommentThreadItem({
   postId,
   onReply,
   requireAuth,
+  variant = "light",
 }: CommentThreadItemProps) {
   const [liked, setLiked] = useState(() =>
     readIdSet(COMMENT_LIKES_KEY).includes(comment.id)
@@ -151,23 +153,39 @@ export default function CommentThreadItem({
         />
       </Link>
 
-      <div className="min-w-0 flex-1 rounded-2xl border border-neutral-200/80 bg-white px-3 py-2 sm:px-3.5 sm:py-2.5">
+      <div
+        className={`min-w-0 flex-1 rounded-2xl border px-3 py-2 sm:px-3.5 sm:py-2.5 transition-colors ${
+          variant === "dark"
+            ? "border-white/10 bg-neutral-800/40"
+            : "border-neutral-200/80 bg-white"
+        }`}
+      >
         <div className="flex items-start justify-between gap-2.5">
           {/* Left Column: Author, Comment Text, and Reply Button Only Underneath */}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
               <Link
                 href={profileHref}
-                className="truncate font-bold text-neutral-950 hover:underline"
+                className={`truncate font-bold hover:underline ${
+                  variant === "dark" ? "text-white" : "text-neutral-950"
+                }`}
               >
                 {comment.authorName}
               </Link>
-              <span className="truncate font-normal text-neutral-400">
+              <span
+                className={`truncate font-normal ${
+                  variant === "dark" ? "text-neutral-400" : "text-neutral-400"
+                }`}
+              >
                 @{comment.authorHandle} · {comment.createdAt}
               </span>
             </div>
 
-            <p className="mt-1 whitespace-pre-line break-words text-xs leading-relaxed text-neutral-800">
+            <p
+              className={`mt-1 whitespace-pre-line break-words text-xs leading-relaxed ${
+                variant === "dark" ? "text-neutral-200" : "text-neutral-800"
+              }`}
+            >
               {renderCommentContent(comment.content)}
             </p>
 
@@ -181,7 +199,9 @@ export default function CommentThreadItem({
                 className={`jomvera-action-btn -ml-1.5 inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
                   replyOpen
                     ? "bg-[#F5B800]/20 text-[#C98E00]"
-                    : "text-neutral-500 hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
+                    : `text-neutral-500 hover:bg-[#F5B800]/18 hover:text-[#C98E00] ${
+                        variant === "dark" ? "text-neutral-400" : ""
+                      }`
                 }`}
               >
                 <MessageCircle className="h-3 w-3 shrink-0" />
@@ -192,26 +212,30 @@ export default function CommentThreadItem({
             </div>
           </div>
 
-          {/* Right-Hand-Side Like Button */}
+          {/* Right-Hand-Side Straight Like Button (Horizontal & Mobile Responsive) */}
           <button
             type="button"
             onClick={handleToggleLike}
             aria-pressed={liked}
             aria-label={`Like @${comment.authorHandle}'s comment`}
             title={liked ? "Unlike comment" : "Like comment"}
-            className={`jomvera-action-btn mt-0.5 flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[10px] font-extrabold transition active:scale-95 ${
+            className={`jomvera-action-btn mt-0.5 flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition active:scale-95 ${
               liked
                 ? "bg-[#F5B800]/18 text-[#C98E00]"
-                : "text-neutral-400 hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
+                : variant === "dark"
+                  ? "text-neutral-400 hover:bg-white/10 hover:text-white"
+                  : "text-neutral-400 hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
             }`}
           >
             <Heart
-              className={`h-3.5 w-3.5 shrink-0 ${
-                liked ? "fill-[#F5B800] text-[#C98E00]" : ""
+              className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                liked ? "fill-[#F5B800] text-[#C98E00] scale-110" : "scale-100"
               }`}
             />
             {likesCount > 0 && (
-              <span className="tabular-nums leading-none">{likesCount}</span>
+              <span className="tabular-nums leading-none min-w-[10px]">
+                {likesCount}
+              </span>
             )}
           </button>
         </div>
@@ -220,7 +244,9 @@ export default function CommentThreadItem({
         {replyOpen && (
           <form
             onSubmit={(e) => void handleSubmitReply(e)}
-            className="mt-2 flex items-center gap-1.5 border-t border-neutral-100 pt-2"
+            className={`mt-2 flex items-center gap-1.5 border-t pt-2 ${
+              variant === "dark" ? "border-white/10" : "border-neutral-100"
+            }`}
           >
             <input
               type="text"
@@ -229,13 +255,21 @@ export default function CommentThreadItem({
               placeholder={`Reply to @${comment.authorHandle}...`}
               maxLength={1000}
               autoFocus
-              className="min-w-0 flex-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-3 py-1.5 text-xs text-neutral-900 outline-none focus:border-[#F5B800] focus:bg-white"
+              className={`min-w-0 flex-1 rounded-full border px-3 py-1.5 text-xs outline-none transition-colors ${
+                variant === "dark"
+                  ? "border-white/10 bg-neutral-900/50 text-white focus:border-white/30"
+                  : "border-neutral-200 bg-[#FAFAF8] text-neutral-900 focus:border-[#F5B800] focus:bg-white"
+              }`}
             />
             <button
               type="submit"
               disabled={!replyText.trim() || replySubmitting}
               aria-label="Send reply"
-              className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F5B800] text-neutral-950 transition hover:bg-[#FFD23F] disabled:opacity-40"
+              className={`inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all ${
+                variant === "dark"
+                  ? "bg-white text-neutral-950 hover:bg-neutral-200"
+                  : "bg-[#F5B800] text-neutral-950 hover:bg-[#FFD23F]"
+              } disabled:opacity-40`}
             >
               <Send className="h-3 w-3" />
             </button>

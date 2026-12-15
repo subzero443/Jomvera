@@ -2135,11 +2135,11 @@ export default function VideoPlayerView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-neutral-200 bg-white shadow-2xl sm:rounded-3xl"
+            className="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-neutral-900/90 shadow-2xl backdrop-blur-2xl sm:rounded-3xl"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-neutral-200 px-5 py-3.5">
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 px-5 py-3.5">
               <div>
-                <h2 className="text-sm font-black text-neutral-950">
+                <h2 className="text-sm font-black text-white">
                   Replies (
                   {Math.max(
                     drawerPost.commentsCount || 0,
@@ -2147,7 +2147,7 @@ export default function VideoPlayerView({
                   )}
                   )
                 </h2>
-                <p className="text-[11px] font-semibold text-neutral-500">
+                <p className="text-[11px] font-semibold text-neutral-400">
                   @{drawerPost.authorHandle}
                 </p>
               </div>
@@ -2155,15 +2155,15 @@ export default function VideoPlayerView({
                 type="button"
                 onClick={() => setCommentsDrawerPostId(null)}
                 aria-label="Close comments"
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-neutral-100 text-neutral-700 transition hover:bg-neutral-950 hover:text-white"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition hover:bg-white hover:text-neutral-950"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex-1 space-y-3 overflow-y-auto bg-[#FAFAF8] px-4 py-4 sm:px-5">
+            <div className="flex-1 space-y-3 overflow-y-auto bg-transparent px-4 py-4 sm:px-5">
               {drawerPost.comments.length === 0 ? (
-                <p className="py-8 text-center text-xs text-neutral-500">
+                <p className="py-8 text-center text-xs text-neutral-400">
                   No replies yet. Be the first to respond to this video.
                 </p>
               ) : (
@@ -2172,6 +2172,7 @@ export default function VideoPlayerView({
                     key={comment.id}
                     comment={comment}
                     postId={drawerPost.id}
+                    variant="dark"
                     onReply={(replyText) =>
                       isDrawerPrimary
                         ? onReplyComment(replyText)
@@ -2183,7 +2184,7 @@ export default function VideoPlayerView({
               )}
             </div>
 
-            <div className="border-t border-neutral-200 bg-white px-4 py-3 sm:px-5">
+            <div className="border-t border-white/10 bg-transparent px-4 py-3 sm:px-5">
               {viewer.isAuthenticated ? (
                 <form
                   onSubmit={(e) => {
@@ -2209,7 +2210,7 @@ export default function VideoPlayerView({
                     }
                     placeholder="Write a reply..."
                     maxLength={1000}
-                    className="flex-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-4 py-2 text-xs text-neutral-950 outline-none focus:border-neutral-950"
+                    className="flex-1 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs text-white outline-none focus:border-white/30 focus:bg-white/10"
                   />
                   <button
                     type="submit"
@@ -2219,7 +2220,7 @@ export default function VideoPlayerView({
                         : !extraCommentDraft.trim() || extraCommentBusy
                     }
                     aria-label="Send reply"
-                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-white transition hover:bg-neutral-800 disabled:opacity-40"
+                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-neutral-950 transition hover:bg-neutral-200 disabled:opacity-40"
                   >
                     {(isDrawerPrimary ? commentSubmitting : extraCommentBusy) ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -2230,12 +2231,12 @@ export default function VideoPlayerView({
                 </form>
               ) : (
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-neutral-600">
+                  <p className="text-xs font-semibold text-neutral-400">
                     Sign in to reply to @{drawerPost.authorHandle}.
                   </p>
                   <Link
                     href={loginHref}
-                    className="rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-neutral-800"
+                    className="rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-neutral-950 transition hover:bg-neutral-200"
                   >
                     Sign in
                   </Link>
