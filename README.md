@@ -338,6 +338,8 @@ when anyone click  a pic post let it show the back button will use in the video 
 fix this issue when i want to deploy both vercel for frontend and supabase it encounters this error so fix the code and never let that happen
 
 
+
+
 20:07:55.535 Running build in Washington, D.C., USA (East) – iad1
 20:07:55.535 Build machine configuration: 2 cores, 8 GB
 20:07:55.574 Cloning github.com/subzero443/Jomvera (Branch: master, Commit: 30aa583)
