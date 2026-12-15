@@ -347,7 +347,7 @@ export default function PublicPostView({
     }
   };
 
-  if (hasVideoMedia) {
+  if (hasVideoMedia || hasImageMedia) {
     return (
       <>
         <CinemaVideoPlayer

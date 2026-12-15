@@ -9,6 +9,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import JomveraLogo from "@/components/JomveraLogo";
 import CommentThreadItem from "@/components/jomvera/CommentThreadItem";
@@ -517,6 +518,7 @@ function VideoSlideCard({
   const [downloadedVideo, setDownloadedVideo] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [carouselIdx, setCarouselIdx] = useState(0);
 
   // Close the "..." tab menu on outside click or Escape key
   useEffect(() => {
@@ -839,38 +841,108 @@ function VideoSlideCard({
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(255,255,255,0.08),transparent_55%),radial-gradient(circle_at_50%_100%,rgba(24,24,30,0.72),transparent_60%)]"
           />
 
-          <video
-            ref={videoRef}
-            src={media.url}
-            poster={media.thumbnailUrl}
-            muted={isMuted}
-            loop
-            playsInline
-            preload={playerVideoPreload}
-            onClick={handleVideoTap}
-            onPlay={(e) => {
-              pauseAllOtherVideos(e.currentTarget);
-              setIsPlaying(true);
-              setIsBuffering(false);
-            }}
-            onPause={() => setIsPlaying(false)}
-            onWaiting={() => setIsBuffering(true)}
-            onPlaying={() => setIsBuffering(false)}
-            onLoadedMetadata={(e) => {
-              const dur = e.currentTarget.duration;
-              if (Number.isFinite(dur) && dur > 0) setDuration(dur);
-            }}
-            onTimeUpdate={(e) => {
-              setCurrentTime(e.currentTarget.currentTime);
-            }}
-            onError={() =>
-              setPlaybackError(
-                "This video could not load. Check your connection or try again."
-              )
-            }
-            aria-label={`Video by @${slidePost.authorHandle}`}
-            className="relative z-10 h-full w-full cursor-pointer object-contain"
-          />
+          {/* Media: Image / Carousel / Video */}
+          {slidePost.media.some((item) => item.type === "image") && (
+            <>
+              {slidePost.contentType === "image" && (
+                <Image
+                  src={slidePost.media[0].url}
+                  alt={slidePost.media[0].alt || `Post by @${slidePost.authorHandle}`}
+                  fill
+                  sizes="100vw"
+                  className="relative z-10 h-full w-full object-contain bg-neutral-950"
+                  priority
+                />
+              )}
+              {slidePost.contentType === "carousel" && (
+                <div className="relative h-full w-full bg-neutral-950">
+                  <Image
+                    src={
+                      slidePost.media[carouselIdx]?.url ||
+                      slidePost.media[0].url
+                    }
+                    alt={
+                      slidePost.media[carouselIdx]?.alt ||
+                      `Slide ${carouselIdx + 1} by @${slidePost.authorHandle}`
+                    }
+                    fill
+                    sizes="100vw"
+                    className="relative z-10 h-full w-full object-contain"
+                    priority
+                  />
+                  <span
+                    className="absolute right-3 top-3 z-20 rounded-full bg-neutral-950/75 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm"
+                  >
+                    {carouselIdx + 1} / {slidePost.media.length}
+                  </span>
+                  {slidePost.media.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCarouselIdx((prev) =>
+                            prev === 0 ? slidePost.media.length - 1 : prev - 1
+                          )
+                        }
+                        onClickCapture={(e) => e.stopPropagation()}
+                        aria-label="Previous image"
+                        className="absolute left-2.5 top-1/2 z-20 -translate-y-1/2 rounded-full bg-neutral-950/75 p-2 text-white hover:bg-neutral-950 backdrop-blur-sm transition"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCarouselIdx((prev) =>
+                            prev === slidePost.media.length - 1 ? 0 : prev + 1
+                          )
+                        }
+                        onClickCapture={(e) => e.stopPropagation()}
+                        aria-label="Next image"
+                        className="absolute right-2.5 top-1/2 z-20 -translate-y-1/2 rounded-full bg-neutral-950/75 p-2 text-white hover:bg-neutral-950 backdrop-blur-sm transition"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+          {slidePost.media.some((item) => item.type === "video") && (
+            <video
+              ref={videoRef}
+              src={media.url}
+              poster={media.thumbnailUrl}
+              muted={isMuted}
+              loop
+              playsInline
+              preload={playerVideoPreload}
+              onClick={handleVideoTap}
+              onPlay={(e) => {
+                pauseAllOtherVideos(e.currentTarget);
+                setIsPlaying(true);
+                setIsBuffering(false);
+              }}
+              onPause={() => setIsPlaying(false)}
+              onWaiting={() => setIsBuffering(true)}
+              onPlaying={() => setIsBuffering(false)}
+              onLoadedMetadata={(e) => {
+                const dur = e.currentTarget.duration;
+                if (Number.isFinite(dur) && dur > 0) setDuration(dur);
+              }}
+              onTimeUpdate={(e) => {
+                setCurrentTime(e.currentTarget.currentTime);
+              }}
+              onError={() =>
+                setPlaybackError(
+                  "This video could not load. Check your connection or try again."
+                )
+              }
+              aria-label={`Video by @${slidePost.authorHandle}`}
+              className="relative z-10 h-full w-full cursor-pointer object-contain"
+            />
+          )}
 
           {/* Feather-Light Vignettes so the video shines through transparently */}
           <div
@@ -1918,26 +1990,9 @@ export default function VideoPlayerView({
               <ChevronLeft className="-ml-0.5 h-5 w-5 stroke-[2.6]" />
               <span className="hidden sm:inline">Back</span>
             </button>
-            <JomveraLogo
-              size="sm"
-              whiteBg={false}
-              tone={isDark ? "light" : "dark"}
-              href={viewer.isAuthenticated ? homeHref : "/"}
-            />
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {videoFeed.length > 1 && (
-              <span
-                className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold tabular-nums backdrop-blur-md sm:px-3 ${
-                  isDark
-                    ? "border border-white/18 bg-neutral-800/75 text-white/90"
-                    : "border border-neutral-200/80 bg-white/65 text-neutral-700"
-                }`}
-              >
-                {activeIndex + 1} / {videoFeed.length}
-              </span>
-            )}
             <ThemeToggle variant="compact" />
             {viewer.isAuthenticated ? (
               <Link
