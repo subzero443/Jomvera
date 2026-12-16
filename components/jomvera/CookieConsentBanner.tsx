@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -88,7 +88,7 @@ function persistConsentCookies(choice: ConsentChoice) {
   }
 }
 
-export default function CookieConsentBanner() {
+function CookieConsentBannerInner() {
   const pathname = usePathname();
   const isAdminRoute =
     pathname === "/auth/admin-room" ||
@@ -280,5 +280,13 @@ export default function CookieConsentBanner() {
         </div>
       )}
     </>
+  );
+}
+
+export default function CookieConsentBanner() {
+  return (
+    <Suspense fallback={null}>
+      <CookieConsentBannerInner />
+    </Suspense>
   );
 }

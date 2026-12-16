@@ -201,3 +201,59 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
+
+export async function POST(request: NextRequest) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const title =
+      typeof body?.title === "string" && body.title.trim()
+        ? body.title.trim().slice(0, 120)
+        : "Jomvera Live Alert";
+    const message =
+      typeof body?.message === "string" && body.message.trim()
+        ? body.message.trim().slice(0, 240)
+        : "Real-time notifications are connected and working on your device.";
+
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("notifications")
+      .insert({
+        user_id: user.id,
+        actor_id: user.id,
+        type: "mention",
+        title,
+        message,
+        is_read: false,
+      })
+      .select("id, type, title, message, is_read, created_at")
+      .single();
+
+    if (error || !data) {
+      return NextResponse.json(
+        { error: error?.message || "Unable to create test notification." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json(
+      { success: true, notification: data },
+      { status: 201, headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Unable to create test notification.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, {
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -63,7 +64,7 @@ function formatDaysLeft(iso?: string | null): string | null {
   return `${days} day${days === 1 ? "" : "s"} left`;
 }
 
-export default function CampusEventsSection({
+function CampusEventsSectionInner({
   callbackPath = "/discover",
   searchQuery: externalSearchQuery,
   showSearchInput = true,
@@ -775,5 +776,13 @@ export default function CampusEventsSection({
         </div>
       )}
     </div>
+  );
+}
+
+export default function CampusEventsSection(props: CampusEventsSectionProps) {
+  return (
+    <Suspense fallback={null}>
+      <CampusEventsSectionInner {...props} />
+    </Suspense>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 const REVEAL_SELECTOR = "section, article, footer, [data-reveal]";
@@ -25,7 +25,7 @@ function isExcludedElement(el: HTMLElement): boolean {
  * Global slow-motion scroll-reveal controller that smoothly glides sections,
  * cards, and page blocks into view across the public website and all app pages.
  */
-export default function GlobalScrollMotion() {
+function GlobalScrollMotionInner() {
   const pathname = usePathname();
 
   useEffect(() => {
@@ -132,4 +132,12 @@ export default function GlobalScrollMotion() {
   }, [pathname]);
 
   return null;
+}
+
+export default function GlobalScrollMotion() {
+  return (
+    <Suspense fallback={null}>
+      <GlobalScrollMotionInner />
+    </Suspense>
+  );
 }

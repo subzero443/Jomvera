@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Bell, BellRing, MessageCircle, Sparkles, X } from "lucide-react";
@@ -74,7 +74,7 @@ function formatActivityTitle(type: string): string {
   }
 }
 
-export default function LiveRealtimeNotifications() {
+function LiveRealtimeNotificationsInner() {
   const pathname = usePathname();
   const router = useRouter();
   const [liveToast, setLiveToast] = useState<LiveToastItem | null>(null);
@@ -269,7 +269,54 @@ export default function LiveRealtimeNotifications() {
     const onManualRequest = () => {
       void handleEnableAlerts();
     };
+    const onTestNotification = () => {
+      void (async () => {
+        if ("Notification" in window && Notification.permission === "default") {
+          try {
+            await Notification.requestPermission();
+          } catch {
+            // Ignore permission dialog cancellation
+          }
+        }
+        try {
+          const res = await fetch("/api/notifications", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: "Jomvera Live Alert",
+              message: "Real-time notifications are active and connected on your device.",
+            }),
+          });
+          if (res.ok) {
+            const json: { notification?: { id?: string; title?: string; message?: string } } =
+              await res.json();
+            const created = json.notification;
+            window.dispatchEvent(new CustomEvent("jomvera:live-notification"));
+            triggerLiveAlert({
+              id: `notif-${created?.id || Date.now()}`,
+              title: created?.title || "Jomvera Live Alert",
+              body:
+                created?.message ||
+                "Real-time notifications are active and connected on your device.",
+              url: pathname || "/notifications",
+              kind: "activity",
+            });
+            return;
+          }
+        } catch {
+          // Fall back to local instant alert
+        }
+        triggerLiveAlert({
+          id: `test-${Date.now()}`,
+          title: "Jomvera Live Alert",
+          body: "Real-time notifications are working on your device.",
+          url: pathname || "/notifications",
+          kind: "activity",
+        });
+      })();
+    };
     window.addEventListener("jomvera:request-push-permission", onManualRequest);
+    window.addEventListener("jomvera:send-test-notification", onTestNotification);
 
     const promptTimer = window.setTimeout(() => {
       if (!("Notification" in window)) return;
@@ -297,20 +344,40 @@ export default function LiveRealtimeNotifications() {
         "jomvera:request-push-permission",
         onManualRequest
       );
+      window.removeEventListener(
+        "jomvera:send-test-notification",
+        onTestNotification
+      );
     };
-  }, [handleEnableAlerts, isAdminRoute, pathname, registerWebPushSubscription]);
+  }, [handleEnableAlerts, isAdminRoute, pathname, registerWebPushSubscription, triggerLiveAlert]);
 
-  // Subscribe to Supabase Realtime channels (public + authenticated)
+  // Subscribe to Supabase Realtime channels (public + authenticated) with resilient fallback sync
   useEffect(() => {
     if (isAdminRoute) return;
+    if (
+      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      (!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY &&
+        !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+    ) {
+      return;
+    }
 
     let active = true;
     const supabase = createClient();
     const channels: Array<ReturnType<typeof supabase.channel>> = [];
+    let pollTimer: number | null = null;
+    let baselineLoaded = false;
 
     const setupRealtime = async () => {
       let currentUserId: string | null = null;
       let currentHandle = "";
+
+      try {
+        // Ensure browser Supabase client syncs session JWT for RLS Realtime subscriptions
+        await supabase.auth.getSession();
+      } catch {
+        // Continue with public channel
+      }
 
       try {
         const meRes = await fetch("/api/auth/me", { cache: "no-store" });
@@ -470,6 +537,60 @@ export default function LiveRealtimeNotifications() {
           .subscribe();
 
         channels.push(userChannel);
+
+        // 3. Resilient fallback poll so newly arriving notifications still surface if WebSockets pause
+        const syncLatestNotifications = async () => {
+          if (!active || document.hidden) return;
+          try {
+            const res = await fetch("/api/notifications", { cache: "no-store" });
+            if (!res.ok) return;
+            const data: {
+              notifications?: Array<{
+                id: string;
+                type: string;
+                message?: string;
+                postId?: string;
+                isRead: boolean;
+              }>;
+            } = await res.json();
+            const items = Array.isArray(data.notifications)
+              ? data.notifications
+              : [];
+
+            if (!baselineLoaded) {
+              for (const item of items) {
+                seenIdsRef.current.add(`notif-${item.id}`);
+              }
+              baselineLoaded = true;
+              return;
+            }
+
+            const newestUnread = items.find(
+              (item) => !item.isRead && !seenIdsRef.current.has(`notif-${item.id}`)
+            );
+            if (newestUnread) {
+              window.dispatchEvent(new CustomEvent("jomvera:live-notification"));
+              triggerLiveAlert({
+                id: `notif-${newestUnread.id}`,
+                title: formatActivityTitle(newestUnread.type),
+                body:
+                  newestUnread.message ||
+                  "You have a new activity alert on Jomvera.",
+                url: newestUnread.postId
+                  ? `/post/${encodeURIComponent(newestUnread.postId)}`
+                  : activityUrl,
+                kind: "activity",
+              });
+            }
+          } catch {
+            // Ignore transient polling failures
+          }
+        };
+
+        void syncLatestNotifications();
+        pollTimer = window.setInterval(() => {
+          void syncLatestNotifications();
+        }, 20000);
       }
     };
 
@@ -477,6 +598,9 @@ export default function LiveRealtimeNotifications() {
 
     return () => {
       active = false;
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+      }
       if (toastTimerRef.current) {
         window.clearTimeout(toastTimerRef.current);
       }
@@ -576,5 +700,13 @@ export default function LiveRealtimeNotifications() {
         </div>
       )}
     </>
+  );
+}
+
+export default function LiveRealtimeNotifications() {
+  return (
+    <Suspense fallback={null}>
+      <LiveRealtimeNotificationsInner />
+    </Suspense>
   );
 }
