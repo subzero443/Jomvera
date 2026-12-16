@@ -300,6 +300,25 @@ export default function HomeFeedPage() {
   );
   const [composeOpen, setComposeOpen] = useState(false);
   const [publishedToast, setPublishedToast] = useState<string | null>(null);
+  const [interactionToast, setInteractionToast] = useState<{
+    message: string;
+    href?: string;
+    actionLabel?: string;
+  } | null>(null);
+  const interactionToastTimerRef = useRef<number | null>(null);
+
+  const showInteractionToast = useCallback(
+    (message: string, href?: string, actionLabel?: string) => {
+      setInteractionToast({ message, href, actionLabel });
+      if (interactionToastTimerRef.current) {
+        window.clearTimeout(interactionToastTimerRef.current);
+      }
+      interactionToastTimerRef.current = window.setTimeout(() => {
+        setInteractionToast(null);
+      }, 3200);
+    },
+    []
+  );
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -618,6 +637,8 @@ export default function HomeFeedPage() {
       }
     );
     const result: {
+      likesCount?: number;
+      repostsCount?: number;
       comment?: {
         id: string;
         content: string;
@@ -638,9 +659,11 @@ export default function HomeFeedPage() {
 
   const handleToggleLike = (postId: string) => {
     const isLiking = !likedIds.includes(postId);
-    setLikedIds((prev) =>
-      isLiking ? [...prev, postId] : prev.filter((id) => id !== postId)
-    );
+    const nextLikedIds = isLiking
+      ? Array.from(new Set([...likedIds, postId]))
+      : likedIds.filter((id) => id !== postId);
+    setLikedIds(nextLikedIds);
+    socialStore.saveLikedIds(nextLikedIds);
     setPosts((prev) =>
       prev.map((post) =>
         post.id === postId
@@ -652,39 +675,62 @@ export default function HomeFeedPage() {
       )
     );
 
+    const likesTabHref =
+      currentUsername && currentUsername !== "member"
+        ? `/${encodeURIComponent(currentUsername.toLowerCase())}/profile?tab=likes`
+        : undefined;
+
+    showInteractionToast(
+      isLiking
+        ? "Liked! Added to your Profile Likes"
+        : "Removed from your Likes",
+      isLiking ? likesTabHref : undefined,
+      isLiking && likesTabHref ? "View" : undefined
+    );
+
     if (!remoteFeedLoaded) {
-      const next = isLiking
-        ? [...likedIds, postId]
-        : likedIds.filter((id) => id !== postId);
-      socialStore.saveLikedIds(next);
       return;
     }
 
-    void saveInteraction(postId, "like", { enabled: isLiking }).catch(() => {
-      setLikedIds((prev) =>
-        isLiking ? prev.filter((id) => id !== postId) : [...prev, postId]
-      );
-      setPosts((prev) =>
-        prev.map((post) =>
-          post.id === postId
-            ? {
-                ...post,
-                likesCount: Math.max(
-                  0,
-                  post.likesCount + (isLiking ? -1 : 1)
-                ),
-              }
-            : post
-        )
-      );
-    });
+    void saveInteraction(postId, "like", { enabled: isLiking })
+      .then((res: { likesCount?: number }) => {
+        if (typeof res?.likesCount === "number") {
+          const exact = res.likesCount;
+          setPosts((prev) =>
+            prev.map((post) =>
+              post.id === postId ? { ...post, likesCount: exact } : post
+            )
+          );
+        }
+      })
+      .catch(() => {
+        setLikedIds((prev) =>
+          isLiking ? prev.filter((id) => id !== postId) : [...prev, postId]
+        );
+        setPosts((prev) =>
+          prev.map((post) =>
+            post.id === postId
+              ? {
+                  ...post,
+                  likesCount: Math.max(
+                    0,
+                    post.likesCount + (isLiking ? -1 : 1)
+                  ),
+                }
+              : post
+          )
+        );
+        showInteractionToast("Sign in to save likes to your profile.");
+      });
   };
 
   const handleToggleRepost = (postId: string) => {
     const isReposting = !repostedIds.includes(postId);
-    setRepostedIds((prev) =>
-      isReposting ? [...prev, postId] : prev.filter((id) => id !== postId)
-    );
+    const nextRepostedIds = isReposting
+      ? Array.from(new Set([...repostedIds, postId]))
+      : repostedIds.filter((id) => id !== postId);
+    setRepostedIds(nextRepostedIds);
+    socialStore.saveRepostedIds(nextRepostedIds);
     setPosts((prev) =>
       prev.map((post) =>
         post.id === postId
@@ -699,32 +745,53 @@ export default function HomeFeedPage() {
       )
     );
 
+    const repostsTabHref =
+      currentUsername && currentUsername !== "member"
+        ? `/${encodeURIComponent(currentUsername.toLowerCase())}/profile?tab=reposts`
+        : undefined;
+
+    showInteractionToast(
+      isReposting
+        ? "Reposted! Added to your Profile Reposts"
+        : "Removed from your Reposts",
+      isReposting ? repostsTabHref : undefined,
+      isReposting && repostsTabHref ? "View" : undefined
+    );
+
     if (!remoteFeedLoaded) {
-      const next = isReposting
-        ? [...repostedIds, postId]
-        : repostedIds.filter((id) => id !== postId);
-      socialStore.saveRepostedIds(next);
       return;
     }
 
-    void saveInteraction(postId, "repost", { enabled: isReposting }).catch(() => {
-      setRepostedIds((prev) =>
-        isReposting ? prev.filter((id) => id !== postId) : [...prev, postId]
-      );
-      setPosts((prev) =>
-        prev.map((post) =>
-          post.id === postId
-            ? {
-                ...post,
-                repostsCount: Math.max(
-                  0,
-                  post.repostsCount + (isReposting ? -1 : 1)
-                ),
-              }
-            : post
-        )
-      );
-    });
+    void saveInteraction(postId, "repost", { enabled: isReposting })
+      .then((res: { repostsCount?: number }) => {
+        if (typeof res?.repostsCount === "number") {
+          const exact = res.repostsCount;
+          setPosts((prev) =>
+            prev.map((post) =>
+              post.id === postId ? { ...post, repostsCount: exact } : post
+            )
+          );
+        }
+      })
+      .catch(() => {
+        setRepostedIds((prev) =>
+          isReposting ? prev.filter((id) => id !== postId) : [...prev, postId]
+        );
+        setPosts((prev) =>
+          prev.map((post) =>
+            post.id === postId
+              ? {
+                  ...post,
+                  repostsCount: Math.max(
+                    0,
+                    post.repostsCount + (isReposting ? -1 : 1)
+                  ),
+                }
+              : post
+          )
+        );
+        showInteractionToast("Sign in to repost to your profile.");
+      });
   };
 
   const handleToggleSave = (postId: string) => {
@@ -983,6 +1050,25 @@ export default function HomeFeedPage() {
         >
           <CheckCircle2 className="h-4 w-4 text-[#FCBC0C]" />
           <span>{publishedToast}</span>
+        </div>
+      )}
+
+      {interactionToast && !publishedToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-full border border-[#FCBC0C]/45 bg-neutral-950/95 px-4 py-2 text-xs font-extrabold text-white shadow-2xl backdrop-blur-md lg:bottom-6"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FCBC0C]" />
+          <span className="truncate">{interactionToast.message}</span>
+          {interactionToast.href && interactionToast.actionLabel && (
+            <Link
+              href={interactionToast.href}
+              className="shrink-0 rounded-full bg-[#FCBC0C] px-2.5 py-0.5 text-[11px] font-black text-neutral-950 transition hover:bg-[#eab00a]"
+            >
+              {interactionToast.actionLabel}
+            </Link>
+          )}
         </div>
       )}
 

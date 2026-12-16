@@ -130,6 +130,22 @@ function CreatorProfileContent({
   const [remoteProfilePosts, setRemoteProfilePosts] = useState<SocialPost[]>(
     []
   );
+  const [remoteLikedPosts, setRemoteLikedPosts] = useState<SocialPost[]>([]);
+  const [remoteRepostedPosts, setRemoteRepostedPosts] = useState<SocialPost[]>(
+    []
+  );
+  const [interactionToast, setInteractionToast] = useState<string | null>(null);
+  const interactionToastTimerRef = useRef<number | null>(null);
+
+  const showInteractionToast = useCallback((message: string) => {
+    setInteractionToast(message);
+    if (interactionToastTimerRef.current) {
+      window.clearTimeout(interactionToastTimerRef.current);
+    }
+    interactionToastTimerRef.current = window.setTimeout(() => {
+      setInteractionToast(null);
+    }, 3000);
+  }, []);
   const [following, setFollowing] = useState(() => socialStore.getFollowing());
   const [likedIds, setLikedIds] = useState(() => socialStore.getLikedIds());
   const [repostedIds, setRepostedIds] = useState(() =>
@@ -145,6 +161,23 @@ function CreatorProfileContent({
   const [editError, setEditError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const [verifiedBannerDismissed, setVerifiedBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab");
+      if (
+        tabParam === "posts" ||
+        tabParam === "reposts" ||
+        tabParam === "likes" ||
+        tabParam === "saved"
+      ) {
+        setActiveTab(tabParam);
+      }
+    } catch {
+      // Ignore invalid query string
+    }
+  }, []);
 
   useEffect(() => {
     try {
@@ -409,14 +442,35 @@ function CreatorProfileContent({
       !p.deletedAt && !isPostExpired(p) && p.contentType !== "long_video";
 
     if (activeTab === "reposts") {
-      return isOwner
-        ? posts.filter((p) => isAllowedPost(p) && repostedIds.includes(p.id))
+      if (!canViewContent) return [];
+      const liveReposts = remoteRepostedPosts.filter(
+        (p) =>
+          isAllowedPost(p) && (!isOwner || repostedIds.includes(p.id))
+      );
+      const seen = new Set(liveReposts.map((p) => p.id));
+      const localReposts = isOwner
+        ? posts.filter(
+            (p) =>
+              isAllowedPost(p) &&
+              repostedIds.includes(p.id) &&
+              !seen.has(p.id)
+          )
         : [];
+      return [...liveReposts, ...localReposts];
     }
     if (activeTab === "likes") {
-      return isOwner
-        ? posts.filter((p) => isAllowedPost(p) && likedIds.includes(p.id))
+      if (!canViewContent) return [];
+      const liveLikes = remoteLikedPosts.filter(
+        (p) => isAllowedPost(p) && (!isOwner || likedIds.includes(p.id))
+      );
+      const seen = new Set(liveLikes.map((p) => p.id));
+      const localLikes = isOwner
+        ? posts.filter(
+            (p) =>
+              isAllowedPost(p) && likedIds.includes(p.id) && !seen.has(p.id)
+          )
         : [];
+      return [...liveLikes, ...localLikes];
     }
     if (activeTab === "saved") {
       return isOwner
@@ -426,11 +480,14 @@ function CreatorProfileContent({
     return userPosts;
   }, [
     userPosts,
+    remoteLikedPosts,
+    remoteRepostedPosts,
     posts,
     likedIds,
     repostedIds,
     savedPostIds,
     isOwner,
+    canViewContent,
     activeTab,
   ]);
 
@@ -519,155 +576,223 @@ function CreatorProfileContent({
     };
   }, [rawUsername]);
 
-  // Fetch this user's live posts from Supabase so visitors always see active posts & avatars
+  // Fetch this user's live authored, liked, and reposted posts from Supabase
   useEffect(() => {
     let active = true;
+
+    type RemotePostApiRow = {
+      id: string;
+      author_id: string;
+      pillar: SocialPost["pillar"];
+      content_type: SocialPost["contentType"];
+      content: string;
+      media_items?: SocialPost["media"];
+      hashtags?: string[];
+      mentions?: string[];
+      likes_count?: number;
+      comments_count?: number;
+      reposts_count?: number;
+      shares_count?: number;
+      is_sponsored?: boolean;
+      created_at: string;
+      deleted_at?: string | null;
+      expires_at?: string | null;
+      expired_at?: string | null;
+      storage_provider?: SocialPost["storageProvider"];
+      storage_path?: string | null;
+      deletion_status?: SocialPost["deletionStatus"];
+      comments?: Array<{
+        id: string;
+        content: string;
+        likes_count?: number;
+        created_at: string;
+        author?: {
+          full_name?: string | null;
+          handle?: string | null;
+          avatar_url?: string | null;
+        } | null;
+      }>;
+      author?: {
+        full_name?: string | null;
+        handle?: string | null;
+        avatar_url?: string | null;
+        is_verified?: boolean | null;
+        subscription_tier?: string | null;
+        campus?: string | null;
+        is_private?: boolean | null;
+      } | null;
+    };
+
+    const mapRemoteRows = (rows: RemotePostApiRow[]): SocialPost[] =>
+      rows.map((row) => {
+        const ageMinutes = Math.max(
+          0,
+          Math.floor((Date.now() - new Date(row.created_at).getTime()) / 60000)
+        );
+        const timestampLabel =
+          ageMinutes < 1
+            ? "Just now"
+            : ageMinutes < 60
+              ? `${ageMinutes}m`
+              : ageMinutes < 1440
+                ? `${Math.floor(ageMinutes / 60)}h`
+                : `${Math.floor(ageMinutes / 1440)}d`;
+        return {
+          id: row.id,
+          authorId: row.author_id,
+          authorName:
+            row.author?.full_name || row.author?.handle || `@${rawUsername}`,
+          authorHandle: row.author?.handle || rawUsername,
+          authorAvatar: row.author?.avatar_url || "",
+          authorBadge: row.author?.is_verified
+            ? row.author.subscription_tier === "BUSINESS"
+              ? "Business"
+              : "Verified"
+            : null,
+          authorCampus: row.author?.campus || undefined,
+          isPrivateAuthor: Boolean(row.author?.is_private),
+          isSponsored: Boolean(row.is_sponsored),
+          pillar: row.pillar || "entertainment",
+          contentType: row.content_type,
+          caption: row.content || "",
+          hashtags: row.hashtags || [],
+          mentions: row.mentions || [],
+          media: row.media_items || [],
+          likesCount: row.likes_count || 0,
+          commentsCount: row.comments_count || 0,
+          repostsCount: row.reposts_count || 0,
+          sharesCount: row.shares_count || 0,
+          createdAtIso: row.created_at,
+          timestampLabel,
+          deletedAt: row.deleted_at ?? null,
+          expiresAt: row.expires_at ?? null,
+          expiredAt: row.expired_at ?? null,
+          storageProvider: row.storage_provider ?? null,
+          storagePath: row.storage_path ?? null,
+          deletionStatus: row.deletion_status ?? "active",
+          comments: Array.isArray(row.comments)
+            ? row.comments.map((c) => {
+                const cAge = Math.max(
+                  0,
+                  Math.floor(
+                    (Date.now() - new Date(c.created_at).getTime()) / 60000
+                  )
+                );
+                const cTime =
+                  cAge < 1
+                    ? "Just now"
+                    : cAge < 60
+                      ? `${cAge}m`
+                      : cAge < 1440
+                        ? `${Math.floor(cAge / 60)}h`
+                        : `${Math.floor(cAge / 1440)}d`;
+                return {
+                  id: c.id,
+                  authorName:
+                    c.author?.full_name ||
+                    c.author?.handle ||
+                    "Jomvera member",
+                  authorHandle: c.author?.handle || "member",
+                  authorAvatar: c.author?.avatar_url || "",
+                  content: c.content,
+                  createdAt: cTime,
+                  likesCount: Number(c.likes_count || 0),
+                };
+              })
+            : [],
+        };
+      });
+
     const loadProfilePosts = async () => {
       try {
-        const res = await fetch(
-          `/api/posts?author=${encodeURIComponent(rawUsername)}&limit=20&includeExpiredNotices=1`,
-          { cache: "no-store" }
-        );
-        if (!res.ok) return;
-        const json: {
-          expiredDeletedNotices?: ExpiredDeletedPostNotice[];
-          likedPostIds?: string[];
-          repostedPostIds?: string[];
-          posts?: Array<{
-            id: string;
-            author_id: string;
-            pillar: SocialPost["pillar"];
-            content_type: SocialPost["contentType"];
-            content: string;
-            media_items?: SocialPost["media"];
-            hashtags?: string[];
-            mentions?: string[];
-            likes_count?: number;
-            comments_count?: number;
-            reposts_count?: number;
-            shares_count?: number;
-            is_sponsored?: boolean;
-            created_at: string;
-            deleted_at?: string | null;
-            expires_at?: string | null;
-            expired_at?: string | null;
-            storage_provider?: SocialPost["storageProvider"];
-            storage_path?: string | null;
-            deletion_status?: SocialPost["deletionStatus"];
-            comments?: Array<{
-              id: string;
-              content: string;
-              likes_count?: number;
-              created_at: string;
-              author?: {
-                full_name?: string | null;
-                handle?: string | null;
-                avatar_url?: string | null;
-              } | null;
-            }>;
-            author?: {
-              full_name?: string | null;
-              handle?: string | null;
-              avatar_url?: string | null;
-              is_verified?: boolean | null;
-              subscription_tier?: string | null;
-              campus?: string | null;
-              is_private?: boolean | null;
-            } | null;
-          }>;
-        } = await res.json();
+        const [authoredRes, likedRes, repostedRes] = await Promise.all([
+          fetch(
+            `/api/posts?author=${encodeURIComponent(rawUsername)}&limit=20&includeExpiredNotices=1`,
+            { cache: "no-store" }
+          ),
+          fetch(
+            `/api/posts?likedBy=${encodeURIComponent(rawUsername)}&limit=50`,
+            { cache: "no-store" }
+          ),
+          fetch(
+            `/api/posts?repostedBy=${encodeURIComponent(rawUsername)}&limit=50`,
+            { cache: "no-store" }
+          ),
+        ]);
 
-        if (!active || !Array.isArray(json.posts)) return;
+        const mergedLikedIds = new Set<string>();
+        const mergedRepostedIds = new Set<string>();
 
-        if (Array.isArray(json.expiredDeletedNotices)) {
-          setExpiredDeletedNotices(json.expiredDeletedNotices);
-        }
-        if (Array.isArray(json.likedPostIds)) {
-          setLikedIds(json.likedPostIds);
-        }
-        if (Array.isArray(json.repostedPostIds)) {
-          setRepostedIds(json.repostedPostIds);
+        if (authoredRes.ok) {
+          const json: {
+            expiredDeletedNotices?: ExpiredDeletedPostNotice[];
+            likedPostIds?: string[];
+            repostedPostIds?: string[];
+            posts?: RemotePostApiRow[];
+          } = await authoredRes.json();
+
+          if (active && Array.isArray(json.posts)) {
+            if (Array.isArray(json.expiredDeletedNotices)) {
+              setExpiredDeletedNotices(json.expiredDeletedNotices);
+            }
+            (json.likedPostIds || []).forEach((id) => mergedLikedIds.add(id));
+            (json.repostedPostIds || []).forEach((id) =>
+              mergedRepostedIds.add(id)
+            );
+            setRemoteProfilePosts(mapRemoteRows(json.posts));
+          }
         }
 
-        const mapped: SocialPost[] = json.posts.map((row) => {
-          const ageMinutes = Math.max(
-            0,
-            Math.floor((Date.now() - new Date(row.created_at).getTime()) / 60000)
+        if (likedRes.ok) {
+          const likedJson: {
+            likedPostIds?: string[];
+            repostedPostIds?: string[];
+            posts?: RemotePostApiRow[];
+          } = await likedRes.json();
+          if (active && Array.isArray(likedJson.posts)) {
+            const mappedLikes = mapRemoteRows(likedJson.posts);
+            setRemoteLikedPosts(mappedLikes);
+            (likedJson.likedPostIds || []).forEach((id) =>
+              mergedLikedIds.add(id)
+            );
+            (likedJson.repostedPostIds || []).forEach((id) =>
+              mergedRepostedIds.add(id)
+            );
+            if (isOwner) {
+              mappedLikes.forEach((p) => mergedLikedIds.add(p.id));
+            }
+          }
+        }
+
+        if (repostedRes.ok) {
+          const repostedJson: {
+            likedPostIds?: string[];
+            repostedPostIds?: string[];
+            posts?: RemotePostApiRow[];
+          } = await repostedRes.json();
+          if (active && Array.isArray(repostedJson.posts)) {
+            const mappedReposts = mapRemoteRows(repostedJson.posts);
+            setRemoteRepostedPosts(mappedReposts);
+            (repostedJson.likedPostIds || []).forEach((id) =>
+              mergedLikedIds.add(id)
+            );
+            (repostedJson.repostedPostIds || []).forEach((id) =>
+              mergedRepostedIds.add(id)
+            );
+            if (isOwner) {
+              mappedReposts.forEach((p) => mergedRepostedIds.add(p.id));
+            }
+          }
+        }
+
+        if (active) {
+          setLikedIds((prev) =>
+            Array.from(new Set([...mergedLikedIds, ...prev.filter((id) => !id.includes("-"))]))
           );
-          const timestampLabel =
-            ageMinutes < 1
-              ? "Just now"
-              : ageMinutes < 60
-                ? `${ageMinutes}m`
-                : ageMinutes < 1440
-                  ? `${Math.floor(ageMinutes / 60)}h`
-                  : `${Math.floor(ageMinutes / 1440)}d`;
-          return {
-            id: row.id,
-            authorId: row.author_id,
-            authorName:
-              row.author?.full_name || row.author?.handle || `@${rawUsername}`,
-            authorHandle: row.author?.handle || rawUsername,
-            authorAvatar: row.author?.avatar_url || "",
-            authorBadge: row.author?.is_verified
-              ? row.author.subscription_tier === "BUSINESS"
-                ? "Business"
-                : "Verified"
-              : null,
-            authorCampus: row.author?.campus || undefined,
-            isPrivateAuthor: Boolean(row.author?.is_private),
-            isSponsored: Boolean(row.is_sponsored),
-            pillar: row.pillar || "entertainment",
-            contentType: row.content_type,
-            caption: row.content || "",
-            hashtags: row.hashtags || [],
-            mentions: row.mentions || [],
-            media: row.media_items || [],
-            likesCount: row.likes_count || 0,
-            commentsCount: row.comments_count || 0,
-            repostsCount: row.reposts_count || 0,
-            sharesCount: row.shares_count || 0,
-            createdAtIso: row.created_at,
-            timestampLabel,
-            deletedAt: row.deleted_at ?? null,
-            expiresAt: row.expires_at ?? null,
-            expiredAt: row.expired_at ?? null,
-            storageProvider: row.storage_provider ?? null,
-            storagePath: row.storage_path ?? null,
-            deletionStatus: row.deletion_status ?? "active",
-            comments: Array.isArray(row.comments)
-              ? row.comments.map((c) => {
-                  const cAge = Math.max(
-                    0,
-                    Math.floor(
-                      (Date.now() - new Date(c.created_at).getTime()) / 60000
-                    )
-                  );
-                  const cTime =
-                    cAge < 1
-                      ? "Just now"
-                      : cAge < 60
-                        ? `${cAge}m`
-                        : cAge < 1440
-                          ? `${Math.floor(cAge / 60)}h`
-                          : `${Math.floor(cAge / 1440)}d`;
-                  return {
-                    id: c.id,
-                    authorName:
-                      c.author?.full_name ||
-                      c.author?.handle ||
-                      "Jomvera member",
-                    authorHandle: c.author?.handle || "member",
-                    authorAvatar: c.author?.avatar_url || "",
-                    content: c.content,
-                    createdAt: cTime,
-                    likesCount: Number(c.likes_count || 0),
-                  };
-                })
-              : [],
-          };
-        });
-        setRemoteProfilePosts(mapped);
+          setRepostedIds((prev) =>
+            Array.from(new Set([...mergedRepostedIds, ...prev.filter((id) => !id.includes("-"))]))
+          );
+        }
       } catch {
         // Keep local fallback quietly
       }
@@ -676,7 +801,7 @@ function CreatorProfileContent({
     return () => {
       active = false;
     };
-  }, [rawUsername]);
+  }, [rawUsername, isOwner]);
 
   useEffect(() => {
     let active = true;
@@ -1549,6 +1674,17 @@ function CreatorProfileContent({
           )}
         </section>
 
+        {interactionToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-24 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-[#FCBC0C]/45 bg-neutral-950/95 px-4 py-2 text-xs font-extrabold text-white shadow-2xl backdrop-blur-md lg:bottom-6"
+          >
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#FCBC0C]" />
+            <span className="truncate">{interactionToast}</span>
+          </div>
+        )}
+
         {/* Content Tabs (Text Buttons with Black & White Active/Hover States) */}
         <div
           ref={postsSectionRef}
@@ -1731,23 +1867,13 @@ function CreatorProfileContent({
                   const wasLiked = likedIds.includes(id);
                   const next = wasLiked
                     ? likedIds.filter((i) => i !== id)
-                    : [...likedIds, id];
+                    : Array.from(new Set([...likedIds, id]));
                   setLikedIds(next);
                   socialStore.saveLikedIds(next);
 
                   const delta = wasLiked ? -1 : 1;
-                  setRemoteProfilePosts((prev) =>
-                    prev.map((item) =>
-                      item.id === id
-                        ? {
-                            ...item,
-                            likesCount: Math.max(0, item.likesCount + delta),
-                          }
-                        : item
-                    )
-                  );
-                  setPosts((prev) => {
-                    const updated = prev.map((item) =>
+                  const updateLikeCount = (list: SocialPost[]) =>
+                    list.map((item) =>
                       item.id === id
                         ? {
                             ...item,
@@ -1755,9 +1881,31 @@ function CreatorProfileContent({
                           }
                         : item
                     );
+                  setRemoteProfilePosts(updateLikeCount);
+                  setRemoteRepostedPosts(updateLikeCount);
+                  setRemoteLikedPosts((prev) => {
+                    if (wasLiked) {
+                      return prev.filter((item) => item.id !== id);
+                    }
+                    const updatedPost = {
+                      ...post,
+                      likesCount: Math.max(0, post.likesCount + 1),
+                    };
+                    return prev.some((item) => item.id === id)
+                      ? updateLikeCount(prev)
+                      : [updatedPost, ...prev];
+                  });
+                  setPosts((prev) => {
+                    const updated = updateLikeCount(prev);
                     socialStore.savePosts(updated);
                     return updated;
                   });
+
+                  showInteractionToast(
+                    wasLiked
+                      ? "Removed from your Likes"
+                      : "Liked! Added to your Likes tab"
+                  );
 
                   void fetch(`/api/posts/${encodeURIComponent(id)}/interactions`, {
                     method: "POST",
@@ -1768,13 +1916,15 @@ function CreatorProfileContent({
                     .then((data: { likesCount?: number } | null) => {
                       if (data && typeof data.likesCount === "number") {
                         const exact = data.likesCount;
-                        setRemoteProfilePosts((prev) =>
-                          prev.map((item) =>
+                        const syncExact = (list: SocialPost[]) =>
+                          list.map((item) =>
                             item.id === id
                               ? { ...item, likesCount: exact }
                               : item
-                          )
-                        );
+                          );
+                        setRemoteProfilePosts(syncExact);
+                        setRemoteLikedPosts(syncExact);
+                        setRemoteRepostedPosts(syncExact);
                       }
                     })
                     .catch(() => {});
@@ -1783,26 +1933,13 @@ function CreatorProfileContent({
                   const wasReposted = repostedIds.includes(id);
                   const next = wasReposted
                     ? repostedIds.filter((i) => i !== id)
-                    : [...repostedIds, id];
+                    : Array.from(new Set([...repostedIds, id]));
                   setRepostedIds(next);
                   socialStore.saveRepostedIds(next);
 
                   const delta = wasReposted ? -1 : 1;
-                  setRemoteProfilePosts((prev) =>
-                    prev.map((item) =>
-                      item.id === id
-                        ? {
-                            ...item,
-                            repostsCount: Math.max(
-                              0,
-                              item.repostsCount + delta
-                            ),
-                          }
-                        : item
-                    )
-                  );
-                  setPosts((prev) => {
-                    const updated = prev.map((item) =>
+                  const updateRepostCount = (list: SocialPost[]) =>
+                    list.map((item) =>
                       item.id === id
                         ? {
                             ...item,
@@ -1813,9 +1950,31 @@ function CreatorProfileContent({
                           }
                         : item
                     );
+                  setRemoteProfilePosts(updateRepostCount);
+                  setRemoteLikedPosts(updateRepostCount);
+                  setRemoteRepostedPosts((prev) => {
+                    if (wasReposted) {
+                      return prev.filter((item) => item.id !== id);
+                    }
+                    const updatedPost = {
+                      ...post,
+                      repostsCount: Math.max(0, post.repostsCount + 1),
+                    };
+                    return prev.some((item) => item.id === id)
+                      ? updateRepostCount(prev)
+                      : [updatedPost, ...prev];
+                  });
+                  setPosts((prev) => {
+                    const updated = updateRepostCount(prev);
                     socialStore.savePosts(updated);
                     return updated;
                   });
+
+                  showInteractionToast(
+                    wasReposted
+                      ? "Removed from your Reposts"
+                      : "Reposted! Added to your Reposts tab"
+                  );
 
                   void fetch(`/api/posts/${encodeURIComponent(id)}/interactions`, {
                     method: "POST",
@@ -1829,13 +1988,15 @@ function CreatorProfileContent({
                     .then((data: { repostsCount?: number } | null) => {
                       if (data && typeof data.repostsCount === "number") {
                         const exact = data.repostsCount;
-                        setRemoteProfilePosts((prev) =>
-                          prev.map((item) =>
+                        const syncExact = (list: SocialPost[]) =>
+                          list.map((item) =>
                             item.id === id
                               ? { ...item, repostsCount: exact }
                               : item
-                          )
-                        );
+                          );
+                        setRemoteProfilePosts(syncExact);
+                        setRemoteLikedPosts(syncExact);
+                        setRemoteRepostedPosts(syncExact);
                       }
                     })
                     .catch(() => {});

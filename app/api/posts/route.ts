@@ -82,6 +82,16 @@ export async function GET(request: NextRequest) {
       .trim()
       .replace(/^@/, "")
       .toLowerCase();
+    const likedByParam = (request.nextUrl.searchParams.get("likedBy") || "")
+      .trim()
+      .replace(/^@/, "")
+      .toLowerCase();
+    const repostedByParam = (
+      request.nextUrl.searchParams.get("repostedBy") || ""
+    )
+      .trim()
+      .replace(/^@/, "")
+      .toLowerCase();
     const mediaTypeParam = (request.nextUrl.searchParams.get("mediaType") || "")
       .trim()
       .toLowerCase();
@@ -139,8 +149,67 @@ export async function GET(request: NextRequest) {
       authorIdFilter = authorRow.id;
     }
 
+    let interactionPostOrder: string[] | null = null;
+    const interactionHandle = likedByParam || repostedByParam;
+    if (interactionHandle) {
+      if (!/^[a-z0-9_]{3,24}$/.test(interactionHandle)) {
+        return NextResponse.json({
+          posts: [],
+          likedPostIds: [],
+          repostedPostIds: [],
+          followingHandles: [],
+          hasMore: false,
+        });
+      }
+      const adminForInteractions = createAdminClient();
+      const { data: targetUserRow } = await adminForInteractions
+        .from("profiles")
+        .select("id")
+        .eq("handle", interactionHandle)
+        .is("deleted_at", null)
+        .maybeSingle();
+
+      if (!targetUserRow) {
+        return NextResponse.json({
+          posts: [],
+          likedPostIds: [],
+          repostedPostIds: [],
+          followingHandles: [],
+          hasMore: false,
+        });
+      }
+
+      const interactionTable = likedByParam ? "post_likes" : "post_reposts";
+      const { data: interactionRows } = await adminForInteractions
+        .from(interactionTable)
+        .select("post_id, created_at")
+        .eq("user_id", targetUserRow.id)
+        .order("created_at", { ascending: false })
+        .range(from, to);
+
+      const orderedIds = Array.from(
+        new Set(
+          (interactionRows || [])
+            .map((r) => r.post_id)
+            .filter((id): id is string => typeof id === "string" && Boolean(id))
+        )
+      );
+
+      if (orderedIds.length === 0) {
+        return NextResponse.json({
+          posts: [],
+          likedPostIds: [],
+          repostedPostIds: [],
+          followingHandles: [],
+          hasMore: false,
+        });
+      }
+      interactionPostOrder = orderedIds;
+    }
+
     // Deleted & expired content is strictly excluded server-side from ordinary feed queries
-    let postsQuery = supabase
+    const postReader = interactionPostOrder ? createAdminClient() : supabase;
+    let postsQuery = postReader
       .from("posts")
       .select(
         "id, author_id, pillar, content_type, content, media_url, media_type, media_items, hashtags, mentions, likes_count, comments_count, reposts_count, shares_count, is_sponsored, sponsor_meta, target_campus, storage_provider, storage_path, expires_at, expired_at, deletion_status, deleted_at, created_at, author:profiles!posts_author_id_fkey(full_name, handle, avatar_url, is_verified, subscription_tier, campus, is_private)",
@@ -153,18 +222,28 @@ export async function GET(request: NextRequest) {
       .eq("status", "published")
       .order("created_at", { ascending: false });
 
-    if (authorIdFilter) {
+    if (interactionPostOrder) {
+      postsQuery = postsQuery.in("id", interactionPostOrder);
+    } else if (authorIdFilter) {
       postsQuery = postsQuery.eq("author_id", authorIdFilter);
     }
     if (mediaTypeParam === "video") {
       postsQuery = postsQuery.in("content_type", ["short_video", "long_video"]);
     }
 
-    const { data, error, count } = await postsQuery.range(from, to);
+    const { data: rawData, error, count } = interactionPostOrder
+      ? await postsQuery
+      : await postsQuery.range(from, to);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
+
+    const data = interactionPostOrder
+      ? interactionPostOrder
+          .map((id) => (rawData || []).find((row) => row.id === id))
+          .filter((row): row is NonNullable<typeof row> => Boolean(row))
+      : rawData;
 
     const postIds = (data || []).map((post) => post.id);
     const commentsByPostId = new Map<
