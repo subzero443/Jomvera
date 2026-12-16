@@ -1,0 +1,11 @@
+{
+  "git.autofetch": "all",
+  "git.fetchOnPull": true,
+  "git.pruneOnFetch": true,
+  "git.enableSmartCommit": false,
+  "git.confirmSync": false,
+  "git.showPushSuccessNotification": true,
+  "git.useCommitInputAsStashMessage": true,
+  "files.eol": "\n",
+  "typescript.tsdk": "node_modules/typescript/lib"
+}

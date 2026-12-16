@@ -40,3 +40,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local secrets & push logs (never commit to public repo)
+GmailSMTP
+push_done.txt
+push_output.txt
