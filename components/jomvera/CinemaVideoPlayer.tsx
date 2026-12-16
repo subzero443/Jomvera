@@ -845,17 +845,19 @@ function VideoSlideCard({
           {/* Media: Image / Carousel / Video */}
           {slidePost.media.some((item) => item.type === "image") && (
             <>
-              {slidePost.contentType === "image" && (
+              {slidePost.contentType === "image" && slidePost.media[0]?.url && (
                 <Image
                   src={slidePost.media[0].url}
                   alt={slidePost.media[0].alt || `Post by @${slidePost.authorHandle}`}
                   fill
+                  unoptimized
                   sizes="100vw"
                   className="relative z-10 h-full w-full object-contain bg-neutral-950"
                   priority
                 />
               )}
-              {slidePost.contentType === "carousel" && (
+              {slidePost.contentType === "carousel" &&
+                (slidePost.media[carouselIdx]?.url || slidePost.media[0]?.url) && (
                 <div className="relative h-full w-full bg-neutral-950">
                   <Image
                     src={
@@ -867,6 +869,7 @@ function VideoSlideCard({
                       `Slide ${carouselIdx + 1} by @${slidePost.authorHandle}`
                     }
                     fill
+                    unoptimized
                     sizes="100vw"
                     className="relative z-10 h-full w-full object-contain"
                     priority

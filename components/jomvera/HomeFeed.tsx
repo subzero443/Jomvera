@@ -23,11 +23,14 @@ import {
   socialStore,
   DEFAULT_SETTINGS,
 } from "@/lib/jomvera-store";
+import { performClientLogout } from "@/lib/auth/client-logout";
 import {
   Flag,
   X,
   ArrowRight,
   CheckCircle2,
+  Loader2,
+  LogOut,
   Plus,
   Search,
 } from "lucide-react";
@@ -238,6 +241,13 @@ export default function HomeFeedPage() {
   const [serverPage, setServerPage] = useState(1);
   const [serverHasMore, setServerHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    await performClientLogout();
+  };
   const [activeProfiles, setActiveProfiles] = useState<ActivePublicProfile[]>(
     []
   );
@@ -1005,6 +1015,21 @@ export default function HomeFeedPage() {
               <span className="hidden sm:inline">
                 {searchOpen ? "Close" : "Search"}
               </span>
+            </button>
+            <button
+              type="button"
+              disabled={loggingOut}
+              onClick={() => void handleLogout()}
+              aria-label={loggingOut ? "Logging out..." : "Log out"}
+              title={loggingOut ? "Logging out..." : "Log out"}
+              className="hidden md:inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-neutral-900 bg-neutral-950 px-3.5 text-xs font-extrabold text-[#FCBC0C] shadow-xs transition hover:border-[#FCBC0C] hover:bg-[#FCBC0C] hover:text-neutral-950 active:scale-95 disabled:pointer-events-none disabled:opacity-60"
+            >
+              {loggingOut ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <LogOut className="h-3.5 w-3.5" />
+              )}
+              <span>{loggingOut ? "Logging out..." : "Log out"}</span>
             </button>
           </div>
         </div>

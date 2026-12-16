@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import SignOutButton from "@/components/jomvera/SignOutButton";
+import { performClientLogout } from "@/lib/auth/client-logout";
 import { AccountEntrySplash } from "@/components/jomvera/JomveraAnimatedSplash";
 import {
   Home,
@@ -92,7 +93,13 @@ const USER_SCOPED_SECTIONS = new Set([
 function extractRouteUsername(pathname: string): string | null {
   const segments = pathname.split("/").filter(Boolean);
   if (segments.length >= 2 && USER_SCOPED_SECTIONS.has(segments[1])) {
-    const candidate = decodeURIComponent(segments[0]).toLowerCase();
+    let candidate = segments[0];
+    try {
+      candidate = decodeURIComponent(segments[0]);
+    } catch {
+      // Keep raw segment if malformed
+    }
+    candidate = candidate.toLowerCase();
     if (!USER_SCOPED_SECTIONS.has(candidate) && candidate !== "profile" && candidate !== "auth") {
       return candidate;
     }
@@ -100,7 +107,7 @@ function extractRouteUsername(pathname: string): string | null {
   return null;
 }
 
-export default function AppShell({
+function AppShellInner({
   children,
   unreadNotifications = 0,
   currentUsername = "member",
@@ -138,7 +145,11 @@ export default function AppShell({
   const isSettingsPage =
     pathname === "/settings" || /^\/[^/]+\/settings$/.test(pathname);
   const hideSignOut =
-    isHomePage || isMessagesPage || isActivityPage || isOpportunitiesPage;
+    isHomePage ||
+    isProfilePage ||
+    isMessagesPage ||
+    isActivityPage ||
+    isOpportunitiesPage;
   const hidePostAndSettings =
     isHomePage ||
     isCreatorStudioPage ||
@@ -262,6 +273,15 @@ export default function AppShell({
   }, []);
 
   React.useEffect(() => {
+    let dismissed = false;
+    try {
+      dismissed = Boolean(
+        window.sessionStorage.getItem(SUBSCRIPTION_PROMPT_SESSION_KEY)
+      );
+    } catch {
+      dismissed = true;
+    }
+
     if (
       isHomePage ||
       isSubscriptionsPage ||
@@ -270,7 +290,7 @@ export default function AppShell({
       isProfilePage ||
       isCreatorStudioPage ||
       isMessagesPage ||
-      window.sessionStorage.getItem(SUBSCRIPTION_PROMPT_SESSION_KEY)
+      dismissed
     ) {
       return;
     }
@@ -289,10 +309,14 @@ export default function AppShell({
         }
 
         if (active && !data.isVerified) {
-          window.sessionStorage.setItem(
-            SUBSCRIPTION_PROMPT_SESSION_KEY,
-            "true"
-          );
+          try {
+            window.sessionStorage.setItem(
+              SUBSCRIPTION_PROMPT_SESSION_KEY,
+              "true"
+            );
+          } catch {
+            // Ignore restricted storage
+          }
           setSubscriptionPromptOpen(true);
         }
       } catch (error: unknown) {
@@ -317,22 +341,15 @@ export default function AppShell({
   ]);
 
   const signOut = async () => {
+    if (loggingOut) return;
     setLoggingOut(true);
     setLogoutError("");
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error || "Unable to sign out.");
-      }
-      window.sessionStorage.removeItem(SUBSCRIPTION_PROMPT_SESSION_KEY);
-      router.replace("/login");
-      router.refresh();
+      await performClientLogout();
     } catch (error: unknown) {
       setLogoutError(
         error instanceof Error ? error.message : "Unable to sign out."
       );
-    } finally {
       setLoggingOut(false);
     }
   };
@@ -352,7 +369,7 @@ export default function AppShell({
     : `/${encodeURIComponent(currentUsername.toLowerCase())}/profile`;
   const createPostHref = resolvedUsername
     ? `/${encodeURIComponent(resolvedUsername)}/create`
-    : `/${encodeURIComponent(currentUsername.toLowerCase())}/create`;
+    : "/create";
   const subscriptionsHref = userHref("subscriptions");
   const settingsHref = userHref("settings");
 
@@ -825,5 +842,19 @@ export default function AppShell({
         </div>
       )}
     </div>
+  );
+}
+
+export default function AppShell(props: AppShellProps) {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="min-h-screen bg-[#FAFAF8] text-neutral-950">
+          {props.children}
+        </div>
+      }
+    >
+      <AppShellInner {...props} />
+    </React.Suspense>
   );
 }

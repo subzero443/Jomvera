@@ -39,10 +39,18 @@ async function GuardedUserSection({
   children,
 }: AuthenticatedUserRouteProps) {
   const resolved = await params;
-  const username = resolved.username;
+  let username = resolved.username || "";
+  try {
+    username = decodeURIComponent(username);
+  } catch {
+    // Keep raw segment if malformed
+  }
   const account = await getAuthenticatedProfile();
 
   if (!account) {
+    if (!username || username.toLowerCase() === "member") {
+      redirect("/login");
+    }
     redirect(`/login/auth-users/${encodeURIComponent(username)}`);
   }
 

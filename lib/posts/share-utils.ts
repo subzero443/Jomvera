@@ -1,6 +1,6 @@
 import { SocialPost } from "@/lib/jomvera-social";
 
-const DEFAULT_SITE_URL = "https://jomvera.com";
+const DEFAULT_SITE_URL = "https://jomvera.vercel.app";
 
 export function getSiteOrigin(): string {
   if (typeof window !== "undefined" && window.location?.origin) {
@@ -9,6 +9,10 @@ export function getSiteOrigin(): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (configured) {
     return configured.replace(/\/$/, "");
+  }
+  const vercelProdUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProdUrl) {
+    return `https://${vercelProdUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
   }
   return DEFAULT_SITE_URL;
 }
@@ -26,11 +30,11 @@ export function getJomveraDomainLabel(): string {
       parsed.hostname === "localhost" ||
       parsed.hostname === "127.0.0.1"
     ) {
-      return "jomvera.com";
+      return "jomvera.vercel.app";
     }
     return parsed.hostname.replace(/^www\./, "");
   } catch {
-    return "jomvera.com";
+    return "jomvera.vercel.app";
   }
 }
 

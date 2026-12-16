@@ -69,11 +69,17 @@ export async function updateSession(request: NextRequest) {
       },
     });
 
-    const {
-      data: { user },
-    } = await adminSupabase.auth.getUser();
+    let adminUser = null;
+    try {
+      const {
+        data: { user },
+      } = await adminSupabase.auth.getUser();
+      adminUser = user;
+    } catch {
+      adminUser = null;
+    }
 
-    if (pathname !== ADMIN_ROOM_PATH && !user) {
+    if (pathname !== ADMIN_ROOM_PATH && !adminUser) {
       return NextResponse.redirect(new URL(ADMIN_ROOM_PATH, request.url));
     }
 
@@ -116,9 +122,13 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch {
+    return supabaseResponse;
+  }
 
   const isPersonalizedLoginRoute =
     /^\/login\/auth-users\/[^/]+$/.test(pathname);
@@ -137,12 +147,16 @@ export async function updateSession(request: NextRequest) {
   ) {
     let handle = user.user_metadata?.handle;
     if (typeof handle !== "string" || !handle) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("handle")
-        .eq("id", user.id)
-        .maybeSingle();
-      handle = profile?.handle;
+      try {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("handle")
+          .eq("id", user.id)
+          .maybeSingle();
+        handle = profile?.handle;
+      } catch {
+        handle = undefined;
+      }
     }
 
     const destination =
@@ -162,12 +176,16 @@ export async function updateSession(request: NextRequest) {
   if (isUnscopedNavRoute && user) {
     let handle = user.user_metadata?.handle;
     if (typeof handle !== "string" || !handle) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("handle")
-        .eq("id", user.id)
-        .maybeSingle();
-      handle = profile?.handle;
+      try {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("handle")
+          .eq("id", user.id)
+          .maybeSingle();
+        handle = profile?.handle;
+      } catch {
+        handle = undefined;
+      }
     }
 
     if (typeof handle === "string" && handle) {

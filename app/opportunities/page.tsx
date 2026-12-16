@@ -85,9 +85,14 @@ export default function OpportunitiesAndEventsPage() {
   const [schSponsor, setSchSponsor] = useState("");
   const [schReward, setSchReward] = useState("");
   const [schLocation, setSchLocation] = useState(ALL_NIGERIA_CAMPUSES_VALUE);
-  const [schDeadlineDate, setSchDeadlineDate] = useState(() =>
-    getTomorrowIsoDate()
-  );
+  const [minDeadlineDate, setMinDeadlineDate] = useState("");
+  const [schDeadlineDate, setSchDeadlineDate] = useState("");
+
+  useEffect(() => {
+    const tomorrow = getTomorrowIsoDate();
+    setMinDeadlineDate(tomorrow);
+    setSchDeadlineDate((prev) => prev || tomorrow);
+  }, []);
   const [schExternalUrl, setSchExternalUrl] = useState("");
   const [schEligibility, setSchEligibility] = useState("");
   const [schSummary, setSchSummary] = useState("");
@@ -714,7 +719,7 @@ export default function OpportunitiesAndEventsPage() {
                 <input
                   type="date"
                   required
-                  min={getTomorrowIsoDate()}
+                  min={minDeadlineDate || undefined}
                   value={schDeadlineDate}
                   onChange={(e) => setSchDeadlineDate(e.target.value)}
                   className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs font-bold outline-none focus:border-neutral-950 focus:bg-white"

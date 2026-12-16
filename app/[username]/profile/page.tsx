@@ -27,11 +27,25 @@ async function AuthenticatedUserProfilePage({
 }: {
   params: Promise<{ username: string }>;
 }) {
-  const { username } = await params;
+  const { username: rawUsername } = await params;
+  let username = rawUsername || "";
+  try {
+    username = decodeURIComponent(username);
+  } catch {
+    // Keep raw segment if malformed
+  }
+
   const viewer = await getAuthenticatedProfile();
 
   if (!viewer) {
+    if (!username || username.toLowerCase() === "member") {
+      redirect("/login");
+    }
     redirect(`/login/auth-users/${encodeURIComponent(username)}`);
+  }
+
+  if (!username || username.toLowerCase() === "member") {
+    redirect(`/${encodeURIComponent(viewer.handle)}/profile`);
   }
 
   return (

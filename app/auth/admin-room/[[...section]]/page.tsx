@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import AdminLoginClient from "@/components/jomvera/AdminLoginClient";
@@ -56,11 +56,28 @@ async function AdminRoomContent({
     redirect("/auth/admin-room");
   }
 
-  const supabase = await createAdminSessionClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  let supabase;
+  try {
+    supabase = await createAdminSessionClient();
+  } catch (err) {
+    unstable_rethrow(err);
+    return (
+      <AdminLoginClient initialError="Admin authentication is not configured yet." />
+    );
+  }
+
+  let user = null;
+  let authError: { name?: string } | null = null;
+  try {
+    const res = await supabase.auth.getUser();
+    user = res.data.user;
+    authError = res.error;
+  } catch (err) {
+    unstable_rethrow(err);
+    return (
+      <AdminLoginClient initialError="Unable to verify the admin session. Please sign in again." />
+    );
+  }
 
   if (authError?.name === "AuthSessionMissingError" || !user) {
     return <AdminLoginClient />;
@@ -72,11 +89,19 @@ async function AdminRoomContent({
     );
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role, status, email")
-    .eq("id", user.id)
-    .maybeSingle();
+  let profile: { role?: string | null; status?: string | null; email?: string | null } | null = null;
+  let profileError: unknown = null;
+  try {
+    const res = await supabase
+      .from("profiles")
+      .select("role, status, email")
+      .eq("id", user.id)
+      .maybeSingle();
+    profile = res.data;
+    profileError = res.error;
+  } catch (err) {
+    profileError = err;
+  }
 
   if (profileError) {
     return (

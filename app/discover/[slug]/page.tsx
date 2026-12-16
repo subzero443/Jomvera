@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import AppShell from "@/components/jomvera/AppShell";
@@ -61,7 +61,7 @@ function saveLocalFollowedSlugs(slugs: string[]) {
   }
 }
 
-export default function BusinessProfileDetailPage() {
+function BusinessProfileDetailContent() {
   const params = useParams<{ slug: string }>();
   const slug = String(params?.slug || "");
 
@@ -1058,5 +1058,20 @@ export default function BusinessProfileDetailPage() {
         </div>
       )}
     </AppShell>
+  );
+}
+
+export default function BusinessProfileDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto min-h-screen max-w-5xl animate-pulse space-y-4 px-4 py-6">
+          <div className="h-44 rounded-3xl bg-neutral-200" />
+          <div className="h-48 rounded-3xl bg-neutral-100" />
+        </div>
+      }
+    >
+      <BusinessProfileDetailContent />
+    </Suspense>
   );
 }

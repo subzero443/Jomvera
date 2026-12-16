@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export interface AuthenticatedProfile {
@@ -8,30 +9,60 @@ export interface AuthenticatedProfile {
 }
 
 export async function getAuthenticatedProfile(): Promise<AuthenticatedProfile | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (authError && authError.name !== "AuthSessionMissingError") {
-    throw new Error("Unable to verify your sign-in session.");
+  if (!supabaseUrl || !supabaseKey) {
+    return null;
   }
-  if (!user) return null;
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("handle, full_name, campus")
-    .eq("id", user.id)
-    .maybeSingle();
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-  if (profileError) throw new Error("Unable to load your account profile.");
-  if (!profile?.handle) return null;
+    if (authError || !user) {
+      return null;
+    }
 
-  return {
-    id: user.id,
-    handle: profile.handle,
-    fullName: profile.full_name,
-    campus: profile.campus,
-  };
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("handle, full_name, campus")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const metadataHandle =
+      typeof user.user_metadata?.handle === "string"
+        ? user.user_metadata.handle.trim()
+        : "";
+    const resolvedHandle =
+      (!profileError && profile?.handle?.trim()) || metadataHandle;
+
+    if (!resolvedHandle) {
+      return null;
+    }
+
+    return {
+      id: user.id,
+      handle: resolvedHandle,
+      fullName:
+        (!profileError ? profile?.full_name : null) ??
+        (typeof user.user_metadata?.full_name === "string"
+          ? user.user_metadata.full_name
+          : null),
+      campus:
+        (!profileError ? profile?.campus : null) ??
+        (typeof user.user_metadata?.campus === "string"
+          ? user.user_metadata.campus
+          : null),
+    };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("Failed to resolve authenticated profile:", error);
+    return null;
+  }
 }

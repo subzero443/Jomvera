@@ -1,10 +1,14 @@
 import type { MetadataRoute } from "next";
 
 function getSiteOrigin(): string {
+  const vercelProdUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "";
   const configured =
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.NEXT_PUBLIC_APP_URL ||
-    "https://jomvera.com";
+    vercelProdUrl ||
+    "https://jomvera.vercel.app";
   return configured.replace(/\/+$/, "");
 }
 

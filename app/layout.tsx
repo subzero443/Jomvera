@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import CookieConsentBanner from "@/components/jomvera/CookieConsentBanner";
@@ -24,14 +25,18 @@ function getSupabaseOrigin(): string | null {
 }
 
 function getSiteMetadataBase(): URL {
+  const vercelProdUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "";
   const configured =
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.NEXT_PUBLIC_APP_URL ||
-    "https://jomvera.com";
+    vercelProdUrl ||
+    "https://jomvera.vercel.app";
   try {
     return new URL(configured);
   } catch {
-    return new URL("https://jomvera.com");
+    return new URL("https://jomvera.vercel.app");
   }
 }
 
@@ -134,10 +139,16 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-[#FAFAF8] text-neutral-900 font-sans">
-        <GlobalScrollMotion />
+        <Suspense fallback={null}>
+          <GlobalScrollMotion />
+        </Suspense>
         {children}
-        <LiveRealtimeNotifications />
-        <CookieConsentBanner />
+        <Suspense fallback={null}>
+          <LiveRealtimeNotifications />
+        </Suspense>
+        <Suspense fallback={null}>
+          <CookieConsentBanner />
+        </Suspense>
       </body>
     </html>
   );
