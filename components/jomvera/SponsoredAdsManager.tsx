@@ -729,15 +729,15 @@ export default function SponsoredAdsManager({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 overflow-x-hidden sm:space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs sm:p-6">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+      <div className="flex flex-col justify-between gap-3 rounded-3xl border border-neutral-200 bg-white p-4 shadow-2xs sm:flex-row sm:items-start sm:gap-4 sm:p-6">
+        <div className="min-w-0">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
             <Megaphone className="h-3.5 w-3.5 text-[#E5A00D]" />
             <span>Jomvera Sponsored Ads</span>
           </span>
-          <h2 className="mt-2.5 text-xl font-black tracking-tight text-neutral-950 sm:text-2xl">
+          <h2 className="mt-2 text-lg font-black leading-snug tracking-tight text-neutral-950 sm:mt-2.5 sm:text-2xl">
             Promote your brand, products &amp; events to students
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-neutral-600 sm:text-sm">
@@ -747,12 +747,12 @@ export default function SponsoredAdsManager({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             disabled={refreshingMetrics}
             onClick={() => void loadCampaigns(true)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-400 disabled:opacity-60"
+            className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-400 disabled:opacity-60 sm:w-auto"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${refreshingMetrics ? "animate-spin text-[#E5A00D]" : ""}`}
@@ -795,63 +795,63 @@ export default function SponsoredAdsManager({
       )}
 
       {/* KPI Metrics Overview */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+        <div className="min-w-0 rounded-2xl border border-neutral-200 bg-white p-3.5 sm:p-4">
           <p className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-500">
-            <Eye className="h-3.5 w-3.5 text-[#E5A00D]" />
-            <span>Impressions</span>
+            <Eye className="h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
+            <span className="truncate">Impressions</span>
           </p>
-          <p className="mt-1.5 text-2xl font-black text-neutral-950">
+          <p className="mt-1 truncate text-xl font-black text-neutral-950 sm:mt-1.5 sm:text-2xl">
             {summary.totalImpressions.toLocaleString()}
           </p>
-          <p className="mt-0.5 text-[10px] font-semibold text-neutral-500">
+          <p className="mt-0.5 truncate text-[10px] font-semibold text-neutral-500">
             {summary.activeCount} active campaign
             {summary.activeCount === 1 ? "" : "s"}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+        <div className="min-w-0 rounded-2xl border border-neutral-200 bg-white p-3.5 sm:p-4">
           <p className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-500">
-            <MousePointerClick className="h-3.5 w-3.5 text-[#2563EB]" />
-            <span>Link Clicks</span>
+            <MousePointerClick className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
+            <span className="truncate">Link Clicks</span>
           </p>
-          <p className="mt-1.5 text-2xl font-black text-neutral-950">
+          <p className="mt-1 truncate text-xl font-black text-neutral-950 sm:mt-1.5 sm:text-2xl">
             {summary.totalClicks.toLocaleString()}
           </p>
-          <p className="mt-0.5 text-[10px] font-semibold text-emerald-700">
+          <p className="mt-0.5 truncate text-[10px] font-semibold text-emerald-700">
             CTR {computeCtrPercent(summary.totalImpressions, summary.totalClicks)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+        <div className="min-w-0 rounded-2xl border border-neutral-200 bg-white p-3.5 sm:p-4">
           <p className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-500">
-            <Heart className="h-3.5 w-3.5 text-rose-500" />
-            <span>Engagement</span>
+            <Heart className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+            <span className="truncate">Engagement</span>
           </p>
-          <p className="mt-1.5 text-2xl font-black text-neutral-950">
+          <p className="mt-1 truncate text-xl font-black text-neutral-950 sm:mt-1.5 sm:text-2xl">
             {summary.totalEngagements.toLocaleString()}
           </p>
-          <p className="mt-0.5 text-[10px] font-semibold text-neutral-500">
+          <p className="mt-0.5 truncate text-[10px] font-semibold text-neutral-500">
             Likes, comments &amp; shares
           </p>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+        <div className="min-w-0 rounded-2xl border border-neutral-200 bg-white p-3.5 sm:p-4">
           <p className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-500">
-            <CreditCard className="h-3.5 w-3.5 text-emerald-600" />
-            <span>Total Ad Spend</span>
+            <CreditCard className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+            <span className="truncate">Total Ad Spend</span>
           </p>
-          <p className="mt-1.5 text-2xl font-black text-neutral-950">
+          <p className="mt-1 truncate text-xl font-black text-neutral-950 sm:mt-1.5 sm:text-2xl">
             ₦{summary.totalSpend.toLocaleString("en-NG")}
           </p>
-          <p className="mt-0.5 text-[10px] font-semibold text-neutral-500">
+          <p className="mt-0.5 truncate text-[10px] font-semibold text-neutral-500">
             {campaigns.length} campaign{campaigns.length === 1 ? "" : "s"} total
           </p>
         </div>
       </div>
 
-      {/* Sub-Navigation Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-neutral-200 bg-white p-1.5">
+      {/* Sub-Navigation Tabs: Create Ad | Campaigns | History & Receipts */}
+      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-neutral-200 bg-white p-1.5 sm:gap-1.5">
         {(
           [
             { id: "create", label: "Create Ad", icon: Sparkles },
@@ -870,7 +870,7 @@ export default function SponsoredAdsManager({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-extrabold transition ${
+              className={`flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-[11px] font-extrabold leading-tight transition sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2.5 sm:text-xs ${
                 active
                   ? "bg-neutral-950 text-white shadow-xs"
                   : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
@@ -881,7 +881,9 @@ export default function SponsoredAdsManager({
                   active ? "text-[#FCBC0C]" : "text-neutral-400"
                 }`}
               />
-              <span className="truncate">{tab.label}</span>
+              <span className="max-w-full whitespace-normal sm:truncate">
+                {tab.label}
+              </span>
             </button>
           );
         })}
@@ -891,10 +893,10 @@ export default function SponsoredAdsManager({
       {/* TAB 1: CREATE SPONSORED AD WITH LIVE PREVIEW BEFORE PAYMENT         */}
       {/* =================================================================== */}
       {activeTab === "create" && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
           <form
             onSubmit={handleOpenPreview}
-            className="space-y-5 rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs sm:p-6 lg:col-span-7"
+            className="min-w-0 space-y-5 rounded-3xl border border-neutral-200 bg-white p-4 shadow-2xs sm:p-6 lg:col-span-7"
           >
             <div>
               <h3 className="text-base font-extrabold text-neutral-950">
@@ -1099,7 +1101,7 @@ export default function SponsoredAdsManager({
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                 {(
                   [
                     { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
@@ -1114,18 +1116,20 @@ export default function SponsoredAdsManager({
                       key={item.id}
                       type="button"
                       onClick={() => handleSelectDestinationType(item.id)}
-                      className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-extrabold transition ${
+                      className={`flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center text-[11px] font-extrabold leading-tight transition sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2.5 sm:text-xs ${
                         active
                           ? "border-neutral-950 bg-neutral-950 text-white"
                           : "border-neutral-200 bg-[#FAFAF8] text-neutral-700 hover:border-neutral-400"
                       }`}
                     >
                       <Icon
-                        className={`h-3.5 w-3.5 ${
+                        className={`h-3.5 w-3.5 shrink-0 ${
                           active ? "text-[#FCBC0C]" : "text-neutral-400"
                         }`}
                       />
-                      <span>{item.label}</span>
+                      <span className="max-w-full whitespace-normal">
+                        {item.label}
+                      </span>
                     </button>
                   );
                 })}
@@ -1299,7 +1303,7 @@ export default function SponsoredAdsManager({
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                 {SPONSORED_AD_CAMPAIGN_IDS.map((id) => {
                   const plan = SPONSORED_AD_CAMPAIGNS[id];
                   const selected = campaignPlanId === id;
@@ -1309,23 +1313,23 @@ export default function SponsoredAdsManager({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => setCampaignPlanId(id)}
-                      className={`rounded-2xl border p-3.5 text-left transition ${
+                      className={`min-w-0 cursor-pointer rounded-2xl border p-3 text-left transition sm:p-3.5 ${
                         selected
                           ? "border-neutral-950 bg-amber-50 ring-2 ring-[#FCBC0C]/45"
                           : "border-neutral-200 bg-[#FAFAF8] hover:border-neutral-400"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <p className="text-xs font-extrabold capitalize text-neutral-950">
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <p className="text-[11px] font-extrabold capitalize leading-tight text-neutral-950 sm:text-xs">
                           {plan.label}
                         </p>
                         {id === "PROMO_7_DAYS" && (
-                          <span className="rounded-full bg-[#FCBC0C] px-2 py-0.5 text-[9px] font-black uppercase text-neutral-950">
+                          <span className="rounded-full bg-[#FCBC0C] px-1.5 py-0.5 text-[9px] font-black uppercase text-neutral-950 sm:px-2">
                             Popular
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-lg font-black text-neutral-950">
+                      <p className="mt-1.5 text-base font-black text-neutral-950 sm:text-lg">
                         ₦{plan.amount.toLocaleString("en-NG")}
                       </p>
                     </button>
@@ -1351,9 +1355,9 @@ export default function SponsoredAdsManager({
             <button
               type="submit"
               disabled={uploadingMedia || needsSignIn}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-neutral-950 py-3.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-neutral-800 disabled:opacity-50"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-neutral-950 px-4 py-3.5 text-center text-xs font-extrabold leading-snug text-white shadow-sm transition hover:bg-neutral-800 disabled:opacity-50"
             >
-              <Eye className="h-4 w-4 text-[#FCBC0C]" />
+              <Eye className="h-4 w-4 shrink-0 text-[#FCBC0C]" />
               <span>
                 Preview Ad Before Payment · ₦
                 {selectedPlan.amount.toLocaleString("en-NG")}
@@ -1362,8 +1366,8 @@ export default function SponsoredAdsManager({
           </form>
 
           {/* Sticky Live Feed Preview Column */}
-          <div className="space-y-4 lg:col-span-5">
-            <div className="sticky top-20 space-y-3 rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs">
+          <div className="min-w-0 space-y-4 lg:col-span-5">
+            <div className="sticky top-20 space-y-3 rounded-3xl border border-neutral-200 bg-white p-4 shadow-2xs sm:p-5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-neutral-950">
                   <Eye className="h-4 w-4 text-[#E5A00D]" />
@@ -1452,11 +1456,11 @@ export default function SponsoredAdsManager({
                 return (
                   <article
                     key={campaign.id}
-                    className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs space-y-4"
+                    className="space-y-4 rounded-3xl border border-neutral-200 bg-white p-4 shadow-2xs sm:p-5"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                       <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <span className="rounded-full bg-[#FCBC0C] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
                             Sponsored
                           </span>
@@ -1465,20 +1469,22 @@ export default function SponsoredAdsManager({
                           >
                             {statusInfo.label}
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-0.5 text-[10px] font-bold text-neutral-700">
-                            <MapPin className="h-3 w-3" />
-                            {(
-                              campaign.target_campuses &&
-                              campaign.target_campuses.length > 0
-                                ? campaign.target_campuses
-                                : [ALL_NIGERIA_CAMPUSES_VALUE]
-                            ).join(", ")}
+                          <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-0.5 text-[10px] font-bold text-neutral-700">
+                            <MapPin className="h-3 w-3 shrink-0" />
+                            <span className="truncate">
+                              {(
+                                campaign.target_campuses &&
+                                campaign.target_campuses.length > 0
+                                  ? campaign.target_campuses
+                                  : [ALL_NIGERIA_CAMPUSES_VALUE]
+                              ).join(", ")}
+                            </span>
                           </span>
                         </div>
-                        <h3 className="text-base font-extrabold text-neutral-950">
+                        <h3 className="break-words text-sm font-extrabold text-neutral-950 sm:text-base">
                           {campaign.brand_name || campaign.title}
                         </h3>
-                        <p className="text-xs text-neutral-500">
+                        <p className="text-[11px] leading-relaxed text-neutral-500 sm:text-xs">
                           {campaign.duration_days}-day promotion · ₦
                           {campaign.budget.toLocaleString("en-NG")}
                           {campaign.starts_at
@@ -1488,7 +1494,7 @@ export default function SponsoredAdsManager({
                       </div>
 
                       {/* Controls: Pause / Resume / Cancel / Verify / Receipt */}
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:justify-end sm:gap-2">
                         {campaign.status === "pending_payment" &&
                           campaign.payment_reference && (
                             <button
@@ -1601,14 +1607,14 @@ export default function SponsoredAdsManager({
                         <img
                           src={campaign.media_url}
                           alt={campaign.title}
-                          className="h-20 w-28 shrink-0 rounded-2xl border border-neutral-200 object-cover"
+                          className="h-40 w-full shrink-0 rounded-2xl border border-neutral-200 object-cover sm:h-20 sm:w-28"
                         />
                       )}
                       {campaign.media_url && campaign.media_type === "video" && (
                         <video
                           src={campaign.media_url}
                           muted
-                          className="h-20 w-28 shrink-0 rounded-2xl border border-neutral-200 bg-black object-cover"
+                          className="h-40 w-full shrink-0 rounded-2xl border border-neutral-200 bg-black object-cover sm:h-20 sm:w-28"
                         />
                       )}
                       <div className="min-w-0 flex-1 space-y-1">
@@ -1683,19 +1689,19 @@ export default function SponsoredAdsManager({
       {/* TAB 3: CAMPAIGN HISTORY & PAYMENT RECEIPTS                          */}
       {/* =================================================================== */}
       {activeTab === "history" && (
-        <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+        <section className="space-y-4 rounded-3xl border border-neutral-200 bg-white p-4 shadow-2xs sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
               <h3 className="flex items-center gap-2 text-sm font-extrabold text-neutral-950">
-                <ReceiptText className="h-4 w-4 text-[#E5A00D]" />
+                <ReceiptText className="h-4 w-4 shrink-0 text-[#E5A00D]" />
                 <span>Campaign History &amp; Receipts</span>
               </h3>
-              <p className="mt-0.5 text-xs text-neutral-500">
+              <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
                 Complete audit trail of your Sponsored Ads spend, Paystack
                 references, dates, and printable receipts.
               </p>
             </div>
-            <span className="rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-bold text-neutral-700">
+            <span className="shrink-0 rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-bold text-neutral-700">
               {campaigns.length} record{campaigns.length === 1 ? "" : "s"}
             </span>
           </div>
@@ -1706,7 +1712,7 @@ export default function SponsoredAdsManager({
               <span>Loading receipts...</span>
             </div>
           ) : campaigns.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-neutral-200 bg-[#FAFAF8] p-8 text-center text-xs text-neutral-500">
+            <div className="rounded-2xl border border-dashed border-neutral-200 bg-[#FAFAF8] p-6 text-center text-xs leading-relaxed text-neutral-500 sm:p-8">
               No Sponsored Ad receipts yet. Once you launch a campaign, your
               Paystack receipt will be stored here.
             </div>
@@ -1722,11 +1728,11 @@ export default function SponsoredAdsManager({
                 return (
                   <div
                     key={campaign.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] px-4 py-3.5"
+                    className="flex flex-col gap-3 rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-4"
                   >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-extrabold text-neutral-950">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span className="break-words text-xs font-extrabold text-neutral-950">
                           {campaign.brand_name || campaign.title} ·{" "}
                           {campaign.duration_days}-day promotion
                         </span>
@@ -1751,14 +1757,14 @@ export default function SponsoredAdsManager({
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-neutral-500">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-snug text-neutral-500">
                         <span className="font-semibold text-neutral-700">
                           {campaign.payment?.paid_at ? "Paid: " : "Created: "}
                           {formatDateTime(
                             campaign.payment?.paid_at || campaign.created_at
                           )}
                         </span>
-                        <span>
+                        <span className="break-words">
                           Campus:{" "}
                           {(campaign.target_campuses &&
                           campaign.target_campuses.length > 0
@@ -1767,39 +1773,43 @@ export default function SponsoredAdsManager({
                           ).join(", ")}
                         </span>
                         {campaign.payment_reference && (
-                          <span className="font-mono text-[10px]">
+                          <span className="break-all font-mono text-[10px]">
                             Ref: {campaign.payment_reference}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-neutral-200/70 pt-2.5 sm:justify-end sm:border-t-0 sm:pt-0">
                       <span className="text-sm font-black text-neutral-950">
                         ₦{campaign.budget.toLocaleString("en-NG")}
                       </span>
-                      {!isPaid && campaign.payment_reference && (
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        {!isPaid && campaign.payment_reference && (
+                          <button
+                            type="button"
+                            disabled={verifyingRef !== ""}
+                            onClick={() =>
+                              void handleManualVerify(
+                                campaign.payment_reference!
+                              )
+                            }
+                            className="cursor-pointer rounded-full bg-neutral-950 px-3 py-1.5 text-[11px] font-extrabold text-white"
+                          >
+                            {verifyingRef === campaign.payment_reference
+                              ? "Verifying..."
+                              : "Verify"}
+                          </button>
+                        )}
                         <button
                           type="button"
-                          disabled={verifyingRef !== ""}
-                          onClick={() =>
-                            void handleManualVerify(campaign.payment_reference!)
-                          }
-                          className="rounded-full bg-neutral-950 px-3 py-1.5 text-[11px] font-extrabold text-white"
+                          onClick={() => setReceiptCampaign(campaign)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-[11px] font-extrabold text-neutral-900 hover:bg-neutral-50"
                         >
-                          {verifyingRef === campaign.payment_reference
-                            ? "Verifying..."
-                            : "Verify"}
+                          <ReceiptText className="h-3 w-3" />
+                          <span>View Receipt</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setReceiptCampaign(campaign)}
-                        className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-[11px] font-extrabold text-neutral-900 hover:bg-neutral-50"
-                      >
-                        <ReceiptText className="h-3 w-3" />
-                        <span>View Receipt</span>
-                      </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -1878,12 +1888,12 @@ export default function SponsoredAdsManager({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2.5">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-2.5">
               <button
                 type="button"
                 disabled={checkoutBusy}
                 onClick={() => setPreviewModalOpen(false)}
-                className="rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-xs font-extrabold text-neutral-800 hover:bg-neutral-50"
+                className="w-full cursor-pointer rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-center text-xs font-extrabold text-neutral-800 hover:bg-neutral-50 sm:w-auto"
               >
                 Edit Ad
               </button>
@@ -1891,7 +1901,7 @@ export default function SponsoredAdsManager({
                 type="button"
                 disabled={checkoutBusy}
                 onClick={() => void handlePayWithPaystack()}
-                className="inline-flex items-center gap-2 rounded-full bg-[#FCBC0C] px-6 py-2.5 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#eab00a] disabled:opacity-60"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FCBC0C] px-6 py-2.5 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#eab00a] disabled:opacity-60 sm:w-auto"
               >
                 {checkoutBusy ? (
                   <>
@@ -2019,7 +2029,7 @@ export default function SponsoredAdsManager({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2 text-xs font-extrabold text-white hover:bg-neutral-800"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-neutral-800 sm:w-auto sm:py-2"
               >
                 <Printer className="h-3.5 w-3.5 text-[#FCBC0C]" />
                 <span>Print / Save PDF</span>

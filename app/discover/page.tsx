@@ -442,7 +442,7 @@ function DiscoverBusinessesContent() {
           <button
             type="button"
             onClick={() => setDiscoverView("businesses")}
-            className={`inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-[11px] font-extrabold transition sm:px-3 sm:text-xs ${
+            className={`flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-[11px] font-extrabold leading-tight transition sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2.5 sm:text-xs ${
               discoverView === "businesses"
                 ? "bg-neutral-950 text-white shadow-xs"
                 : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
@@ -455,13 +455,13 @@ function DiscoverBusinessesContent() {
                   : "text-neutral-400"
               }`}
             />
-            <span className="truncate">Businesses</span>
+            <span className="max-w-full sm:truncate">Businesses</span>
           </button>
 
           <button
             type="button"
             onClick={() => setDiscoverView("events")}
-            className={`inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-[11px] font-extrabold transition sm:px-3 sm:text-xs ${
+            className={`flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-[11px] font-extrabold leading-tight transition sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2.5 sm:text-xs ${
               discoverView === "events"
                 ? "bg-neutral-950 text-white shadow-xs"
                 : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
@@ -474,13 +474,13 @@ function DiscoverBusinessesContent() {
                   : "text-neutral-400"
               }`}
             />
-            <span className="truncate">Campus Events</span>
+            <span className="max-w-full sm:truncate">Campus Events</span>
           </button>
 
           <button
             type="button"
             onClick={() => setDiscoverView("ads")}
-            className={`inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-[11px] font-extrabold transition sm:px-3 sm:text-xs ${
+            className={`flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-[11px] font-extrabold leading-tight transition sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2.5 sm:text-xs ${
               discoverView === "ads"
                 ? "bg-neutral-950 text-white shadow-xs"
                 : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
@@ -491,7 +491,7 @@ function DiscoverBusinessesContent() {
                 discoverView === "ads" ? "text-[#FCBC0C]" : "text-neutral-400"
               }`}
             />
-            <span className="truncate">Sponsored Ads</span>
+            <span className="max-w-full sm:truncate">Sponsored Ads</span>
           </button>
         </div>
 
