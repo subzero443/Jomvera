@@ -95,6 +95,14 @@ function LoginForm() {
         );
       }
 
+      try {
+        window.sessionStorage.removeItem(
+          "jomvera_verified_creator_banner_dismissed"
+        );
+      } catch {
+        // Ignore storage restrictions
+      }
+
       const destination = redirectTarget || data.redirectPath || "/home";
       const userKey = String(
         data.user?.id || data.profile?.handle || email.trim().toLowerCase()

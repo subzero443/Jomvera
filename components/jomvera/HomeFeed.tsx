@@ -43,6 +43,9 @@ const REPORT_REASONS = [
   "Other policy violation",
 ];
 
+const VERIFIED_CREATOR_BANNER_DISMISSED_KEY =
+  "jomvera_verified_creator_banner_dismissed";
+
 const subscribeToHydration = () => () => {};
 const getHydrationSnapshot = () => true;
 const getServerHydrationSnapshot = () => false;
@@ -242,6 +245,45 @@ export default function HomeFeedPage() {
   const [serverHasMore, setServerHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [signedInProfileSynced, setSignedInProfileSynced] = useState(false);
+  const [verifiedBannerDismissed, setVerifiedBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (
+        window.sessionStorage.getItem(VERIFIED_CREATOR_BANNER_DISMISSED_KEY) ===
+        "1"
+      ) {
+        setVerifiedBannerDismissed(true);
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+    const handleDismissSync = () => setVerifiedBannerDismissed(true);
+    window.addEventListener(
+      "jomvera:verified-banner-dismissed",
+      handleDismissSync
+    );
+    return () => {
+      window.removeEventListener(
+        "jomvera:verified-banner-dismissed",
+        handleDismissSync
+      );
+    };
+  }, []);
+
+  const handleDismissVerifiedBanner = () => {
+    setVerifiedBannerDismissed(true);
+    try {
+      window.sessionStorage.setItem(
+        VERIFIED_CREATOR_BANNER_DISMISSED_KEY,
+        "1"
+      );
+    } catch {
+      // Ignore storage restrictions
+    }
+    window.dispatchEvent(new CustomEvent("jomvera:verified-banner-dismissed"));
+  };
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -393,6 +435,7 @@ export default function HomeFeedPage() {
         );
         socialStore.saveSettings(updatedSettings);
         setSettings(updatedSettings);
+        setSignedInProfileSynced(true);
       } catch {
         // Ignore transient profile sync errors on home feed
       }
@@ -1068,6 +1111,40 @@ export default function HomeFeedPage() {
           </form>
         )}
       </div>
+
+      {/* Become a Verified Creator Banner (always shows on sign-in for unverified users, dismissible with X) */}
+      {signedInProfileSynced &&
+        !settings.isVerified &&
+        !verifiedBannerDismissed && (
+          <div className="px-3 pt-3 sm:px-4">
+            <div className="relative flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/75 p-4 shadow-2xs">
+              <div className="min-w-0 flex-1 pr-7">
+                <p className="text-xs font-extrabold text-neutral-950">
+                  Become a Verified Creator
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
+                  Get verified with the Yellow badge, get more followers, and
+                  become a creator on Jomvera with Creator Pro (₦3,500/mo).
+                </p>
+              </div>
+              <Link
+                href="/subscriptions"
+                className="shrink-0 rounded-full bg-neutral-950 px-4 py-2 text-[11px] font-bold text-white transition hover:bg-neutral-800"
+              >
+                Get Verified
+              </Link>
+              <button
+                type="button"
+                onClick={handleDismissVerifiedBanner}
+                aria-label="Close verified creator banner"
+                title="Dismiss"
+                className="absolute right-2.5 top-2.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-amber-200/80 bg-white/90 text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
 
       {/* Feed Stream */}
       {paginatedPosts.length === 0 ? (

@@ -515,8 +515,19 @@ html.dark [class~="bg-white/90"] {
 
 html.dark [class~="bg-white/80"],
 html.dark [class~="bg-white/82"],
-html.dark [class~="bg-white/75"] {
-  background-color: rgba(18, 18, 23, 0.88) !important;
+html.dark [class~="bg-white/75"],
+html.dark [class~="bg-white/70"],
+html.dark [class~="bg-white/60"],
+html.dark [class~="bg-white/50"],
+html.dark [class~="bg-white/45"] {
+  background-color: rgba(18, 18, 23, 0.92) !important;
+}
+
+/* Profile Header Card in Dark Mode — sleek obsidian glass matching midnight theme */
+html.dark .jomvera-profile-header-card {
+  background-color: rgba(18, 18, 24, 0.94) !important;
+  border-color: #272732 !important;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55) !important;
 }
 
 html.dark [class~="bg-neutral-50"],
@@ -584,7 +595,9 @@ html.dark [class~="bg-emerald-100"] {
   background-color: rgba(16, 185, 129, 0.16) !important;
 }
 
-html.dark [class~="bg-sky-50"] {
+html.dark [class~="bg-sky-50"],
+html.dark [class~="bg-blue-50"],
+html.dark [class*="bg-blue-50/"] {
   background-color: rgba(14, 165, 233, 0.16) !important;
 }
 
@@ -792,7 +805,8 @@ html.dark [class~="ring-white/80"] {
 }
 
 html.dark [class~="border-white"],
-html.dark [class~="border-white/80"] {
+html.dark [class~="border-white/80"],
+html.dark [class~="border-white/75"] {
   border-color: #26262f !important;
 }
 

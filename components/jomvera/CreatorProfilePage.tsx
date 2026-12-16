@@ -91,6 +91,9 @@ interface InboxConversation {
 
 type ProfileTab = "posts" | "reposts" | "likes" | "saved";
 
+const VERIFIED_CREATOR_BANNER_DISMISSED_KEY =
+  "jomvera_verified_creator_banner_dismissed";
+
 const subscribeToHydration = () => () => {};
 const getHydrationSnapshot = () => true;
 const getServerHydrationSnapshot = () => false;
@@ -141,6 +144,44 @@ function CreatorProfileContent({
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  const [verifiedBannerDismissed, setVerifiedBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (
+        window.sessionStorage.getItem(VERIFIED_CREATOR_BANNER_DISMISSED_KEY) ===
+        "1"
+      ) {
+        setVerifiedBannerDismissed(true);
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+    const handleDismissSync = () => setVerifiedBannerDismissed(true);
+    window.addEventListener(
+      "jomvera:verified-banner-dismissed",
+      handleDismissSync
+    );
+    return () => {
+      window.removeEventListener(
+        "jomvera:verified-banner-dismissed",
+        handleDismissSync
+      );
+    };
+  }, []);
+
+  const handleDismissVerifiedBanner = () => {
+    setVerifiedBannerDismissed(true);
+    try {
+      window.sessionStorage.setItem(
+        VERIFIED_CREATOR_BANNER_DISMISSED_KEY,
+        "1"
+      );
+    } catch {
+      // Ignore storage restrictions
+    }
+    window.dispatchEvent(new CustomEvent("jomvera:verified-banner-dismissed"));
+  };
 
   const handleMobileLogout = async () => {
     if (loggingOut) return;
@@ -1221,7 +1262,7 @@ function CreatorProfileContent({
           </div>
         </div>
 
-        <section className="relative mx-2 -mt-12 rounded-[2rem] border border-white/75 bg-white/70 p-4 shadow-[0_24px_70px_rgba(15,23,42,0.14)] backdrop-blur-2xl sm:mx-5 sm:-mt-16 sm:p-6">
+        <section className="jomvera-profile-header-card relative mx-2 -mt-12 rounded-[2rem] border border-white/75 bg-white/70 p-4 shadow-[0_24px_70px_rgba(15,23,42,0.14)] backdrop-blur-2xl sm:mx-5 sm:-mt-16 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             {/* Square-rounded brand avatar for Verified Business Profiles (X / Moniepoint style), circle for personal/creator accounts */}
             <button
@@ -1445,15 +1486,15 @@ function CreatorProfileContent({
             </button>
           </div>
 
-          {isOwner && (
+          {isOwner && (profile.isVerified || !verifiedBannerDismissed) && (
             <div
-              className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${
+              className={`relative mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${
                 profile.isBusinessVerified
                   ? "border-blue-200 bg-blue-50/75"
                   : "border-amber-200 bg-amber-50/70"
               }`}
             >
-              <div>
+              <div className={`min-w-0 flex-1 ${!profile.isVerified ? "pr-7" : ""}`}>
                 <p className="text-xs font-extrabold text-neutral-950">
                   {profile.isBusinessVerified
                     ? "Verified Business Profile active"
@@ -1461,7 +1502,7 @@ function CreatorProfileContent({
                       ? "Verified subscription active"
                       : "Become a Verified Creator"}
                 </p>
-                <p className="mt-1 text-[11px] text-neutral-600">
+                <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
                   {profile.isBusinessVerified
                     ? `Your account runs as a Verified Business Profile${profile.businessCategory ? ` (${profile.businessCategory})` : ""} with the square brand avatar & royal blue badge.`
                     : profile.isVerified
@@ -1473,24 +1514,37 @@ function CreatorProfileContent({
                         : "Get verified with the Yellow badge, get more followers, and become a creator on Jomvera with Creator Pro (₦3,500/mo)."}
                 </p>
               </div>
-              <Link
-                href={
-                  profile.isBusinessVerified || !BUSINESS_SUBSCRIPTION_ENABLED
-                    ? "/subscriptions"
-                    : "/subscriptions#business-profile"
-                }
-                className={`rounded-full px-4 py-2 text-[11px] font-bold text-white ${
-                  profile.isBusinessVerified
-                    ? "bg-[#2563EB] hover:bg-[#1D4ED8]"
-                    : "bg-neutral-950 hover:bg-neutral-800"
-                }`}
-              >
-                {profile.isVerified
-                  ? "Manage subscriptions"
-                  : BUSINESS_SUBSCRIPTION_ENABLED
-                    ? "Turn into Business / Subscribe"
-                    : "Get Verified"}
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={
+                    profile.isBusinessVerified || !BUSINESS_SUBSCRIPTION_ENABLED
+                      ? "/subscriptions"
+                      : "/subscriptions#business-profile"
+                  }
+                  className={`rounded-full px-4 py-2 text-[11px] font-bold text-white transition ${
+                    profile.isBusinessVerified
+                      ? "bg-[#2563EB] hover:bg-[#1D4ED8]"
+                      : "bg-neutral-950 hover:bg-neutral-800"
+                  }`}
+                >
+                  {profile.isVerified
+                    ? "Manage subscriptions"
+                    : BUSINESS_SUBSCRIPTION_ENABLED
+                      ? "Turn into Business / Subscribe"
+                      : "Get Verified"}
+                </Link>
+              </div>
+              {!profile.isVerified && (
+                <button
+                  type="button"
+                  onClick={handleDismissVerifiedBanner}
+                  aria-label="Close verified creator banner"
+                  title="Dismiss"
+                  className="absolute right-2.5 top-2.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-amber-200/80 bg-white/90 text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           )}
         </section>

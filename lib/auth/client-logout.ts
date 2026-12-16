@@ -35,6 +35,9 @@ export async function performClientLogout(): Promise<void> {
 
   try {
     window.sessionStorage.removeItem(SUBSCRIPTION_PROMPT_SESSION_KEY);
+    window.sessionStorage.removeItem(
+      "jomvera_verified_creator_banner_dismissed"
+    );
   } catch {
     // Ignore restricted storage environments
   }
