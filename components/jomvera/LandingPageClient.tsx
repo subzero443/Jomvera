@@ -28,8 +28,8 @@ import {
   X,
 } from "lucide-react";
 
-const FEATURED_PHOTO_OPPORTUNITIES = OPPORTUNITIES.filter((opp) =>
-  Boolean(opp.mediaImage)
+const FEATURED_PHOTO_OPPORTUNITIES = OPPORTUNITIES.filter(
+  (opp) => opp.id !== "canada-scholarship" && Boolean(opp.mediaImage)
 ).slice(0, 2);
 
 const HERO_COPY = [
