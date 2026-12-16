@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendPushToUser } from "@/lib/notifications/web-push-sender";
 
 const SOCIAL_NOTIFICATION_TYPES = [
   "follow",
@@ -245,8 +246,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const pushResult = await sendPushToUser(user.id, {
+      title,
+      body: message,
+      url: "/notifications",
+      tag: `test-${data.id}`,
+      topic: "activity",
+    });
+
     return NextResponse.json(
-      { success: true, notification: data },
+      { success: true, notification: data, push: pushResult },
       { status: 201, headers: { "Cache-Control": "no-store" } }
     );
   } catch (error: unknown) {

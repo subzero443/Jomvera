@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendPushToUser } from "@/lib/notifications/web-push-sender";
 
 export type SocialNotificationType =
   | "follow"
@@ -49,6 +50,21 @@ export async function ensureSocialNotification(
     }
 
     const { data: existing } = await existingQuery.maybeSingle();
+    const { data: actorProfile } = await admin
+      .from("profiles")
+      .select("handle, full_name")
+      .eq("id", input.actorId)
+      .maybeSingle();
+    const actorLabel = actorProfile?.handle
+      ? `@${actorProfile.handle}`
+      : actorProfile?.full_name || "Someone";
+    const pushBody = input.message.startsWith("@")
+      ? input.message
+      : `${actorLabel} ${input.message}`;
+    const pushUrl = input.postId
+      ? `/post/${encodeURIComponent(input.postId)}`
+      : "/activity";
+
     if (existing) {
       // Upgrade generic trigger message (e.g. "commented on your post.") with richer context
       if (
@@ -61,6 +77,13 @@ export async function ensureSocialNotification(
           .update({ title: input.title, message: input.message, is_read: false })
           .eq("id", existing.id);
       }
+      await sendPushToUser(input.userId, {
+        title: input.title,
+        body: pushBody,
+        url: pushUrl,
+        tag: `${input.type}-${input.postId || input.actorId}`,
+        topic: "activity",
+      });
       return;
     }
 
@@ -75,6 +98,14 @@ export async function ensureSocialNotification(
         is_read: false,
       },
     ]);
+
+    await sendPushToUser(input.userId, {
+      title: input.title,
+      body: pushBody,
+      url: pushUrl,
+      tag: `${input.type}-${input.postId || input.actorId}`,
+      topic: "activity",
+    });
   } catch {
     // Non-fatal; never block user action if notification insert fails
   }

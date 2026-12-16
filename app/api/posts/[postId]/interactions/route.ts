@@ -6,6 +6,7 @@ import {
   ensureSocialNotification,
   notifyMentionedHandles,
 } from "@/lib/notifications/social-notifications";
+import { maybeNotifyTrendingPost } from "@/lib/notifications/trending-notifier";
 
 type RouteContext = {
   params: Promise<{ postId: string }>;
@@ -153,6 +154,10 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
           message:
             action === "like" ? "liked your post" : "reposted your post",
         });
+      }
+
+      if (body.enabled) {
+        void maybeNotifyTrendingPost(postId);
       }
 
       return NextResponse.json({
@@ -304,6 +309,9 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
           excludeUserIds: postRow?.author_id ? [postRow.author_id] : [],
         });
       }
+
+      // Check if this post just crossed a trending engagement threshold
+      void maybeNotifyTrendingPost(postId);
 
       return NextResponse.json(
         { comment, commentsCount: exactComments ?? 0 },

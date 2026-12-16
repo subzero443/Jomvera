@@ -2,17 +2,36 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-function normalizeDeviceType(raw: unknown): "mobile" | "tablet" | "desktop" {
-  if (raw === "mobile" || raw === "tablet" || raw === "desktop") {
+const ALL_PUSH_TOPICS = [
+  "posts",
+  "opportunities",
+  "events",
+  "activity",
+  "payments",
+  "trending",
+  "reengagement",
+];
+
+function normalizeDeviceType(
+  raw: unknown
+): "ios" | "ipados" | "android" | "mobile" | "tablet" | "desktop" {
+  if (
+    raw === "ios" ||
+    raw === "ipados" ||
+    raw === "android" ||
+    raw === "mobile" ||
+    raw === "tablet" ||
+    raw === "desktop"
+  ) {
     return raw;
   }
   return "desktop";
 }
 
 function normalizeTopics(raw: unknown): string[] {
-  const allowed = new Set(["posts", "opportunities", "events", "activity"]);
+  const allowed = new Set(ALL_PUSH_TOPICS);
   if (!Array.isArray(raw)) {
-    return ["posts", "opportunities", "events", "activity"];
+    return [...ALL_PUSH_TOPICS];
   }
   const filtered = raw
     .filter((item): item is string => typeof item === "string")
@@ -20,7 +39,7 @@ function normalizeTopics(raw: unknown): string[] {
     .filter((item) => allowed.has(item));
   return filtered.length > 0
     ? Array.from(new Set(filtered))
-    : ["posts", "opportunities", "events", "activity"];
+    : [...ALL_PUSH_TOPICS];
 }
 
 function isMissingTableError(error: { code?: string; message?: string } | null): boolean {
@@ -86,6 +105,7 @@ export async function POST(request: NextRequest) {
     const topics = normalizeTopics(body.topics);
     const userAgent = request.headers.get("user-agent")?.slice(0, 300) || null;
 
+    const nowIso = new Date().toISOString();
     const admin = createAdminClient();
     const { error } = await admin.from("push_subscriptions").upsert(
       {
@@ -96,7 +116,8 @@ export async function POST(request: NextRequest) {
         device_type: deviceType,
         topics,
         user_agent: userAgent,
-        updated_at: new Date().toISOString(),
+        last_seen_at: nowIso,
+        updated_at: nowIso,
       },
       { onConflict: "endpoint" }
     );

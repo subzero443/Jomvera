@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendPushToUser } from "@/lib/notifications/web-push-sender";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -470,6 +471,23 @@ export async function POST(request: NextRequest) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
+
+    const { data: senderProfile } = await admin
+      .from("profiles")
+      .select("handle, full_name")
+      .eq("id", user.id)
+      .maybeSingle();
+    const senderLabel = senderProfile?.handle
+      ? `@${senderProfile.handle}`
+      : senderProfile?.full_name || "Someone";
+
+    void sendPushToUser(recipient.id, {
+      title: "New Inbox Message on Jomvera",
+      body: `${senderLabel} sent you a new encrypted message.`,
+      url: "/messages",
+      tag: `dm-${data.id}`,
+      topic: "activity",
+    });
 
     return NextResponse.json(
       {

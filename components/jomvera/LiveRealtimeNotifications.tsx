@@ -15,20 +15,38 @@ interface LiveToastItem {
   kind: "activity" | "message" | "feed";
 }
 
-function detectDeviceType(): "mobile" | "tablet" | "desktop" {
+function detectDeviceType():
+  | "ios"
+  | "ipados"
+  | "android"
+  | "mobile"
+  | "tablet"
+  | "desktop" {
   if (typeof window === "undefined") return "desktop";
   const ua = navigator.userAgent.toLowerCase();
   const isIpad =
     /ipad/.test(ua) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (isIpad || /tablet|playbook|silk/.test(ua)) return "tablet";
-  if (/mobi|android|iphone|ipod/.test(ua) || window.innerWidth < 640) {
+  if (isIpad) return "ipados";
+  if (/iphone|ipod/.test(ua)) return "ios";
+  if (/android/.test(ua)) return "android";
+  if (/tablet|playbook|silk/.test(ua)) return "tablet";
+  if (/mobi/.test(ua) || window.innerWidth < 640) {
     return "mobile";
   }
   if (window.innerWidth <= 1024 && navigator.maxTouchPoints > 0) {
     return "tablet";
   }
   return "desktop";
+}
+
+function isStandalonePwa(): boolean {
+  if (typeof window === "undefined") return false;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  return (
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    Boolean(nav.standalone)
+  );
 }
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -69,6 +87,14 @@ function formatActivityTitle(type: string): string {
       return "Someone reposted your post";
     case "mention":
       return "You were mentioned on Jomvera";
+    case "success":
+      return "Payment Confirmed on Jomvera";
+    case "info":
+      return "Trending on Jomvera";
+    case "opportunity":
+      return "New Opportunity on Jomvera";
+    case "event":
+      return "Campus Event Alert";
     default:
       return "New Activity on Jomvera";
   }
@@ -79,6 +105,7 @@ function LiveRealtimeNotificationsInner() {
   const router = useRouter();
   const [liveToast, setLiveToast] = useState<LiveToastItem | null>(null);
   const [showEnablePrompt, setShowEnablePrompt] = useState(false);
+  const [showIosInstallGuide, setShowIosInstallGuide] = useState(false);
   const [enablingAlerts, setEnablingAlerts] = useState(false);
 
   const swRegRef = useRef<ServiceWorkerRegistration | null>(null);
@@ -198,7 +225,15 @@ function LiveRealtimeNotificationsInner() {
           p256dh,
           auth,
           deviceType: detectDeviceType(),
-          topics: ["posts", "opportunities", "events", "activity"],
+          topics: [
+            "posts",
+            "opportunities",
+            "events",
+            "activity",
+            "payments",
+            "trending",
+            "reengagement",
+          ],
         }),
       });
     } catch {
@@ -319,8 +354,8 @@ function LiveRealtimeNotificationsInner() {
     window.addEventListener("jomvera:send-test-notification", onTestNotification);
 
     const promptTimer = window.setTimeout(() => {
-      if (!("Notification" in window)) return;
-      if (Notification.permission !== "default") return;
+      const device = detectDeviceType();
+      const isAppleMobile = device === "ios" || device === "ipados";
       let dismissed = false;
       let hasCookieDecision = false;
       try {
@@ -333,9 +368,17 @@ function LiveRealtimeNotificationsInner() {
       }
       // On landing page `/`, avoid overlapping the initial CookieConsentBanner until accepted/declined
       if (pathname === "/" && !hasCookieDecision) return;
-      if (!dismissed) {
-        setShowEnablePrompt(true);
+      if (dismissed) return;
+
+      // On iPhone & iPad Safari, Apple requires Add to Home Screen (PWA) to unlock Web Push
+      if (isAppleMobile && !isStandalonePwa()) {
+        setShowIosInstallGuide(true);
+        return;
       }
+
+      if (!("Notification" in window)) return;
+      if (Notification.permission !== "default") return;
+      setShowEnablePrompt(true);
     }, 2400);
 
     return () => {
@@ -518,7 +561,7 @@ function LiveRealtimeNotificationsInner() {
               event: "INSERT",
               schema: "public",
               table: "direct_messages",
-              filter: `receiver_id=eq.${currentUserId}`,
+              filter: `recipient_id=eq.${currentUserId}`,
             },
             (payload) => {
               const row = payload.new as { id?: string; content?: string };
@@ -659,7 +702,43 @@ function LiveRealtimeNotificationsInner() {
         </div>
       )}
 
-      {/* Responsive All-Device Live Notification Permission Banner (Guests & Members) */}
+      {/* iPhone & iPad Add-to-Home-Screen Guide to Unlock Apple Web Push */}
+      {showIosInstallGuide && !liveToast && (
+        <div
+          role="dialog"
+          aria-label="Enable Jomvera notifications on iPhone or iPad"
+          className="fixed bottom-16 left-3 right-3 z-[90] mx-auto flex max-w-md items-start justify-between gap-2.5 rounded-2xl border border-amber-200 bg-white/95 p-3.5 shadow-[0_18px_45px_-12px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:bottom-5 sm:left-5 sm:right-auto sm:mx-0 sm:w-96"
+        >
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-[#FCBC0C]">
+              <Bell className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-neutral-950">
+                Get Jomvera Alerts on iPhone &amp; iPad
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-600">
+                Tap Safari&apos;s <strong>Share</strong> button, then choose{" "}
+                <strong>Add to Home Screen</strong> to receive follows, payments,
+                trending posts &amp; live alerts.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setShowIosInstallGuide(false);
+              dismissPrompt();
+            }}
+            aria-label="Dismiss iPhone and iPad notification guide"
+            className="shrink-0 cursor-pointer rounded-full p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Responsive All-Device Live Notification Permission Banner (iPhone PWA, iPad PWA, Android & Desktop) */}
       {showEnablePrompt && !liveToast && (
         <div
           role="dialog"

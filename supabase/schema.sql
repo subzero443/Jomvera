@@ -3093,3 +3093,31 @@ begin
     end loop;
   end if;
 end $$;
+
+-- Cross-device Web Push Subscriptions (iPhone iOS PWA, iPadOS PWA, Android, Laptop/Desktop)
+create table if not exists public.push_subscriptions (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references public.profiles(id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  device_type text not null default 'desktop',
+  topics text[] not null default array['posts', 'opportunities', 'events', 'activity', 'payments', 'trending', 'reengagement'],
+  user_agent text,
+  last_seen_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  last_reengaged_at timestamp with time zone,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.push_subscriptions add column if not exists last_seen_at timestamp with time zone default timezone('utc'::text, now()) not null;
+alter table public.push_subscriptions add column if not exists last_reengaged_at timestamp with time zone;
+
+create index if not exists idx_push_subscriptions_user on public.push_subscriptions(user_id);
+create index if not exists idx_push_subscriptions_last_seen on public.push_subscriptions(last_seen_at);
+
+alter table public.push_subscriptions enable row level security;
+
+drop policy if exists "Users manage their own push subscriptions" on public.push_subscriptions;
+create policy "Users manage their own push subscriptions"
+  on public.push_subscriptions for all using (auth.uid() = user_id);

@@ -13,6 +13,7 @@ import {
   normalizeTargetCampusInput,
 } from "@/lib/sponsored-ads";
 import { extractHashtags, extractMentions } from "@/lib/jomvera-social";
+import { sendPushToUser } from "@/lib/notifications/web-push-sender";
 
 export interface StoredPaymentRecord {
   id: string;
@@ -295,14 +296,23 @@ export async function fulfillSponsoredAdPayment(
   }
 
   if (!wasAlreadyPaid) {
+    const adTitle = "Sponsored Ad Campaign Active!";
+    const adMessage = `Your ${campaign.label} (₦${campaign.amount.toLocaleString("en-NG")}) for ${brandName} targeting ${targetCampus} is now live on Jomvera.`;
     await admin.from("notifications").insert([
       {
         user_id: payment.user_id,
-        title: "Sponsored Ad Campaign Active!",
-        message: `Your ${campaign.label} (₦${campaign.amount.toLocaleString("en-NG")}) for ${brandName} targeting ${targetCampus} is now live on Jomvera.`,
+        title: adTitle,
+        message: adMessage,
         type: "success",
       },
     ]);
+    await sendPushToUser(payment.user_id, {
+      title: adTitle,
+      body: adMessage,
+      url: publishedPostId ? `/post/${encodeURIComponent(publishedPostId)}` : "/ads",
+      tag: `payment-${payment.reference}`,
+      topic: "payments",
+    });
   }
 
   return {
@@ -485,18 +495,29 @@ export async function fulfillSubscriptionPayment(
     }
 
     if (!wasAlreadyPaid) {
+      const bizTitle = isPremiumListing
+        ? "Premium Campus Business Live!"
+        : "Campus Business Profile Live!";
+      const bizMessage = `${businessName} is now live and verified in the Campus Businesses feed on your ${
+        isPremiumListing ? "Premium" : "Basic"
+      } (${formattedPrice}) plan.`;
       await admin.from("notifications").insert([
         {
           user_id: payment.user_id,
-          title: isPremiumListing
-            ? "Premium Campus Business Live!"
-            : "Campus Business Profile Live!",
-          message: `${businessName} is now live and verified in the Campus Businesses feed on your ${
-            isPremiumListing ? "Premium" : "Basic"
-          } (${formattedPrice}) plan.`,
+          title: bizTitle,
+          message: bizMessage,
           type: "success",
         },
       ]);
+      await sendPushToUser(payment.user_id, {
+        title: bizTitle,
+        body: bizMessage,
+        url: businessSlug
+          ? `/discover/${encodeURIComponent(businessSlug)}`
+          : "/discover",
+        tag: `payment-${payment.reference}`,
+        topic: "payments",
+      });
     }
 
     return {
@@ -559,20 +580,29 @@ export async function fulfillSubscriptionPayment(
   }
 
   if (!wasAlreadyPaid) {
+    const subTitle =
+      planTier === "BUSINESS"
+        ? "Business Profile Activated!"
+        : "Creator Pro Activated! Light Yellow Badge Awarded";
+    const subMessage =
+      planTier === "BUSINESS"
+        ? "Your Jomvera Business Profile subscription is now active with a verified blue business badge."
+        : `Your ${plan.name} (₦3,500/month) plan is now active! Your Light Yellow verified badge, priority campus audience reach, and Creator Studio analytics are unlocked.`;
     await admin.from("notifications").insert([
       {
         user_id: payment.user_id,
-        title:
-          planTier === "BUSINESS"
-            ? "Business Profile Activated!"
-            : "Creator Pro Activated! Light Yellow Badge Awarded",
-        message:
-          planTier === "BUSINESS"
-            ? "Your Jomvera Business Profile subscription is now active with a verified blue business badge."
-            : `Your ${plan.name} (₦3,500/month) plan is now active! Your Light Yellow verified badge, priority campus audience reach, and Creator Studio analytics are unlocked.`,
+        title: subTitle,
+        message: subMessage,
         type: "success",
       },
     ]);
+    await sendPushToUser(payment.user_id, {
+      title: subTitle,
+      body: subMessage,
+      url: "/subscriptions",
+      tag: `payment-${payment.reference}`,
+      topic: "payments",
+    });
   }
 
   return {
@@ -764,14 +794,23 @@ export async function fulfillSponsoredEventPayment(
   }
 
   if (!wasAlreadyPaid) {
+    const evtTitle = "Sponsored Campus Event Live!";
+    const evtMessage = `"${title}" is now live as a 7-day Sponsored Event Ad (₦5,000 one-time). It will automatically be removed after 7 days.`;
     await admin.from("notifications").insert([
       {
         user_id: payment.user_id,
-        title: "Sponsored Campus Event Live!",
-        message: `"${title}" is now live as a 7-day Sponsored Event Ad (₦5,000 one-time). It will automatically be removed after 7 days.`,
+        title: evtTitle,
+        message: evtMessage,
         type: "success",
       },
     ]);
+    await sendPushToUser(payment.user_id, {
+      title: evtTitle,
+      body: evtMessage,
+      url: "/discover?view=events",
+      tag: `payment-${payment.reference}`,
+      topic: "payments",
+    });
   }
 
   return {
