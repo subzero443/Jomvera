@@ -33,7 +33,6 @@ import {
   Lock,
   LogOut,
   MapPin,
-  Settings,
   X,
   Edit3,
   MessageCircle,
@@ -1450,13 +1449,6 @@ function CreatorProfileContent({
                     <Edit3 className="h-3.5 w-3.5" />
                     <span>Edit profile</span>
                   </button>
-                  <Link
-                    href="/settings"
-                    aria-label="Privacy and account settings"
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neutral-300 bg-white text-neutral-700 transition hover:bg-neutral-50 sm:h-10 sm:w-10"
-                  >
-                    <Settings className="h-4 w-4" />
-                  </Link>
                 </>
               ) : (
                 <>
