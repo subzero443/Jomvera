@@ -286,7 +286,7 @@ You do **not** need to manually copy and paste SQL queries into the Supabase Web
 Before switching Jomvera from test mode to live production traffic, configure the following environment variables on your hosting provider (Vercel, etc.):
 
 ```env
-NEXT_PUBLIC_SITE_URL=https://jomvera.com
+NEXT_PUBLIC_SITE_URL=https://jomvera.vercel.app
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<supabase-publishable-key>
 SUPABASE_SECRET_KEY=<supabase-secret-key>
@@ -303,13 +303,13 @@ CRON_SECRET=<32-byte-random-hex-secret>
 
 ### Dashboard URLs to Register
 1. **Paystack Dashboard → Settings → API Keys & Webhooks**:
-   - Live Webhook URL: `https://jomvera.com/api/payments/paystack/webhook`
-   - Live Callback URL: `https://jomvera.com/subscriptions`
+   - Live Webhook URL: `https://jomvera.vercel.app/api/payments/paystack/webhook`
+   - Live Callback URL: `https://jomvera.vercel.app/subscriptions`
 2. **Supabase Dashboard → Authentication → URL Configuration**:
-   - Site URL: `https://jomvera.com`
+   - Site URL: `https://jomvera.vercel.app`
    - Redirect URLs:
-     - `https://jomvera.com/auth/callback`
-     - `https://jomvera.com/reset-password`
+     - `https://jomvera.vercel.app/auth/callback`
+     - `https://jomvera.vercel.app/reset-password`
 3. **Contact & Support**:
    - Direct Gmail support & complaints email: `jomverasocial@gmail.com` (`/support`, `/privacy`, `/terms`).
 
