@@ -14,8 +14,6 @@ import {
   MessageCircle,
   User,
   Settings,
-  Sparkles,
-  Plus,
   CreditCard,
   X,
   ArrowLeft,
@@ -380,9 +378,6 @@ function AppShellInner({
   const profileHref = resolvedUsername
     ? `/${encodeURIComponent(resolvedUsername)}/profile`
     : `/${encodeURIComponent(currentUsername.toLowerCase())}/profile`;
-  const createPostHref = resolvedUsername
-    ? `/${encodeURIComponent(resolvedUsername)}/create`
-    : "/create";
   const subscriptionsHref = userHref("subscriptions");
   const settingsHref = userHref("settings");
 
@@ -501,17 +496,6 @@ function AppShellInner({
           <JDotMark href={homeHref} />
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {!isHomePage && !isProfilePage && !hidePostAndSettings && (
-            <Link
-              href={createPostHref}
-              aria-label="Create post"
-              title="Create post"
-              className="inline-flex h-8 items-center gap-1 rounded-full bg-[#FCBC0C] px-2.5 text-[11px] font-extrabold text-neutral-950"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Post</span>
-            </Link>
-          )}
           {!isHomePage &&
             !isDiscoverPage &&
             !isOpportunitiesPage &&
@@ -632,16 +616,6 @@ function AppShellInner({
                 );
               })}
             </div>
-
-            {!isHomePage && !isProfilePage && !hidePostAndSettings && (
-              <Link
-                href={createPostHref}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#FCBC0C] px-5 py-3 text-sm font-extrabold text-neutral-950 shadow-sm transition hover:bg-[#eab00a]"
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>Create Post</span>
-              </Link>
-            )}
           </div>
 
           {logoutError && (

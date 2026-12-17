@@ -19,5 +19,5 @@ export default function CreatePostPage() {
 async function CreatePostRedirect(): Promise<null> {
   const account = await getAuthenticatedProfile();
   if (!account) redirect("/login");
-  redirect(`/${encodeURIComponent(account.handle)}/create`);
+  redirect(`/${encodeURIComponent(account.handle)}/home`);
 }
