@@ -1,10 +1,9 @@
 "use client";
 
 import { SocialPost } from "@/lib/jomvera-social";
-import { getJomveraDomainLabel } from "@/lib/posts/share-utils";
 
 const SYSTEM_FONT =
-  '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  '"Nunito", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -78,25 +77,33 @@ function drawRoundedRect(
 }
 
 /**
- * Draws the two-tone Jomvera. wordmark right-aligned without the J emblem.
+ * Draws the two-tone Yellow & Gold "Jomvera" wordmark right-aligned and vertically centered.
  */
 function drawJomveraWordmarkRight(
   ctx: CanvasRenderingContext2D,
   rightX: number,
-  baselineY: number,
+  centerY: number,
   fontSize: number
 ) {
   ctx.save();
   ctx.font = `900 ${fontSize}px ${SYSTEM_FONT}`;
-  ctx.textBaseline = "alphabetic";
+  ctx.textBaseline = "middle";
   ctx.textAlign = "right";
 
-  const veraWidth = ctx.measureText("vera.").width;
-  ctx.fillStyle = "#111827";
-  ctx.fillText("vera.", rightX, baselineY);
+  // Second span: "vera" in rich Gold
+  const veraWidth = ctx.measureText("vera").width;
+  ctx.shadowColor = "rgba(120, 72, 0, 0.16)";
+  ctx.shadowBlur = 2;
+  ctx.shadowOffsetY = 1;
+  ctx.fillStyle = "#C48300";
+  ctx.fillText("vera", rightX, centerY);
 
-  ctx.fillStyle = "#E5A00D";
-  ctx.fillText("Jom", rightX - veraWidth, baselineY);
+  // First span: "Jom" in vibrant Yellow
+  ctx.shadowColor = "rgba(161, 98, 7, 0.28)";
+  ctx.shadowBlur = 2;
+  ctx.shadowOffsetY = 1;
+  ctx.fillStyle = "#FACC15";
+  ctx.fillText("Jom", rightX - veraWidth, centerY);
   ctx.restore();
 }
 
@@ -247,7 +254,6 @@ function drawFooterWatermarkRow(
     scale: number;
     post: SocialPost;
     avatar: HTMLImageElement | null;
-    domainLabel: string;
   }
 ) {
   const {
@@ -258,7 +264,6 @@ function drawFooterWatermarkRow(
     scale,
     post,
     avatar,
-    domainLabel,
   } = options;
   const centerY = rowTopY + rowHeight / 2;
 
@@ -299,22 +304,11 @@ function drawFooterWatermarkRow(
     : `@${post.authorHandle}`;
   ctx.fillText(attributionLine, textStartX, centerY + Math.round(21 * scale));
 
-  // Right side: Subtle Jomvera wordmark + website address
-  const wordmarkSize = Math.round(25 * scale);
-  const domainSize = Math.round(17 * scale);
+  // Right side: Yellow & Gold Jomvera wordmark (no domain URL)
+  const wordmarkSize = Math.round(31 * scale);
   const brandTextRightX = canvasWidth - padX;
 
-  drawJomveraWordmarkRight(
-    ctx,
-    brandTextRightX,
-    centerY - Math.round(4 * scale),
-    wordmarkSize
-  );
-
-  ctx.textAlign = "right";
-  ctx.font = `600 ${domainSize}px ${SYSTEM_FONT}`;
-  ctx.fillStyle = "#6B7280";
-  ctx.fillText(domainLabel, brandTextRightX, centerY + Math.round(20 * scale));
+  drawJomveraWordmarkRight(ctx, brandTextRightX, centerY, wordmarkSize);
 }
 
 function triggerCanvasDownload(
@@ -352,7 +346,7 @@ function sanitizeFilenameSegment(raw: string): string {
  * Generates a high-resolution downloadable PNG for an image/carousel post:
  * - Preserves the original uploaded image untouched & uncropped at its natural aspect ratio.
  * - Preserves post caption context & creator attribution below the image.
- * - Adds a subtle Jomvera logo + website address footer watermark.
+ * - Adds a subtle Yellow & Gold Jomvera footer watermark.
  */
 async function generateImagePostCanvas(
   post: SocialPost,
@@ -456,7 +450,6 @@ async function generateImagePostCanvas(
     scale,
     post,
     avatar,
-    domainLabel: getJomveraDomainLabel(),
   });
 
   return canvas;
@@ -600,27 +593,22 @@ async function generateTextPostCanvas(
   ctx.fillStyle = "#F3F4F6";
   ctx.fillRect(cardX + cardPadX, footerTopY, cardWidth - cardPadX * 2, 2);
 
-  // Subtle Jomvera footer watermark + attribution
+  // Yellow & Gold Jomvera footer watermark + attribution (no domain URL)
   const footerCenterY = footerTopY + footerHeight / 2;
-  const domainLabel = getJomveraDomainLabel();
 
   ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
   ctx.font = `700 21px ${SYSTEM_FONT}`;
   ctx.fillStyle = "#6B7280";
   ctx.fillText(
     `@${post.authorHandle} · ${post.timestampLabel}`,
     cardX + cardPadX,
-    footerCenterY + 7
+    footerCenterY
   );
 
   const rightEdge = cardX + cardWidth - cardPadX;
 
-  drawJomveraWordmarkRight(ctx, rightEdge, footerCenterY - 3, 28);
-
-  ctx.textAlign = "right";
-  ctx.font = `600 18px ${SYSTEM_FONT}`;
-  ctx.fillStyle = "#6B7280";
-  ctx.fillText(domainLabel, rightEdge, footerCenterY + 21);
+  drawJomveraWordmarkRight(ctx, rightEdge, footerCenterY, 34);
 
   return canvas;
 }
