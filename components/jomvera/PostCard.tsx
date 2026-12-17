@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { SocialPost } from "@/lib/jomvera-social";
+import { socialStore } from "@/lib/jomvera-store";
 import SharePostModal from "@/components/jomvera/SharePostModal";
 import CommentThreadItem from "@/components/jomvera/CommentThreadItem";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
@@ -49,6 +50,8 @@ import {
   Loader2,
   Link2,
   Clock,
+  Bookmark,
+  X,
 } from "lucide-react";
 
 const subscribeCardHydration = () => () => {};
@@ -170,12 +173,14 @@ export default function PostCard({
   post,
   isLiked,
   isReposted,
+  isSaved = false,
   isFollowing,
   isOwner = false,
   showVideoExpiry = false,
   showVideoDuration = false,
   onToggleLike,
   onToggleRepost,
+  onToggleSave,
   onToggleFollow,
   onAddComment,
   onHidePost,
@@ -187,6 +192,27 @@ export default function PostCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentInput, setCommentInput] = useState("");
+  const [localSavedOverride, setLocalSavedOverride] = useState<boolean | null>(
+    null
+  );
+  const effectiveSaved = onToggleSave
+    ? isSaved
+    : (localSavedOverride ?? isSaved);
+
+  const handleToggleSaveClick = () => {
+    if (onToggleSave) {
+      onToggleSave(post.id);
+    } else {
+      const next = !effectiveSaved;
+      setLocalSavedOverride(next);
+      const current = socialStore.getSavedPostIds();
+      const updated = next
+        ? Array.from(new Set([...current, post.id]))
+        : current.filter((id) => id !== post.id);
+      socialStore.saveSavedPostIds(updated);
+    }
+    if (!effectiveSaved) trackSponsoredEvent("engagement");
+  };
   const [liveComments, setLiveComments] = useState<SocialPost["comments"] | null>(
     null
   );
@@ -833,56 +859,56 @@ export default function PostCard({
             )
           )}
 
-          {/* Action Bar: Like, Comment, Repost, Download, Share */}
-          <div className="mt-3 flex max-w-xl items-center justify-between text-xs font-semibold text-neutral-500">
+          {/* Action Bar: Like, Comment, Repost, Download, Save, Share */}
+          <div className="mt-3 flex max-w-2xl items-center justify-between gap-0.5 text-xs font-semibold text-neutral-500 sm:gap-1.5">
             <button
               type="button"
+              aria-pressed={isLiked}
               aria-label={`Like post, ${post.likesCount} likes`}
+              title={isLiked ? "Unlike" : "Like"}
               onClick={() => {
                 onToggleLike(post.id);
                 if (!isLiked) trackSponsoredEvent("engagement");
               }}
-              className={`jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition sm:flex-initial sm:gap-1.5 sm:px-2 ${
-                isLiked
-                  ? "bg-[#F5B800]/18 text-[#C98E00] hover:bg-[#F5B800]/28"
-                  : "hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
+              className={`jomvera-action-btn jomvera-btn-like inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-1 py-1.5 sm:flex-initial sm:gap-1.5 sm:px-2.5 ${
+                isLiked ? "is-active" : ""
               }`}
             >
-              <Heart
-                className={`h-4 w-4 ${
-                  isLiked ? "fill-[#F5B800] text-[#C98E00]" : ""
-                }`}
-              />
-              <span>{post.likesCount}</span>
+              <Heart className="h-4 w-4 shrink-0" />
+              <span className="tabular-nums">{post.likesCount}</span>
             </button>
 
             <button
               type="button"
               onClick={handleToggleCommentsDrawer}
               aria-expanded={commentsOpen}
-              className="jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition hover:bg-[#F5B800]/18 hover:text-[#C98E00] sm:flex-initial sm:gap-1.5 sm:px-2"
+              aria-label={`Comments, ${Math.max(post.commentsCount || 0, displayedComments.length)} comments`}
+              title={commentsOpen ? "Hide comments" : "View comments"}
+              className={`jomvera-action-btn jomvera-btn-comment inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-1 py-1.5 sm:flex-initial sm:gap-1.5 sm:px-2.5 ${
+                commentsOpen ? "is-active" : ""
+              }`}
             >
-              <MessageCircle className="h-4 w-4" />
-              <span>
+              <MessageCircle className="h-4 w-4 shrink-0" />
+              <span className="tabular-nums">
                 {Math.max(post.commentsCount || 0, displayedComments.length)}
               </span>
             </button>
 
             <button
               type="button"
+              aria-pressed={isReposted}
               onClick={() => {
                 onToggleRepost(post.id);
                 if (!isReposted) trackSponsoredEvent("engagement");
               }}
               aria-label={`Repost, ${post.repostsCount} reposts`}
-              className={`jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition sm:flex-initial sm:gap-1.5 sm:px-2 ${
-                isReposted
-                  ? "bg-[#F5B800]/18 text-[#C98E00] hover:bg-[#F5B800]/28"
-                  : "hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
+              title={isReposted ? "Undo repost" : "Repost"}
+              className={`jomvera-action-btn jomvera-btn-repost inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-1 py-1.5 sm:flex-initial sm:gap-1.5 sm:px-2.5 ${
+                isReposted ? "is-active" : ""
               }`}
             >
-              <Repeat2 className="h-4 w-4" />
-              <span>{post.repostsCount}</span>
+              <Repeat2 className="h-4 w-4 shrink-0" />
+              <span className="tabular-nums">{post.repostsCount}</span>
             </button>
 
             <button
@@ -899,21 +925,39 @@ export default function PostCard({
                   ? "Download with Jomvera watermark"
                   : "Download as branded Jomvera card"
               }
-              className={`jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition sm:flex-initial sm:gap-1.5 sm:px-2 ${
-                downloaded
-                  ? "bg-[#F5B800]/22 text-[#C98E00]"
-                  : "hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
+              className={`jomvera-action-btn jomvera-btn-download inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-1 py-1.5 sm:flex-initial sm:gap-1.5 sm:px-2.5 ${
+                downloaded ? "is-active" : ""
               } disabled:opacity-50`}
             >
               {downloading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
               ) : downloaded ? (
-                <Check className="h-4 w-4 text-[#C98E00]" />
+                <Check className="h-4 w-4 shrink-0" />
               ) : (
-                <Download className="h-4 w-4" />
+                <Download className="h-4 w-4 shrink-0" />
               )}
-              <span className="hidden sm:inline">
-                {downloading ? "Saving" : downloaded ? "Saved" : "Download"}
+              <span className="hidden md:inline">
+                {downloading
+                  ? "Saving..."
+                  : downloaded
+                    ? "Downloaded"
+                    : "Download"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={effectiveSaved}
+              onClick={handleToggleSaveClick}
+              aria-label={effectiveSaved ? "Remove from saved" : "Save post"}
+              title={effectiveSaved ? "Saved to profile" : "Save post"}
+              className={`jomvera-action-btn jomvera-btn-save inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-1 py-1.5 sm:flex-initial sm:gap-1.5 sm:px-2.5 ${
+                effectiveSaved ? "is-active" : ""
+              }`}
+            >
+              <Bookmark className="h-4 w-4 shrink-0" />
+              <span className="hidden md:inline">
+                {effectiveSaved ? "Saved" : "Save"}
               </span>
             </button>
 
@@ -921,10 +965,13 @@ export default function PostCard({
               type="button"
               onClick={() => setShareOpen(true)}
               aria-label="Share post"
-              className="jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-0.5 py-1 transition hover:bg-[#F5B800]/18 hover:text-[#C98E00] sm:flex-initial sm:gap-1.5 sm:px-2"
+              title="Share"
+              className="jomvera-action-btn jomvera-btn-share inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-1 py-1.5 sm:flex-initial sm:gap-1.5 sm:px-2.5"
             >
-              <Share2 className="h-4 w-4" />
-              <span>{post.sharesCount + localSharesDelta}</span>
+              <Share2 className="h-4 w-4 shrink-0" />
+              <span className="tabular-nums">
+                {post.sharesCount + localSharesDelta}
+              </span>
             </button>
           </div>
 
@@ -939,16 +986,49 @@ export default function PostCard({
         </div>
       </div>
 
-      {/* Inline Comments Drawer — full-width on mobile, aligned with post column on desktop */}
+      {/* Redesigned Inline Comments Drawer — full-width on mobile, aligned with post column on desktop */}
       {commentsOpen && (
-        <div className="mt-3 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-2.5 sm:ml-14 sm:p-3.5">
-          <div className="space-y-2.5">
+        <div className="jomvera-comments-panel mt-3.5 overflow-hidden rounded-2xl border border-neutral-200/90 bg-[#FAFAF8] shadow-[0_8px_24px_-16px_rgba(0,0,0,0.14)] sm:ml-14">
+          {/* Comment Section Header */}
+          <div className="flex items-center justify-between gap-2 border-b border-neutral-200/75 px-3.5 py-2.5 sm:px-4">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-sky-500/12 text-sky-600">
+                <MessageCircle className="h-3.5 w-3.5" />
+              </span>
+              <span className="text-xs font-extrabold tracking-tight text-neutral-900">
+                Comments
+              </span>
+              <span className="rounded-full bg-neutral-200/80 px-2 py-0.5 text-[10px] font-extrabold tabular-nums text-neutral-700">
+                {Math.max(post.commentsCount || 0, displayedComments.length)}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCommentsOpen(false)}
+              aria-label="Close comments"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition hover:bg-neutral-200/70 hover:text-neutral-900 active:scale-95"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* Comment Thread List */}
+          <div className="max-h-[360px] space-y-2.5 overflow-y-auto p-3 sm:p-3.5">
             {loadingComments && displayedComments.length === 0 ? (
-              <p className="text-xs text-neutral-500">Loading comments...</p>
+              <div className="flex items-center justify-center gap-2 py-6 text-xs font-medium text-neutral-500">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C98E00]" />
+                <span>Loading comments...</span>
+              </div>
             ) : displayedComments.length === 0 ? (
-              <p className="text-xs text-neutral-500">
-                No comments yet. Start the conversation!
-              </p>
+              <div className="rounded-2xl border border-dashed border-neutral-200 bg-white/70 px-4 py-5 text-center">
+                <MessageCircle className="mx-auto h-5 w-5 text-neutral-300" />
+                <p className="mt-1.5 text-xs font-bold text-neutral-700">
+                  No comments yet
+                </p>
+                <p className="mt-0.5 text-[11px] text-neutral-500">
+                  Be the first to share your thoughts on this post.
+                </p>
+              </div>
             ) : (
               displayedComments.map((c) => (
                 <CommentThreadItem
@@ -964,6 +1044,7 @@ export default function PostCard({
             )}
           </div>
 
+          {/* Comment Composer */}
           <form
             onSubmit={(e) => {
               handleSubmitComment(e);
@@ -971,22 +1052,25 @@ export default function PostCard({
                 void fetchLatestComments();
               }, 600);
             }}
-            className="mt-3 flex items-center gap-2"
+            className="border-t border-neutral-200/75 px-3 py-2.5 sm:px-3.5"
           >
-            <input
-              type="text"
-              value={commentInput}
-              onChange={(e) => setCommentInput(e.target.value)}
-              placeholder="Write a comment..."
-              className="min-w-0 flex-1 rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs text-neutral-900 outline-none focus:border-neutral-950"
-            />
-            <button
-              type="submit"
-              aria-label="Send comment"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-[#FCBC0C]"
-            >
-              <Send className="h-3.5 w-3.5" />
-            </button>
+            <div className="jomvera-comment-composer flex items-center gap-2 rounded-full border border-neutral-200 bg-white py-1 pl-3.5 pr-1 shadow-2xs">
+              <input
+                type="text"
+                value={commentInput}
+                onChange={(e) => setCommentInput(e.target.value)}
+                placeholder="Add a comment..."
+                className="min-w-0 flex-1 bg-transparent py-1 text-xs text-neutral-900 placeholder:text-neutral-400 outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!commentInput.trim()}
+                aria-label="Send comment"
+                className="jomvera-comment-send inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[#FCBC0C] disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <Send className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </form>
         </div>
       )}

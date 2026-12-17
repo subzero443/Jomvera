@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import JomveraLogo from "@/components/JomveraLogo";
@@ -10,12 +10,14 @@ import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import UserAvatar from "@/components/jomvera/UserAvatar";
 import CinemaVideoPlayer from "@/components/jomvera/CinemaVideoPlayer";
 import { PostCommentItem, SocialPost } from "@/lib/jomvera-social";
+import { socialStore } from "@/lib/jomvera-store";
 import { PublicPostViewerContext } from "@/lib/posts/public-post";
 import { downloadBrandedPostImage } from "@/lib/posts/download-post-image";
 import { getPostPermalinkPath } from "@/lib/posts/share-utils";
 import { formatRemainingAvailability } from "@/lib/media/video-expiry-helpers";
 import {
   ArrowLeft,
+  Bookmark,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -83,8 +85,24 @@ export default function PublicPostView({
   const [deletingPost, setDeletingPost] = useState(false);
   const [isLiked, setIsLiked] = useState(viewer.isLiked);
   const [isReposted, setIsReposted] = useState(viewer.isReposted);
+  const [isSaved, setIsSaved] = useState(false);
   const [isFollowing, setIsFollowing] = useState(viewer.isFollowing);
   const [carouselIdx, setCarouselIdx] = useState(0);
+  const commentInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setIsSaved(socialStore.getSavedPostIds().includes(post.id));
+  }, [post.id]);
+
+  const handleToggleSave = () => {
+    const current = socialStore.getSavedPostIds();
+    const nextSaved = !isSaved;
+    const updated = nextSaved
+      ? Array.from(new Set([...current, post.id]))
+      : current.filter((id) => id !== post.id);
+    socialStore.saveSavedPostIds(updated);
+    setIsSaved(nextSaved);
+  };
 
   const [shareOpen, setShareOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -657,55 +675,77 @@ export default function PublicPostView({
             )}
 
             {/* Action Bar */}
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-4 text-xs font-bold text-neutral-600">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-neutral-100 pt-4 text-xs font-bold text-neutral-600">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
+                  aria-pressed={isLiked}
+                  title={isLiked ? "Unlike" : "Like"}
                   onClick={() => void handleToggleLike()}
-                  className={`jomvera-action-btn inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 transition ${
-                    isLiked
-                      ? "bg-[#F5B800]/18 text-[#C98E00] hover:bg-[#F5B800]/28"
-                      : "hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
+                  className={`jomvera-action-btn jomvera-btn-like inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 ${
+                    isLiked ? "is-active" : ""
                   }`}
                 >
-                  <Heart
-                    className={`h-4 w-4 ${
-                      isLiked ? "fill-[#F5B800] text-[#C98E00]" : ""
-                    }`}
-                  />
-                  <span>{post.likesCount}</span>
+                  <Heart className="h-4 w-4" />
+                  <span className="tabular-nums">{post.likesCount}</span>
                 </button>
-
-                <span className="jomvera-action-btn inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-neutral-600 transition hover:bg-[#F5B800]/18 hover:text-[#C98E00]">
-                  <MessageCircle className="h-4 w-4" />
-                  <span>{post.comments.length}</span>
-                </span>
 
                 <button
                   type="button"
+                  title="Jump to comments"
+                  onClick={() => {
+                    commentInputRef.current?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "center",
+                    });
+                    commentInputRef.current?.focus();
+                  }}
+                  className="jomvera-action-btn jomvera-btn-comment inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  <span className="tabular-nums">{post.comments.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={isReposted}
+                  title={isReposted ? "Undo repost" : "Repost"}
                   onClick={() => void handleToggleRepost()}
-                  className={`jomvera-action-btn inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 transition ${
-                    isReposted
-                      ? "bg-[#F5B800]/18 text-[#C98E00] hover:bg-[#F5B800]/28"
-                      : "hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
+                  className={`jomvera-action-btn jomvera-btn-repost inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 ${
+                    isReposted ? "is-active" : ""
                   }`}
                 >
                   <Repeat2 className="h-4 w-4" />
-                  <span>{post.repostsCount}</span>
+                  <span className="tabular-nums">{post.repostsCount}</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={isSaved}
+                  title={isSaved ? "Saved to profile" : "Save post"}
+                  onClick={handleToggleSave}
+                  className={`jomvera-action-btn jomvera-btn-save inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 ${
+                    isSaved ? "is-active" : ""
+                  }`}
+                >
+                  <Bookmark className="h-4 w-4" />
+                  <span>{isSaved ? "Saved" : "Save"}</span>
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => void handleDownload()}
                   disabled={downloading}
-                  className="jomvera-action-btn inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-extrabold text-neutral-900 transition hover:border-[#F5B800] hover:bg-[#F5B800]/18 hover:text-[#C98E00] disabled:opacity-60"
+                  className={`jomvera-action-btn jomvera-btn-download inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-extrabold text-neutral-900 disabled:opacity-60 ${
+                    downloaded ? "is-active" : ""
+                  }`}
                 >
                   {downloading ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : downloaded ? (
-                    <Check className="h-3.5 w-3.5 text-[#C98E00]" />
+                    <Check className="h-3.5 w-3.5" />
                   ) : (
                     <Download className="h-3.5 w-3.5" />
                   )}
@@ -713,17 +753,17 @@ export default function PublicPostView({
                     {downloading
                       ? "Saving..."
                       : downloaded
-                      ? "Saved"
-                      : hasImageMedia
-                      ? "Download"
-                      : "Save Card"}
+                        ? "Downloaded"
+                        : hasImageMedia
+                          ? "Download"
+                          : "Save Card"}
                   </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setShareOpen(true)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-[#F5B800] hover:text-neutral-950"
+                  className="jomvera-comment-send inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white"
                 >
                   <Share2 className="h-3.5 w-3.5 text-[#F5B800]" />
                   <span>Share ({post.sharesCount})</span>
@@ -732,17 +772,36 @@ export default function PublicPostView({
             </div>
           </div>
 
-          {/* Comments Section */}
-          <section className="border-t border-neutral-200 bg-[#FAFAF8] px-5 py-5 sm:px-6">
-            <h2 className="text-xs font-extrabold uppercase tracking-wider text-neutral-500">
-              Replies ({post.comments.length})
-            </h2>
+          {/* Redesigned Comments Section */}
+          <section className="jomvera-comments-panel border-t border-neutral-200 bg-[#FAFAF8] px-5 py-5 sm:px-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-sky-500/12 text-sky-600">
+                  <MessageCircle className="h-4 w-4" />
+                </span>
+                <h2 className="text-sm font-extrabold tracking-tight text-neutral-950">
+                  Replies
+                </h2>
+                <span className="rounded-full bg-neutral-200/80 px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-neutral-700">
+                  {post.comments.length}
+                </span>
+              </div>
+              <span className="text-[11px] font-medium text-neutral-400">
+                Join the thread
+              </span>
+            </div>
 
-            <div className="mt-3 space-y-3">
+            <div className="mt-4 space-y-3">
               {post.comments.length === 0 ? (
-                <p className="text-xs text-neutral-500">
-                  No replies yet. Be the first to respond on Jomvera.
-                </p>
+                <div className="rounded-2xl border border-dashed border-neutral-200 bg-white/75 px-5 py-7 text-center">
+                  <MessageCircle className="mx-auto h-6 w-6 text-neutral-300" />
+                  <p className="mt-2 text-xs font-extrabold text-neutral-800">
+                    No replies yet
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-neutral-500">
+                    Be the first to respond to @{post.authorHandle} on Jomvera.
+                  </p>
+                </div>
               ) : (
                 post.comments.map((comment) => (
                   <CommentThreadItem
@@ -759,28 +818,31 @@ export default function PublicPostView({
             {viewer.isAuthenticated ? (
               <form
                 onSubmit={(e) => void handleAddComment(e)}
-                className="mt-4 flex items-center gap-2"
+                className="mt-4"
               >
-                <input
-                  type="text"
-                  value={commentInput}
-                  onChange={(e) => setCommentInput(e.target.value)}
-                  placeholder="Write a reply..."
-                  maxLength={1000}
-                  className="flex-1 rounded-full border border-neutral-200 bg-white px-4 py-2.5 text-xs text-neutral-950 outline-none focus:border-neutral-950"
-                />
-                <button
-                  type="submit"
-                  disabled={!commentInput.trim() || commentSubmitting}
-                  aria-label="Send reply"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-[#FCBC0C] transition hover:bg-neutral-800 disabled:opacity-40"
-                >
-                  {commentSubmitting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                </button>
+                <div className="jomvera-comment-composer flex items-center gap-2 rounded-full border border-neutral-200 bg-white py-1.5 pl-4 pr-1.5 shadow-2xs">
+                  <input
+                    ref={commentInputRef}
+                    type="text"
+                    value={commentInput}
+                    onChange={(e) => setCommentInput(e.target.value)}
+                    placeholder="Write a thoughtful reply..."
+                    maxLength={1000}
+                    className="min-w-0 flex-1 bg-transparent py-1 text-xs text-neutral-950 placeholder:text-neutral-400 outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!commentInput.trim() || commentSubmitting}
+                    aria-label="Send reply"
+                    className="jomvera-comment-send inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[#FCBC0C] disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    {commentSubmitting ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </form>
             ) : (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3">
@@ -789,7 +851,7 @@ export default function PublicPostView({
                 </p>
                 <Link
                   href={loginHref}
-                  className="rounded-full bg-[#FCBC0C] px-4 py-1.5 text-xs font-extrabold text-neutral-950"
+                  className="rounded-full bg-[#FCBC0C] px-4 py-1.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#e5a800]"
                 >
                   Sign in to reply
                 </Link>

@@ -142,38 +142,44 @@ export default function CommentThreadItem({
   )}/profile`;
 
   return (
-    <div id={`comment-${comment.id}`} className="flex items-start gap-2 sm:gap-2.5">
-      <Link href={profileHref} className="shrink-0">
+    <div
+      id={`comment-${comment.id}`}
+      className="group/comment flex items-start gap-2.5"
+    >
+      <Link
+        href={profileHref}
+        className="mt-0.5 shrink-0 rounded-full transition-transform duration-200 group-hover/comment:scale-105"
+      >
         <UserAvatar
           src={comment.authorAvatar}
           name={comment.authorName}
           handle={comment.authorHandle}
-          className="h-7 w-7 sm:h-8 sm:w-8"
+          className="h-8 w-8 ring-2 ring-transparent transition group-hover/comment:ring-[#F5B800]/50"
           textClassName="text-[10px]"
         />
       </Link>
 
       <div
-        className={`min-w-0 flex-1 rounded-2xl border px-3 py-2 sm:px-3.5 sm:py-2.5 transition-colors ${
+        className={`min-w-0 flex-1 rounded-2xl border px-3.5 py-2.5 ${
           variant === "dark"
-            ? "border-white/10 bg-neutral-800/40"
-            : "border-neutral-200/80 bg-white"
+            ? "jomvera-comment-card-dark border-white/12 bg-white/[0.05]"
+            : "jomvera-comment-card border-neutral-200/85 bg-white"
         }`}
       >
         <div className="flex items-start justify-between gap-2.5">
-          {/* Left Column: Author, Comment Text, and Reply Button Only Underneath */}
+          {/* Left Column: Author, Comment Text, and Reply Button */}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
               <Link
                 href={profileHref}
-                className={`truncate font-bold hover:underline ${
+                className={`truncate font-extrabold tracking-tight hover:underline ${
                   variant === "dark" ? "text-white" : "text-neutral-950"
                 }`}
               >
                 {comment.authorName}
               </Link>
               <span
-                className={`truncate font-normal ${
+                className={`truncate text-[11px] font-medium ${
                   variant === "dark" ? "text-neutral-400" : "text-neutral-400"
                 }`}
               >
@@ -182,29 +188,29 @@ export default function CommentThreadItem({
             </div>
 
             <p
-              className={`mt-1 whitespace-pre-line break-words text-xs leading-relaxed ${
-                variant === "dark" ? "text-neutral-200" : "text-neutral-800"
+              className={`mt-1 whitespace-pre-line break-words text-[13px] leading-relaxed ${
+                variant === "dark" ? "text-neutral-100" : "text-neutral-800"
               }`}
             >
               {renderCommentContent(comment.content)}
             </p>
 
-            {/* Reply Button Only Under the Comment */}
+            {/* Reply Button Under Comment */}
             <div className="mt-1.5 flex items-center">
               <button
                 type="button"
                 onClick={handleOpenReply}
                 aria-expanded={replyOpen}
                 aria-label={`Reply to @${comment.authorHandle}`}
-                className={`jomvera-action-btn -ml-1.5 inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
+                className={`jomvera-action-btn jomvera-btn-comment -ml-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
                   replyOpen
-                    ? "bg-[#F5B800]/20 text-[#C98E00]"
-                    : `text-neutral-500 hover:bg-[#F5B800]/18 hover:text-[#C98E00] ${
-                        variant === "dark" ? "text-neutral-400" : ""
-                      }`
+                    ? "is-active"
+                    : variant === "dark"
+                      ? "text-neutral-300"
+                      : "text-neutral-500"
                 }`}
               >
-                <MessageCircle className="h-3 w-3 shrink-0" />
+                <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   {displayReplies > 0 ? `Reply (${displayReplies})` : "Reply"}
                 </span>
@@ -212,28 +218,24 @@ export default function CommentThreadItem({
             </div>
           </div>
 
-          {/* Right-Hand-Side Straight Like Button (Horizontal & Mobile Responsive) */}
+          {/* Right-Hand-Side Like Pill (Rose Pop Hover) */}
           <button
             type="button"
             onClick={handleToggleLike}
             aria-pressed={liked}
             aria-label={`Like @${comment.authorHandle}'s comment`}
             title={liked ? "Unlike comment" : "Like comment"}
-            className={`jomvera-action-btn mt-0.5 flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition active:scale-95 ${
+            className={`jomvera-action-btn jomvera-btn-like mt-0.5 flex shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold ${
               liked
-                ? "bg-[#F5B800]/18 text-[#C98E00]"
+                ? "is-active"
                 : variant === "dark"
-                  ? "text-neutral-400 hover:bg-white/10 hover:text-white"
-                  : "text-neutral-400 hover:bg-[#F5B800]/18 hover:text-[#C98E00]"
+                  ? "text-neutral-300"
+                  : "text-neutral-400"
             }`}
           >
-            <Heart
-              className={`h-3.5 w-3.5 shrink-0 transition-transform ${
-                liked ? "fill-[#F5B800] text-[#C98E00] scale-110" : "scale-100"
-              }`}
-            />
+            <Heart className="h-3.5 w-3.5 shrink-0" />
             {likesCount > 0 && (
-              <span className="tabular-nums leading-none min-w-[10px]">
+              <span className="min-w-[10px] tabular-nums leading-none">
                 {likesCount}
               </span>
             )}
@@ -244,35 +246,43 @@ export default function CommentThreadItem({
         {replyOpen && (
           <form
             onSubmit={(e) => void handleSubmitReply(e)}
-            className={`mt-2 flex items-center gap-1.5 border-t pt-2 ${
+            className={`mt-2.5 border-t pt-2.5 ${
               variant === "dark" ? "border-white/10" : "border-neutral-100"
             }`}
           >
-            <input
-              type="text"
-              value={replyText}
-              onChange={(e) => setReplyText(e.target.value)}
-              placeholder={`Reply to @${comment.authorHandle}...`}
-              maxLength={1000}
-              autoFocus
-              className={`min-w-0 flex-1 rounded-full border px-3 py-1.5 text-xs outline-none transition-colors ${
+            <div
+              className={`flex items-center gap-1.5 rounded-full border py-1 pl-3 pr-1 transition ${
                 variant === "dark"
-                  ? "border-white/10 bg-neutral-900/50 text-white focus:border-white/30"
-                  : "border-neutral-200 bg-[#FAFAF8] text-neutral-900 focus:border-[#F5B800] focus:bg-white"
+                  ? "border-white/15 bg-neutral-950/60 focus-within:border-[#FCBC0C]/70 focus-within:ring-2 focus-within:ring-[#FCBC0C]/20"
+                  : "jomvera-comment-composer border-neutral-200 bg-[#FAFAF8]"
               }`}
-            />
-            <button
-              type="submit"
-              disabled={!replyText.trim() || replySubmitting}
-              aria-label="Send reply"
-              className={`inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all ${
-                variant === "dark"
-                  ? "bg-white text-neutral-950 hover:bg-neutral-200"
-                  : "bg-[#F5B800] text-neutral-950 hover:bg-[#FFD23F]"
-              } disabled:opacity-40`}
             >
-              <Send className="h-3 w-3" />
-            </button>
+              <input
+                type="text"
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                placeholder={`Reply to @${comment.authorHandle}...`}
+                maxLength={1000}
+                autoFocus
+                className={`min-w-0 flex-1 bg-transparent py-0.5 text-xs outline-none ${
+                  variant === "dark"
+                    ? "text-white placeholder:text-neutral-400"
+                    : "text-neutral-900 placeholder:text-neutral-400"
+                }`}
+              />
+              <button
+                type="submit"
+                disabled={!replyText.trim() || replySubmitting}
+                aria-label="Send reply"
+                className={`jomvera-comment-send inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-35 ${
+                  variant === "dark"
+                    ? "bg-[#FCBC0C] text-neutral-950"
+                    : "bg-neutral-950 text-[#FCBC0C]"
+                }`}
+              >
+                <Send className="h-3 w-3" />
+              </button>
+            </div>
           </form>
         )}
       </div>

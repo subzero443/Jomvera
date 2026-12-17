@@ -795,6 +795,7 @@ export default function HomeFeedPage() {
   };
 
   const handleToggleSave = (postId: string) => {
+    const wasSaved = savedPostIds.includes(postId);
     setSavedPostIds((prev) => {
       const next = prev.includes(postId)
         ? prev.filter((id) => id !== postId)
@@ -802,6 +803,9 @@ export default function HomeFeedPage() {
       socialStore.saveSavedPostIds(next);
       return next;
     });
+    showInteractionToast(
+      wasSaved ? "Removed from Saved." : "Saved to your profile."
+    );
   };
 
   const handleToggleFollow = (handle: string) => {

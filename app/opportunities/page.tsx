@@ -511,14 +511,14 @@ export default function OpportunitiesAndEventsPage() {
                           <button
                             type="button"
                             onClick={() => toggleSaveOpp(opp.id)}
-                            aria-label="Save opportunity"
-                            className="cursor-pointer rounded-full border border-neutral-200 p-2 text-neutral-500 hover:text-neutral-950"
+                            aria-pressed={isSaved}
+                            aria-label={isSaved ? "Remove saved opportunity" : "Save opportunity"}
+                            title={isSaved ? "Saved" : "Save opportunity"}
+                            className={`jomvera-action-btn jomvera-btn-save cursor-pointer rounded-full border border-neutral-200 p-2 text-neutral-500 ${
+                              isSaved ? "is-active" : ""
+                            }`}
                           >
-                            <Bookmark
-                              className={`h-4 w-4 ${
-                                isSaved ? "fill-[#E5A00D] text-[#E5A00D]" : ""
-                              }`}
-                            />
+                            <Bookmark className="h-4 w-4" />
                           </button>
                         </div>
                       </div>
