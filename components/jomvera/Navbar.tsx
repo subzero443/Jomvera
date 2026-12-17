@@ -4,6 +4,9 @@ import React, { useState } from "react";
 import Link from "next/link";
 import JomveraLogo from "@/components/JomveraLogo";
 import ThemeToggle from "@/components/jomvera/ThemeToggle";
+import PwaInstallPrompt, {
+  PwaInstallButton,
+} from "@/components/jomvera/PwaInstallPrompt";
 import { Menu, X } from "lucide-react";
 
 export default function Navbar() {
@@ -17,7 +20,9 @@ export default function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-neutral-200/80 bg-white/95 backdrop-blur-xl">
+    <>
+      <PwaInstallPrompt />
+      <header className="sticky top-0 z-40 w-full border-b border-neutral-200/80 bg-white/95 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <JomveraLogo size="sm" whiteBg={false} />
 
@@ -90,9 +95,14 @@ export default function Navbar() {
                 Register
               </Link>
             </div>
+            <PwaInstallButton
+              label="Install Jomvera App"
+              className="mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-neutral-950 py-2.5 text-sm font-extrabold text-[#FCBC0C] shadow-xs transition hover:bg-neutral-800"
+            />
           </div>
         </div>
       )}
     </header>
+    </>
   );
 }

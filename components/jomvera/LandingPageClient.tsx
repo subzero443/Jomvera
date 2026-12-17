@@ -7,6 +7,7 @@ import Navbar from "@/components/jomvera/Navbar";
 import OpportunityModal from "@/components/jomvera/OpportunityModal";
 import JomveraLogo from "@/components/JomveraLogo";
 import PublicSiteIntro from "@/components/PublicSiteIntro";
+import { PwaInstallButton } from "@/components/jomvera/PwaInstallPrompt";
 import {
   buildSupportGmailUrl,
   JOMVERA_SUPPORT_EMAIL,
@@ -168,6 +169,7 @@ export default function LandingPageClient() {
                   <Smile className="h-4 w-4 text-[#C98E00]" />
                   {HERO_COPY[8]}
                 </Link>
+                <PwaInstallButton />
               </div>
 
               {/* Quick Proof Bar */}

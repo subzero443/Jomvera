@@ -8,6 +8,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+// Registered fetch listener ensures full PWA installability across Android & Desktop browsers
+self.addEventListener("fetch", () => {});
+
 self.addEventListener("push", (event) => {
   let payload = {
     title: "Jomvera",

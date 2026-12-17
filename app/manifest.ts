@@ -10,8 +10,11 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    orientation: "portrait-primary",
     background_color: "#FAFAF8",
     theme_color: "#FCBC0C",
+    prefer_related_applications: false,
+    categories: ["social", "education", "lifestyle"],
     icons: [
       {
         src: "/icons/jomvera-192.png?v=play-v2",

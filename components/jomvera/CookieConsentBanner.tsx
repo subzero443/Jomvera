@@ -124,6 +124,7 @@ function CookieConsentBannerInner() {
 
   const handleDecision = (choice: ConsentChoice) => {
     persistConsentCookies(choice);
+    window.dispatchEvent(new CustomEvent("jomvera:cookie-consent-decided"));
     setClosing(true);
 
     window.setTimeout(() => {
