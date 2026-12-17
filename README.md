@@ -181,6 +181,7 @@ path redirects to `/auth/admin-room`.
 - Username-specific sign-in: `/login/auth-users/<username>`
 - Profile: `/<username>/profile`
 - Subscriptions & Sponsored Ads pricing: `/subscriptions`
+- Email template preview: `/auth/email-templates`
 
 New members sign up with their email, full name, campus (e.g. FUTA, UNILAG, FUOYE), and password, and automatically receive a unique `@handle` for their scoped account URLs. Superadmin access is restricted to administrators. Run `pnpm run db:push` to sync `supabase/schema.sql`. Branded Jomvera Supabase Auth email templates live in `supabase/templates/*.html`, are wired in `supabase/config.toml`, and can be synced via `pnpm run auth:emails:push` (see [Jomvera Authentication Email System](#jomvera-authentication-email-system) below). The username in a URL is not an authentication credential: scoped pages verify the active Supabase session and account handle.
 
