@@ -147,6 +147,7 @@ function AppShellInner({
   const hideSignOut =
     isHomePage ||
     isProfilePage ||
+    isDiscoverPage ||
     isMessagesPage ||
     isActivityPage ||
     isOpportunitiesPage;
