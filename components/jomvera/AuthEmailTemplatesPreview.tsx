@@ -36,79 +36,116 @@ function TailwindEmailCard({
   template: SupabaseAuthEmailTemplate;
   viewport: ViewportMode;
 }) {
-  const sampleEmail = "student@jomvera.com";
-  const sampleNewEmail = "creator.new@jomvera.com";
-  const sampleConfirmationUrl = `https://jomvera.vercel.app/auth/callback?token_hash=supabase_generated_token&type=${template.id}`;
+  const sampleEmail = "student@jomvera.vercel.app";
+  const sampleOldEmail = "old.student@jomvera.vercel.app";
+  const sampleNewEmail = "new.student@jomvera.vercel.app";
+  const sampleConfirmationUrl = template.ctaUrl.replaceAll(
+    "{{ .TokenHash }}",
+    "supabase_generated_token"
+  );
+  const isAlert = template.badgeTone === "alert";
+  const isDarkCta = template.ctaTone === "dark";
 
   const hydrate = (text: string) =>
     text
       .replaceAll("{{ .Email }}", sampleEmail)
+      .replaceAll("{{ .OldEmail }}", sampleOldEmail)
       .replaceAll("{{ .NewEmail }}", sampleNewEmail)
-      .replaceAll("{{ .ConfirmationURL }}", sampleConfirmationUrl)
       .replaceAll("{{ .TokenHash }}", "supabase_generated_token")
       .replaceAll("{{ .SiteURL }}", "https://jomvera.vercel.app");
 
   return (
-    <div className="w-full rounded-2xl bg-[#F4F4F0] p-4 sm:p-8 flex justify-center">
+    <div className="w-full rounded-2xl bg-[#F5F5F1] p-4 sm:p-8 flex justify-center">
       <div
-        className={`w-full overflow-hidden rounded-[20px] border border-neutral-200 bg-white shadow-sm transition-all ${
-          viewport === "mobile" ? "max-w-[375px]" : "max-w-[600px]"
+        className={`w-full overflow-hidden rounded-[22px] border border-[#E9E9E2] bg-white shadow-[0_16px_40px_rgba(10,10,13,0.06)] transition-all ${
+          viewport === "mobile" ? "max-w-[375px]" : "max-w-[560px]"
         }`}
       >
-        {/* Top Jomvera Gold Accent Bar */}
-        <div className="h-[5px] w-full bg-[#FCBC0C]" />
+        {/* Top Sleek Jomvera Gold Accent Bar */}
+        <div className="h-[4px] w-full bg-[#F5B800]" />
 
-        {/* Black Brand Header */}
-        <div className="flex items-center justify-between gap-3 bg-neutral-950 px-6 py-6 sm:px-9">
+        {/* Minimalist Pure White Header */}
+        <div className="flex items-center justify-between gap-3 border-b border-[#F1F1EC] bg-white px-6 py-5 sm:px-9 sm:py-6">
           <span className="text-2xl font-black tracking-tight leading-none select-none">
-            <span className="text-[#FCBC0C]">Jom</span>
-            <span className="text-white">vera.</span>
+            <span className="text-[#F5B800]">Jom</span>
+            <span className="text-[#0A0A0D]">vera.</span>
           </span>
-          <span className="inline-flex items-center rounded-full border border-neutral-700 bg-neutral-900 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-[#FCBC0C]">
+          <span
+            className={`inline-flex items-center rounded-full border px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider ${
+              isAlert
+                ? "border-rose-200 bg-rose-50 text-rose-700"
+                : "border-amber-200 bg-[#FEF9E7] text-[#9A6700]"
+            }`}
+          >
             {template.badge}
           </span>
         </div>
 
         {/* Main Body */}
         <div className="px-6 pt-8 pb-6 sm:px-9">
-          <h2 className="text-2xl sm:text-[28px] font-black tracking-tight text-neutral-950 leading-tight">
+          <h2 className="text-2xl sm:text-[26px] font-black tracking-tight text-[#0A0A0D] leading-tight">
             {template.heading}
           </h2>
-          <p className="mt-3.5 text-[15px] sm:text-base font-semibold leading-relaxed text-neutral-900">
+          <p className="mt-3 text-[15px] font-bold leading-relaxed text-neutral-800">
             {hydrate(template.intro)}
           </p>
-          <div className="mt-4 space-y-3.5 text-[14.5px] leading-relaxed text-neutral-600">
+          <div className="mt-3 space-y-3 text-[14.5px] leading-relaxed text-neutral-600">
             {template.bodyParagraphs.map((paragraph, idx) => (
               <p key={idx}>{hydrate(paragraph)}</p>
             ))}
           </div>
 
+          {/* Optional Structured Account Summary Card */}
+          {template.summaryRows && template.summaryRows.length > 0 && (
+            <div className="mt-5 overflow-hidden rounded-2xl border border-[#EFEFE9] bg-[#FAFAF8] divide-y divide-[#EFEFE9]">
+              {template.summaryRows.map((row) => (
+                <div key={row.label} className="px-4 py-3">
+                  <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-neutral-500">
+                    {row.label}
+                  </p>
+                  <p className="mt-0.5 text-sm font-bold text-[#0A0A0D] break-all">
+                    {hydrate(row.value)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Primary Bulletproof CTA Button */}
-          <div className="mt-7">
+          <div className="mt-6">
             <span
-              className={`inline-flex items-center justify-center rounded-xl border-2 border-neutral-950 bg-[#FCBC0C] px-7 py-3.5 text-[15px] font-extrabold text-neutral-950 shadow-xs ${
-                viewport === "mobile" ? "w-full" : ""
-              }`}
+              className={`inline-flex items-center justify-center rounded-xl px-7 py-3.5 text-[15px] font-extrabold ${
+                isDarkCta
+                  ? "bg-[#0A0A0D] text-white"
+                  : "bg-[#F5B800] text-[#0A0A0D]"
+              } ${viewport === "mobile" ? "w-full" : ""}`}
             >
               {template.ctaLabel} &rarr;
             </span>
+            {template.ctaHelper && (
+              <p className="mt-2.5 text-xs text-neutral-500">
+                {template.ctaHelper}
+              </p>
+            )}
           </div>
 
           {/* Optional Feature Highlights (Confirm Signup) */}
           {template.highlights && template.highlights.length > 0 && (
-            <div className="mt-7 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-5">
-              <p className="text-[11px] font-extrabold uppercase tracking-widest text-neutral-500">
-                What awaits you on Jomvera
+            <div className="mt-6 rounded-2xl border border-[#EFEFE9] bg-[#FAFAF8] p-5">
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#9A6700]">
+                Inside Jomvera
               </p>
-              <ul className="mt-3 space-y-2.5 text-[13px] leading-relaxed text-neutral-700">
-                {template.highlights.map((item) => (
+              <ul className="mt-3.5 space-y-3 text-[13.5px] leading-relaxed text-neutral-600">
+                {template.highlights.map((item, idx) => (
                   <li key={item.label} className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#E5A00D]" />
+                    <span className="mt-0.5 inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md bg-amber-100 text-[10px] font-black text-[#9A6700]">
+                      0{idx + 1}
+                    </span>
                     <span>
-                      <strong className="font-bold text-neutral-950">
-                        {item.label}:
+                      <strong className="font-extrabold text-[#0A0A0D]">
+                        {item.label}
                       </strong>{" "}
-                      {item.value}
+                      &mdash; {item.value}
                     </span>
                   </li>
                 ))}
@@ -116,41 +153,65 @@ function TailwindEmailCard({
             </div>
           )}
 
-          {/* Security Notice */}
-          <div className="mt-6 rounded-lg border-l-4 border-[#FCBC0C] bg-amber-50 px-4 py-3.5 text-[13px] leading-relaxed text-neutral-700">
-            <strong className="font-bold text-neutral-950">
+          {/* Refined Security Notice */}
+          <div
+            className={`mt-6 rounded-xl border px-4 py-3 text-[13px] leading-relaxed text-neutral-600 ${
+              isAlert
+                ? "border-rose-200 bg-rose-50"
+                : "border-[#EFEFE9] bg-[#FAFAF8]"
+            }`}
+          >
+            <strong className="font-extrabold text-[#0A0A0D]">
               {template.securityNoteTitle}:
             </strong>{" "}
             {template.securityNoteBody}
           </div>
 
-          {/* Fallback URL */}
-          <div className="mt-6">
-            <p className="text-xs text-neutral-500">
-              Having trouble clicking the button? Copy and paste this secure link
-              into your browser:
-            </p>
-            <div className="mt-2 rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-3 font-mono text-[11.5px] break-all text-neutral-900 underline">
-              {sampleConfirmationUrl}
+          {/* Minimal Fallback URL */}
+          {template.showFallbackUrl !== false && (
+            <div className="mt-6 border-t border-[#F1F1EC] pt-4">
+              <p className="text-xs text-neutral-500">
+                Button not working? Copy and paste this secure link into your
+                browser:
+              </p>
+              <div className="mt-2 rounded-xl border border-[#EFEFE9] bg-[#FAFAF8] px-3.5 py-2.5 font-mono text-[11.5px] break-all text-neutral-800">
+                {sampleConfirmationUrl}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
-        {/* Clean Footer */}
-        <div className="border-t border-neutral-200 bg-[#FAFAF8] px-6 py-6 sm:px-9">
-          <div className="text-sm font-black tracking-tight">
-            <span className="text-[#E5A00D]">Jom</span>
-            <span className="text-neutral-950">vera.</span>
+        {/* Clean Modern Light Footer */}
+        <div className="border-t border-[#F1F1EC] bg-[#FAFAF8] px-6 py-6 sm:px-9">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-base font-black tracking-tight">
+              <span className="text-[#F5B800]">Jom</span>
+              <span className="text-[#0A0A0D]">vera.</span>
+            </span>
+            <span className="text-xs font-semibold text-neutral-500">
+              Discover more. Connect everywhere.
+            </span>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-            A new generation social platform connecting people, creators,
-            communities and opportunities.
-          </p>
-          <p className="mt-2.5 text-[11px] leading-relaxed text-neutral-500">
-            This automated security email was sent by Jomvera Authentication.
-            Please do not reply directly to this message. &middot;{" "}
-            <span className="font-bold text-neutral-950 underline">
-              Visit Jomvera
+
+          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+            {["X", "Instagram", "WhatsApp"].map((network) => (
+              <span
+                key={network}
+                className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-3 py-1 text-[11px] font-bold text-neutral-900"
+              >
+                {network}
+              </span>
+            ))}
+          </div>
+
+          <p className="mt-4 text-[11.5px] leading-relaxed text-neutral-500">
+            Need help? Contact{" "}
+            <span className="font-bold text-neutral-900 underline">
+              jomverasocial@gmail.com
+            </span>{" "}
+            &middot;{" "}
+            <span className="font-bold text-[#9A6700] underline">
+              jomvera.vercel.app
             </span>
           </p>
         </div>
@@ -237,7 +298,7 @@ export default function AuthEmailTemplatesPreview() {
                 styled in Jomvera&apos;s white, yellow, and black palette. Every
                 template preserves official Supabase variables such as{" "}
                 <code className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-neutral-950">
-                  {"{{ .ConfirmationURL }}"}
+                  {"{{ .TokenHash }}"}
                 </code>{" "}
                 without hardcoded tokens or external mail services.
               </p>
