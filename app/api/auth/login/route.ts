@@ -151,12 +151,18 @@ export async function POST(request: NextRequest) {
         : "/home",
     });
 
+    const rememberExpires = rememberMe
+      ? new Date(Date.now() + REMEMBER_ME_MAX_AGE_SECONDS * 1000)
+      : undefined;
+
     response.cookies.set(REMEMBER_ME_COOKIE_NAME, rememberMe ? "1" : "0", {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      ...(rememberMe ? { maxAge: REMEMBER_ME_MAX_AGE_SECONDS } : {}),
+      ...(rememberMe
+        ? { maxAge: REMEMBER_ME_MAX_AGE_SECONDS, expires: rememberExpires }
+        : {}),
     });
 
     return response;

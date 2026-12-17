@@ -822,7 +822,7 @@ export default function AdminModerationClient({
 
       <div className="border-t border-white/10 p-3 space-y-2">
         <Link
-          href="/"
+          href="/?public=1"
           target="_blank"
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-neutral-200 transition hover:bg-white/10"
         >

@@ -661,7 +661,7 @@ function AppShellInner({
               and Connect.
             </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-bold">
-              <Link href="/" className="text-[#CA8A04] hover:underline">
+              <Link href="/?public=1" className="text-[#CA8A04] hover:underline">
                 Public Site
               </Link>
               <span className="text-neutral-300">•</span>

@@ -281,9 +281,12 @@ export default function DiscoverCreatorsPage() {
               <MapPin className="h-3 w-3 text-neutral-400" />
               {creator.campus} (#{creator.campusRankPosition})
             </span>
-            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 capitalize text-amber-900">
-              {creator.primaryCategory}
-            </span>
+            {creator.primaryCategory &&
+              creator.primaryCategory !== "entertainment" && (
+                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 capitalize text-amber-900">
+                  {creator.primaryCategory}
+                </span>
+              )}
           </div>
 
           {creator.bio && (

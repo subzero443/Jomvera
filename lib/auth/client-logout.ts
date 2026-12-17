@@ -43,6 +43,7 @@ export async function performClientLogout(): Promise<void> {
   }
 
   try {
+    window.localStorage.removeItem("jomvera_remember_me");
     socialStore.saveSettings(DEFAULT_SETTINGS);
   } catch {
     // Ignore localStorage restrictions

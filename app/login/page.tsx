@@ -96,6 +96,10 @@ function LoginForm() {
       }
 
       try {
+        window.localStorage.setItem(
+          "jomvera_remember_me",
+          rememberMe ? "1" : "0"
+        );
         window.sessionStorage.removeItem(
           "jomvera_verified_creator_banner_dismissed"
         );

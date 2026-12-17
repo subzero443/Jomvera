@@ -542,8 +542,7 @@ export default function PostCard({
 
               {post.authorCampus && (
                 <p className="text-[11px] font-medium text-neutral-500">
-                  {post.authorCampus} ·{" "}
-                  <span className="capitalize">{post.pillar}</span>
+                  {post.authorCampus}
                 </p>
               )}
             </div>

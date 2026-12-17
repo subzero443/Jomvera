@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import {
+  createClient,
+  REMEMBER_ME_COOKIE_NAME,
+  REMEMBER_ME_MAX_AGE_SECONDS,
+} from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,7 +18,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = await createClient();
+    const rememberMe = body?.rememberMe !== false;
+    const supabase = await createClient({ rememberMe });
     const { data, error } = await supabase.auth.verifyOtp({
       phone,
       token,
@@ -55,12 +60,28 @@ export async function POST(request: NextRequest) {
         ? data.user.user_metadata.handle
         : "");
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
+      rememberMe,
       redirectPath: handle
         ? `/${encodeURIComponent(handle)}/home`
         : "/home",
     });
+
+    response.cookies.set(REMEMBER_ME_COOKIE_NAME, rememberMe ? "1" : "0", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      ...(rememberMe
+        ? {
+            maxAge: REMEMBER_ME_MAX_AGE_SECONDS,
+            expires: new Date(Date.now() + REMEMBER_ME_MAX_AGE_SECONDS * 1000),
+          }
+        : {}),
+    });
+
+    return response;
   } catch (error: unknown) {
     const message =
       error instanceof Error ? error.message : "Phone verification failed.";

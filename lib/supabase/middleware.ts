@@ -8,6 +8,21 @@ const REMEMBER_ME_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const ADMIN_ROOM_PATH = "/auth/admin-room";
 
 /**
+ * Copies any refreshed Supabase auth / remember-me cookies onto a redirect response
+ * so rotated refresh tokens are never dropped during middleware redirects.
+ */
+function createRedirectWithSessionCookies(
+  targetUrl: URL,
+  sourceResponse: NextResponse
+): NextResponse {
+  const redirectResponse = NextResponse.redirect(targetUrl);
+  sourceResponse.cookies.getAll().forEach((cookie) => {
+    redirectResponse.cookies.set(cookie);
+  });
+  return redirectResponse;
+}
+
+/**
  * Refreshes user and admin sessions independently and routes admin pages
  * through the dedicated admin cookie.
  */
@@ -102,12 +117,19 @@ export async function updateSession(request: NextRequest) {
           request.cookies.set(name, value)
         );
         supabaseResponse = NextResponse.next({ request });
+        const expiresAt = new Date(
+          Date.now() + REMEMBER_ME_MAX_AGE_SECONDS * 1000
+        );
         cookiesToSet.forEach(({ name, value, options }) => {
           const isClearing = !value || options?.maxAge === 0;
           if (!isClearing && rememberPref === "1") {
             supabaseResponse.cookies.set(name, value, {
               ...options,
+              path: options?.path || "/",
+              sameSite: options?.sameSite || "lax",
+              secure: options?.secure ?? process.env.NODE_ENV === "production",
               maxAge: REMEMBER_ME_MAX_AGE_SECONDS,
+              expires: expiresAt,
             });
           } else if (!isClearing && rememberPref === "0") {
             const sessionOptions = { ...options };
@@ -118,6 +140,21 @@ export async function updateSession(request: NextRequest) {
             supabaseResponse.cookies.set(name, value, options);
           }
         });
+        if (
+          rememberPref === "1" &&
+          cookiesToSet.some(
+            (cookie) => Boolean(cookie.value) && cookie.options?.maxAge !== 0
+          )
+        ) {
+          supabaseResponse.cookies.set(REMEMBER_ME_COOKIE_NAME, "1", {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+            path: "/",
+            maxAge: REMEMBER_ME_MAX_AGE_SECONDS,
+            expires: expiresAt,
+          });
+        }
       },
     },
   });
@@ -136,11 +173,15 @@ export async function updateSession(request: NextRequest) {
   if (pathname.startsWith("/dashboard") && !user) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(loginUrl);
+    return createRedirectWithSessionCookies(loginUrl, supabaseResponse);
   }
 
+  const isLandingRoot =
+    pathname === "/" && request.nextUrl.searchParams.get("public") !== "1";
+
   if (
-    (pathname === "/login" ||
+    (isLandingRoot ||
+      pathname === "/login" ||
       isPersonalizedLoginRoute ||
       pathname === "/register") &&
     user
@@ -163,7 +204,10 @@ export async function updateSession(request: NextRequest) {
       typeof handle === "string" && handle
         ? `/${encodeURIComponent(handle)}/home`
         : "/home";
-    return NextResponse.redirect(new URL(destination, request.url));
+    return createRedirectWithSessionCookies(
+      new URL(destination, request.url),
+      supabaseResponse
+    );
   }
 
   // Personalize nav URLs (e.g. /home -> /{username}/home, /discover -> /{username}/discover)
@@ -194,7 +238,7 @@ export async function updateSession(request: NextRequest) {
         request.url
       );
       targetUrl.search = request.nextUrl.search;
-      return NextResponse.redirect(targetUrl);
+      return createRedirectWithSessionCookies(targetUrl, supabaseResponse);
     }
   }
 

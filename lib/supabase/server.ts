@@ -52,7 +52,14 @@ export async function createClient(
             if (effectiveRememberMe) {
               cookieStore.set(name, value, {
                 ...options,
+                path: options?.path || "/",
+                sameSite: options?.sameSite || "lax",
+                secure:
+                  options?.secure ?? process.env.NODE_ENV === "production",
                 maxAge: REMEMBER_ME_MAX_AGE_SECONDS,
+                expires: new Date(
+                  Date.now() + REMEMBER_ME_MAX_AGE_SECONDS * 1000
+                ),
               });
             } else {
               const sessionOptions = { ...options };
