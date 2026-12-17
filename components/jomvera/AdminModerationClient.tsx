@@ -7,6 +7,14 @@ import UserAvatar from "@/components/jomvera/UserAvatar";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import {
+  downloadAdminCsvReport,
+  downloadAdminPdfReport,
+  type AdminReportDataset,
+  type ExportableAdminPayment,
+  type ExportableAdminSubscription,
+  type ExportableAdminUser,
+} from "@/lib/admin/export-reports";
+import {
   LayoutDashboard,
   Users,
   FileText,
@@ -43,6 +51,9 @@ import {
   PauseCircle,
   PlayCircle,
   Ban,
+  Download,
+  FileSpreadsheet,
+  Calendar,
 } from "lucide-react";
 
 type ControlSection =
@@ -55,6 +66,7 @@ type ControlSection =
   | "ads"
   | "reports"
   | "revenue"
+  | "exports"
   | "settings";
 
 interface AdminUserRow {
@@ -335,6 +347,7 @@ function normalizeInitialSection(raw?: string): ControlSection {
   if (raw === "content") return "posts";
   if (raw === "campuses") return "businesses";
   if (raw === "earnings") return "revenue";
+  if (raw === "report" || raw === "export-reports") return "exports";
   const valid: ControlSection[] = [
     "overview",
     "users",
@@ -345,6 +358,7 @@ function normalizeInitialSection(raw?: string): ControlSection {
     "ads",
     "reports",
     "revenue",
+    "exports",
     "settings",
   ];
   return valid.includes(raw as ControlSection)
@@ -445,6 +459,23 @@ export default function AdminModerationClient({
   const [selectedPairKey, setSelectedPairKey] = useState<string | null>(null);
 
   const [businessSearch, setBusinessSearch] = useState("");
+
+  // Exportable Reports Center state
+  const [reportDateFrom, setReportDateFrom] = useState("");
+  const [reportDateTo, setReportDateTo] = useState("");
+  const [reportUserStatus, setReportUserStatus] = useState<
+    "all" | "active" | "verified" | "suspended"
+  >("all");
+  const [reportPaymentStatus, setReportPaymentStatus] = useState<
+    "all" | "success" | "pending" | "failed"
+  >("all");
+  const [reportSubStatus, setReportSubStatus] = useState<
+    "all" | "active" | "expired" | "cancelled"
+  >("all");
+  const [reportPreviewTab, setReportPreviewTab] = useState<
+    "users" | "payments" | "subscriptions"
+  >("users");
+  const [exportingKey, setExportingKey] = useState<string | null>(null);
 
   const fetchAdminData = useCallback(
     async (silent = true) => {
@@ -683,6 +714,168 @@ export default function AdminModerationClient({
     );
   }, [data?.businesses, businessSearch]);
 
+  const isWithinReportDateRange = useCallback(
+    (iso: string | null | undefined) => {
+      if (!reportDateFrom && !reportDateTo) return true;
+      if (!iso) return false;
+      const time = Date.parse(iso);
+      if (!Number.isFinite(time)) return false;
+      if (reportDateFrom) {
+        const fromMs = Date.parse(`${reportDateFrom}T00:00:00.000Z`);
+        if (Number.isFinite(fromMs) && time < fromMs) return false;
+      }
+      if (reportDateTo) {
+        const toMs = Date.parse(`${reportDateTo}T23:59:59.999Z`);
+        if (Number.isFinite(toMs) && time > toMs) return false;
+      }
+      return true;
+    },
+    [reportDateFrom, reportDateTo]
+  );
+
+  const reportUsersFiltered = useMemo(() => {
+    return (data?.users || []).filter((u) => {
+      if (!isWithinReportDateRange(u.created_at)) return false;
+      if (reportUserStatus === "active") return u.status === "active";
+      if (reportUserStatus === "verified") return Boolean(u.is_verified);
+      if (reportUserStatus === "suspended") return u.status === "suspended";
+      return true;
+    });
+  }, [data?.users, reportUserStatus, isWithinReportDateRange]);
+
+  const reportPaymentsFiltered = useMemo(() => {
+    return (data?.payments || []).filter((p) => {
+      if (!isWithinReportDateRange(p.paid_at || p.created_at)) return false;
+      if (reportPaymentStatus === "success") return p.status === "success";
+      if (reportPaymentStatus === "pending") return p.status === "pending";
+      if (reportPaymentStatus === "failed") {
+        return p.status !== "success" && p.status !== "pending";
+      }
+      return true;
+    });
+  }, [data?.payments, reportPaymentStatus, isWithinReportDateRange]);
+
+  const reportSubsFiltered = useMemo(() => {
+    return (data?.subscriptions || []).filter((s) => {
+      if (!isWithinReportDateRange(s.starts_at)) return false;
+      if (reportSubStatus === "active") return s.status === "active";
+      if (reportSubStatus === "expired") {
+        return s.status === "expired" || isTimestampPast(s.expires_at);
+      }
+      if (reportSubStatus === "cancelled") {
+        return s.status === "cancelled" || s.status === "canceled";
+      }
+      return true;
+    });
+  }, [data?.subscriptions, reportSubStatus, isWithinReportDateRange]);
+
+  const applyReportDatePreset = (days: number | null) => {
+    if (days === null) {
+      setReportDateFrom("");
+      setReportDateTo("");
+      return;
+    }
+    const end = new Date();
+    const start = new Date(end.getTime() - days * 24 * 60 * 60 * 1000);
+    setReportDateFrom(start.toISOString().slice(0, 10));
+    setReportDateTo(end.toISOString().slice(0, 10));
+  };
+
+  const handleExportReport = async (
+    dataset: AdminReportDataset,
+    format: "pdf" | "csv"
+  ) => {
+    const opKey = `${dataset}-${format}`;
+    setExportingKey(opKey);
+    setErrorMsg("");
+    setToastMsg("");
+
+    try {
+      const params = new URLSearchParams();
+      if (reportDateFrom) params.set("from", reportDateFrom);
+      if (reportDateTo) params.set("to", reportDateTo);
+      const query = params.toString();
+
+      let rawUsers: ExportableAdminUser[] = data?.users || [];
+      let rawPayments: ExportableAdminPayment[] = data?.payments || [];
+      let rawSubs: ExportableAdminSubscription[] = data?.subscriptions || [];
+      let generatedAt = new Date().toISOString();
+
+      try {
+        const res = await fetch(
+          `/api/admin/reports${query ? `?${query}` : ""}`,
+          { cache: "no-store" }
+        );
+        if (res.ok) {
+          const json: {
+            generatedAt?: string;
+            users?: ExportableAdminUser[];
+            payments?: ExportableAdminPayment[];
+            subscriptions?: ExportableAdminSubscription[];
+          } = await res.json();
+          if (Array.isArray(json.users)) rawUsers = json.users;
+          if (Array.isArray(json.payments)) rawPayments = json.payments;
+          if (Array.isArray(json.subscriptions)) rawSubs = json.subscriptions;
+          if (json.generatedAt) generatedAt = json.generatedAt;
+        }
+      } catch {
+        // Fallback to already-loaded live dashboard records
+      }
+
+      const users = rawUsers.filter((u) => {
+        if (reportUserStatus === "active") return u.status === "active";
+        if (reportUserStatus === "verified") return Boolean(u.is_verified);
+        if (reportUserStatus === "suspended") return u.status === "suspended";
+        return true;
+      });
+      const payments = rawPayments.filter((p) => {
+        if (reportPaymentStatus === "success") return p.status === "success";
+        if (reportPaymentStatus === "pending") return p.status === "pending";
+        if (reportPaymentStatus === "failed") {
+          return p.status !== "success" && p.status !== "pending";
+        }
+        return true;
+      });
+      const subscriptions = rawSubs.filter((s) => {
+        if (reportSubStatus === "active") return s.status === "active";
+        if (reportSubStatus === "expired") {
+          return s.status === "expired" || isTimestampPast(s.expires_at);
+        }
+        if (reportSubStatus === "cancelled") {
+          return s.status === "cancelled" || s.status === "canceled";
+        }
+        return true;
+      });
+
+      const exportPayload = {
+        dataset,
+        adminEmail,
+        generatedAt,
+        dateFrom: reportDateFrom || undefined,
+        dateTo: reportDateTo || undefined,
+        users,
+        payments,
+        subscriptions,
+      };
+
+      const filename =
+        format === "pdf"
+          ? await downloadAdminPdfReport(exportPayload)
+          : downloadAdminCsvReport(exportPayload);
+
+      setToastMsg(`Downloaded ${filename}`);
+      window.setTimeout(() => setToastMsg(""), 4000);
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Unable to generate report file."
+      );
+    } finally {
+      setExportingKey(null);
+    }
+  };
+
   // Inspected User's related activity
   const inspectedUserActivity = useMemo(() => {
     if (!inspectedUser || !data) return null;
@@ -750,6 +943,7 @@ export default function AdminModerationClient({
       badge: data?.stats.pendingReports,
     },
     { id: "revenue", label: "Payments & Subs", icon: CreditCard },
+    { id: "exports", label: "Download Reports", icon: FileSpreadsheet },
     { id: "settings", label: "Controls & Audit", icon: Settings },
   ];
 
@@ -2301,7 +2495,630 @@ export default function AdminModerationClient({
                 </div>
               )}
 
-              {/* ===================== 9. PLATFORM CONTROLS & AUDIT LOG ===================== */}
+              {/* ===================== 9. DOWNLOAD REPORTS (PDF & CSV) ===================== */}
+              {section === "exports" && (
+                <div className="space-y-5">
+                  {/* White-Theme Branded Report Header & Executive Export Bar */}
+                  <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                          <FileSpreadsheet className="h-3.5 w-3.5 text-[#E5A00D]" />
+                          <span>Official White-Theme Export Center</span>
+                        </span>
+                        <h2 className="mt-2.5 text-lg font-black tracking-tight text-neutral-950 sm:text-xl">
+                          Download Users, Payments &amp; Subscriptions Reports
+                        </h2>
+                        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-neutral-600">
+                          Export clean, printer-ready PDF documents (pure white background, upper-left Jomvera logo, and the website&apos;s Nunito typography) or Excel-ready CSV spreadsheets.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() => void handleExportReport("all", "pdf")}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-neutral-950 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-neutral-800 disabled:opacity-60"
+                        >
+                          {exportingKey === "all-pdf" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FCBC0C]" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5 text-[#FCBC0C]" />
+                          )}
+                          <span>
+                            {exportingKey === "all-pdf"
+                              ? "Building PDF..."
+                              : "Complete Report (PDF)"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() => void handleExportReport("all", "csv")}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950 disabled:opacity-60"
+                        >
+                          {exportingKey === "all-csv" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                          )}
+                          <span>Complete Report (CSV)</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Date Range Filter Strip */}
+                    <div className="mt-5 flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3.5">
+                      <div className="flex flex-wrap items-end gap-3">
+                        <div>
+                          <label
+                            htmlFor="report-date-from"
+                            className="mb-1 flex items-center gap-1 text-[11px] font-bold text-neutral-600"
+                          >
+                            <Calendar className="h-3 w-3 text-[#C98E00]" />
+                            <span>From Date</span>
+                          </label>
+                          <input
+                            id="report-date-from"
+                            type="date"
+                            value={reportDateFrom}
+                            onChange={(e) => setReportDateFrom(e.target.value)}
+                            className="rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900 outline-none focus:border-neutral-950"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="report-date-to"
+                            className="mb-1 flex items-center gap-1 text-[11px] font-bold text-neutral-600"
+                          >
+                            <Calendar className="h-3 w-3 text-[#C98E00]" />
+                            <span>To Date</span>
+                          </label>
+                          <input
+                            id="report-date-to"
+                            type="date"
+                            value={reportDateTo}
+                            onChange={(e) => setReportDateTo(e.target.value)}
+                            className="rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900 outline-none focus:border-neutral-950"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => applyReportDatePreset(null)}
+                          className={`cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
+                            !reportDateFrom && !reportDateTo
+                              ? "bg-neutral-950 text-[#FCBC0C]"
+                              : "border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
+                          }`}
+                        >
+                          All Time
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => applyReportDatePreset(7)}
+                          className="cursor-pointer rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-700 transition hover:border-neutral-400"
+                        >
+                          Last 7 Days
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => applyReportDatePreset(30)}
+                          className="cursor-pointer rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-700 transition hover:border-neutral-400"
+                        >
+                          Last 30 Days
+                        </button>
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* 3 Dedicated Dataset Export Cards: Users, Payments, Subscriptions */}
+                  <div className="grid gap-4 lg:grid-cols-3">
+                    {/* 1. Users Report Card */}
+                    <article className="flex flex-col justify-between rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs">
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-50 text-[#C98E00]">
+                            <Users className="h-5 w-5" />
+                          </span>
+                          <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-black tabular-nums text-neutral-900">
+                            {reportUsersFiltered.length.toLocaleString()} rows
+                          </span>
+                        </div>
+
+                        <h3 className="mt-3 text-base font-black text-neutral-950">
+                          Users Report
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+                          Full names, @usernames, emails, campuses, verification status, roles, followers, and join dates.
+                        </p>
+
+                        <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-800">
+                            {reportUsersFiltered.filter((u) => u.is_verified).length} verified
+                          </span>
+                          <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-rose-800">
+                            {reportUsersFiltered.filter((u) => u.status === "suspended").length} suspended
+                          </span>
+                        </div>
+
+                        <div className="mt-4">
+                          <label
+                            htmlFor="report-user-status"
+                            className="mb-1 block text-[11px] font-bold text-neutral-600"
+                          >
+                            Filter Users
+                          </label>
+                          <select
+                            id="report-user-status"
+                            value={reportUserStatus}
+                            onChange={(e) =>
+                              setReportUserStatus(
+                                e.target.value as
+                                  | "all"
+                                  | "active"
+                                  | "verified"
+                                  | "suspended"
+                              )
+                            }
+                            className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2 text-xs font-bold text-neutral-900 outline-none focus:border-neutral-950"
+                          >
+                            <option value="all">All Users</option>
+                            <option value="active">Active Only</option>
+                            <option value="verified">Verified Only</option>
+                            <option value="suspended">Suspended Only</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 grid grid-cols-2 gap-2 border-t border-neutral-100 pt-4">
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() => void handleExportReport("users", "pdf")}
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#FCBC0C] px-3 py-2.5 text-xs font-black text-neutral-950 transition hover:bg-[#eab00a] disabled:opacity-60"
+                        >
+                          {exportingKey === "users-pdf" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5" />
+                          )}
+                          <span>PDF</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() => void handleExportReport("users", "csv")}
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950 disabled:opacity-60"
+                        >
+                          {exportingKey === "users-csv" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                          )}
+                          <span>CSV</span>
+                        </button>
+                      </div>
+                    </article>
+
+                    {/* 2. Payments Report Card */}
+                    <article className="flex flex-col justify-between rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs">
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+                            <CreditCard className="h-5 w-5" />
+                          </span>
+                          <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-black tabular-nums text-neutral-900">
+                            {reportPaymentsFiltered.length.toLocaleString()} rows
+                          </span>
+                        </div>
+
+                        <h3 className="mt-3 text-base font-black text-neutral-950">
+                          Payments Report
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+                          Paystack references, customer details, payment purposes, amounts, channels, statuses, and timestamps.
+                        </p>
+
+                        <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-800">
+                            {formatNaira(
+                              reportPaymentsFiltered
+                                .filter((p) => p.status === "success")
+                                .reduce((s, p) => s + Number(p.amount || 0), 0)
+                            )}{" "}
+                            paid
+                          </span>
+                          <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-900">
+                            {reportPaymentsFiltered.filter((p) => p.status === "pending").length} pending
+                          </span>
+                        </div>
+
+                        <div className="mt-4">
+                          <label
+                            htmlFor="report-payment-status"
+                            className="mb-1 block text-[11px] font-bold text-neutral-600"
+                          >
+                            Filter Payments
+                          </label>
+                          <select
+                            id="report-payment-status"
+                            value={reportPaymentStatus}
+                            onChange={(e) =>
+                              setReportPaymentStatus(
+                                e.target.value as
+                                  | "all"
+                                  | "success"
+                                  | "pending"
+                                  | "failed"
+                              )
+                            }
+                            className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2 text-xs font-bold text-neutral-900 outline-none focus:border-neutral-950"
+                          >
+                            <option value="all">All Payments</option>
+                            <option value="success">Successful Only</option>
+                            <option value="pending">Pending Only</option>
+                            <option value="failed">Failed / Abandoned</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 grid grid-cols-2 gap-2 border-t border-neutral-100 pt-4">
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() =>
+                            void handleExportReport("payments", "pdf")
+                          }
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#FCBC0C] px-3 py-2.5 text-xs font-black text-neutral-950 transition hover:bg-[#eab00a] disabled:opacity-60"
+                        >
+                          {exportingKey === "payments-pdf" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5" />
+                          )}
+                          <span>PDF</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() =>
+                            void handleExportReport("payments", "csv")
+                          }
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950 disabled:opacity-60"
+                        >
+                          {exportingKey === "payments-csv" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                          )}
+                          <span>CSV</span>
+                        </button>
+                      </div>
+                    </article>
+
+                    {/* 3. Subscriptions Report Card */}
+                    <article className="flex flex-col justify-between rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs">
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
+                            <BadgeCheck className="h-5 w-5" />
+                          </span>
+                          <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-black tabular-nums text-neutral-900">
+                            {reportSubsFiltered.length.toLocaleString()} rows
+                          </span>
+                        </div>
+
+                        <h3 className="mt-3 text-base font-black text-neutral-950">
+                          Subscriptions Report
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+                          Subscriber identities, Creator Pro &amp; Business tiers, billing cycles, amounts, start &amp; expiry dates.
+                        </p>
+
+                        <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-800">
+                            {reportSubsFiltered.filter((s) => s.status === "active").length} active
+                          </span>
+                          <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-neutral-700">
+                            {formatNaira(
+                              reportSubsFiltered.reduce(
+                                (s, row) => s + Number(row.amount || 0),
+                                0
+                              )
+                            )}{" "}
+                            value
+                          </span>
+                        </div>
+
+                        <div className="mt-4">
+                          <label
+                            htmlFor="report-sub-status"
+                            className="mb-1 block text-[11px] font-bold text-neutral-600"
+                          >
+                            Filter Subscriptions
+                          </label>
+                          <select
+                            id="report-sub-status"
+                            value={reportSubStatus}
+                            onChange={(e) =>
+                              setReportSubStatus(
+                                e.target.value as
+                                  | "all"
+                                  | "active"
+                                  | "expired"
+                                  | "cancelled"
+                              )
+                            }
+                            className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2 text-xs font-bold text-neutral-900 outline-none focus:border-neutral-950"
+                          >
+                            <option value="all">All Subscriptions</option>
+                            <option value="active">Active Only</option>
+                            <option value="expired">Expired Only</option>
+                            <option value="cancelled">Cancelled Only</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 grid grid-cols-2 gap-2 border-t border-neutral-100 pt-4">
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() =>
+                            void handleExportReport("subscriptions", "pdf")
+                          }
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#FCBC0C] px-3 py-2.5 text-xs font-black text-neutral-950 transition hover:bg-[#eab00a] disabled:opacity-60"
+                        >
+                          {exportingKey === "subscriptions-pdf" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5" />
+                          )}
+                          <span>PDF</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() =>
+                            void handleExportReport("subscriptions", "csv")
+                          }
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950 disabled:opacity-60"
+                        >
+                          {exportingKey === "subscriptions-csv" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                          )}
+                          <span>CSV</span>
+                        </button>
+                      </div>
+                    </article>
+                  </div>
+
+                  {/* Pure White-Theme Document Preview Sheet */}
+                  <section className="jomvera-admin-panel-light overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-5 py-4 sm:px-6">
+                      {/* Upper-Left Jomvera Wordmark Matching Exported PDF */}
+                      <div>
+                        <div className="text-2xl font-black leading-none tracking-tight">
+                          <span className="text-[#F5B800]">Jom</span>
+                          <span className="jomvera-logo-vera-dark text-neutral-950">
+                            vera.
+                          </span>
+                        </div>
+                        <p className="jomvera-admin-muted mt-1 text-[10px] font-extrabold uppercase tracking-widest text-neutral-500">
+                          White-Theme PDF Preview · Website Font (Nunito)
+                        </p>
+                      </div>
+
+                      <div className="inline-flex rounded-full border border-neutral-200 bg-neutral-100 p-1 text-xs font-extrabold">
+                        {(
+                          [
+                            { id: "users", label: "Users" },
+                            { id: "payments", label: "Payments" },
+                            { id: "subscriptions", label: "Subscriptions" },
+                          ] as const
+                        ).map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setReportPreviewTab(tab.id)}
+                            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                              reportPreviewTab === tab.id
+                                ? "bg-[#FCBC0C] text-neutral-950 shadow-2xs"
+                                : "text-neutral-600 hover:text-neutral-950"
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="h-1 w-32 bg-[#F5B800]" />
+
+                    <div className="jomvera-report-preview-scroll overflow-x-auto bg-white">
+                      {reportPreviewTab === "users" && (
+                        <table className="w-full min-w-[700px] text-left text-xs text-neutral-900">
+                          <thead className="border-b border-[#F5B800] bg-[#FEF9E7] text-[11px] font-extrabold uppercase tracking-wider text-neutral-900">
+                            <tr>
+                              <th className="px-4 py-3">Full Name</th>
+                              <th className="px-4 py-3">Username</th>
+                              <th className="px-4 py-3">Email</th>
+                              <th className="px-4 py-3">Campus</th>
+                              <th className="px-4 py-3">Tier</th>
+                              <th className="px-4 py-3">Status</th>
+                              <th className="px-4 py-3">Joined</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-neutral-200 bg-white">
+                            {reportUsersFiltered.slice(0, 8).map((u) => (
+                              <tr key={u.id} className="bg-white">
+                                <td className="px-4 py-2.5 font-extrabold text-neutral-950">
+                                  {u.full_name || "Unnamed"}
+                                </td>
+                                <td className="px-4 py-2.5 text-neutral-700">
+                                  @{u.handle || "-"}
+                                </td>
+                                <td className="px-4 py-2.5 text-neutral-600">
+                                  {u.email || "-"}
+                                </td>
+                                <td className="px-4 py-2.5 text-neutral-600">
+                                  {u.campus || "-"}
+                                </td>
+                                <td className="px-4 py-2.5 font-bold text-neutral-800">
+                                  {u.subscription_tier}
+                                </td>
+                                <td
+                                  className={`px-4 py-2.5 font-bold capitalize ${
+                                    u.status === "suspended"
+                                      ? "text-rose-700"
+                                      : "text-emerald-700"
+                                  }`}
+                                >
+                                  {u.status}
+                                </td>
+                                <td className="px-4 py-2.5 text-neutral-500">
+                                  {formatDateTime(u.created_at)}
+                                </td>
+                              </tr>
+                            ))}
+                            {reportUsersFiltered.length === 0 && (
+                              <tr>
+                                <td
+                                  colSpan={7}
+                                  className="px-4 py-8 text-center text-neutral-500"
+                                >
+                                  No users match the selected date/status filters.
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      )}
+
+                      {reportPreviewTab === "payments" && (
+                        <table className="w-full min-w-[700px] text-left text-xs text-neutral-900">
+                          <thead className="border-b border-[#F5B800] bg-[#FEF9E7] text-[11px] font-extrabold uppercase tracking-wider text-neutral-900">
+                            <tr>
+                              <th className="px-4 py-3">Reference</th>
+                              <th className="px-4 py-3">Customer</th>
+                              <th className="px-4 py-3">Purpose</th>
+                              <th className="px-4 py-3">Amount</th>
+                              <th className="px-4 py-3">Status</th>
+                              <th className="px-4 py-3">Date</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-neutral-200 bg-white">
+                            {reportPaymentsFiltered.slice(0, 8).map((p) => (
+                              <tr key={p.id} className="bg-white">
+                                <td className="px-4 py-2.5 font-mono text-[11px] text-neutral-700">
+                                  {p.reference}
+                                </td>
+                                <td className="px-4 py-2.5 font-extrabold text-neutral-950">
+                                  {p.user?.full_name || p.user?.handle || p.user_id.slice(0, 8)}
+                                </td>
+                                <td className="px-4 py-2.5 capitalize text-neutral-700">
+                                  {p.purpose.replace(/_/g, " ")}
+                                </td>
+                                <td className="px-4 py-2.5 font-black text-neutral-950">
+                                  {formatNaira(p.amount)}
+                                </td>
+                                <td
+                                  className={`px-4 py-2.5 font-bold capitalize ${
+                                    p.status === "success"
+                                      ? "text-emerald-700"
+                                      : p.status === "pending"
+                                        ? "text-amber-700"
+                                        : "text-rose-700"
+                                  }`}
+                                >
+                                  {p.status}
+                                </td>
+                                <td className="px-4 py-2.5 text-neutral-500">
+                                  {formatDateTime(p.paid_at || p.created_at)}
+                                </td>
+                              </tr>
+                            ))}
+                            {reportPaymentsFiltered.length === 0 && (
+                              <tr>
+                                <td
+                                  colSpan={6}
+                                  className="px-4 py-8 text-center text-neutral-500"
+                                >
+                                  No payments match the selected date/status filters.
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      )}
+
+                      {reportPreviewTab === "subscriptions" && (
+                        <table className="w-full min-w-[700px] text-left text-xs text-neutral-900">
+                          <thead className="border-b border-[#F5B800] bg-[#FEF9E7] text-[11px] font-extrabold uppercase tracking-wider text-neutral-900">
+                            <tr>
+                              <th className="px-4 py-3">Subscriber</th>
+                              <th className="px-4 py-3">Plan Tier</th>
+                              <th className="px-4 py-3">Cycle</th>
+                              <th className="px-4 py-3">Amount</th>
+                              <th className="px-4 py-3">Status</th>
+                              <th className="px-4 py-3">Expires</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-neutral-200 bg-white">
+                            {reportSubsFiltered.slice(0, 8).map((s) => (
+                              <tr key={s.id} className="bg-white">
+                                <td className="px-4 py-2.5 font-extrabold text-neutral-950">
+                                  {s.user?.full_name || s.user?.handle || s.user_id.slice(0, 8)}
+                                </td>
+                                <td className="px-4 py-2.5 font-bold text-neutral-800">
+                                  {s.plan_tier.replace(/_/g, " ")}
+                                </td>
+                                <td className="px-4 py-2.5 capitalize text-neutral-600">
+                                  {s.billing_cycle || "monthly"}
+                                </td>
+                                <td className="px-4 py-2.5 font-black text-neutral-950">
+                                  {formatNaira(s.amount)}
+                                </td>
+                                <td
+                                  className={`px-4 py-2.5 font-bold capitalize ${
+                                    s.status === "active"
+                                      ? "text-emerald-700"
+                                      : s.status === "expired"
+                                        ? "text-amber-700"
+                                        : "text-rose-700"
+                                  }`}
+                                >
+                                  {s.status}
+                                </td>
+                                <td className="px-4 py-2.5 text-neutral-500">
+                                  {formatDateTime(s.expires_at)}
+                                </td>
+                              </tr>
+                            ))}
+                            {reportSubsFiltered.length === 0 && (
+                              <tr>
+                                <td
+                                  colSpan={6}
+                                  className="px-4 py-8 text-center text-neutral-500"
+                                >
+                                  No subscriptions match the selected date/status filters.
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  </section>
+                </div>
+              )}
+
+              {/* ===================== 10. PLATFORM CONTROLS & AUDIT LOG ===================== */}
               {section === "settings" && (
                 <div className="space-y-5">
                   <section className="rounded-3xl border border-neutral-200 bg-white p-5">

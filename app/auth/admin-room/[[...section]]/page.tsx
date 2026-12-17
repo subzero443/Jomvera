@@ -15,6 +15,9 @@ const ADMIN_SECTIONS = new Set([
   "ads",
   "reports",
   "revenue",
+  "exports",
+  "report",
+  "export-reports",
   "settings",
   // Legacy aliases kept valid so old bookmarks never 404
   "content",
