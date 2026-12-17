@@ -38,14 +38,15 @@ function TailwindEmailCard({
 }) {
   const sampleEmail = "student@jomvera.com";
   const sampleNewEmail = "creator.new@jomvera.com";
-  const sampleConfirmationUrl = `https://jomvera.com/auth/callback?token_hash=supabase_generated_token&type=${template.id}`;
+  const sampleConfirmationUrl = `https://jomvera.vercel.app/auth/callback?token_hash=supabase_generated_token&type=${template.id}`;
 
   const hydrate = (text: string) =>
     text
       .replaceAll("{{ .Email }}", sampleEmail)
       .replaceAll("{{ .NewEmail }}", sampleNewEmail)
       .replaceAll("{{ .ConfirmationURL }}", sampleConfirmationUrl)
-      .replaceAll("{{ .SiteURL }}", "https://jomvera.com");
+      .replaceAll("{{ .TokenHash }}", "supabase_generated_token")
+      .replaceAll("{{ .SiteURL }}", "https://jomvera.vercel.app");
 
   return (
     <div className="w-full rounded-2xl bg-[#F4F4F0] p-4 sm:p-8 flex justify-center">

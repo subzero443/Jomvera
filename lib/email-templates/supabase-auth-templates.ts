@@ -321,7 +321,7 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
         value: "Explore trusted student brands, services, and exclusive offers.",
       },
     ],
-    variablesUsed: ["{{ .ConfirmationURL }}", "{{ .SiteURL }}"],
+    variablesUsed: ["{{ .SiteURL }}", "{{ .TokenHash }}"],
   },
   {
     id: "recovery",
@@ -345,7 +345,7 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     securityNoteTitle: "Didn't request this?",
     securityNoteBody:
       "Your Jomvera account is still secure. You can safely ignore this email and your current password will remain unchanged.",
-    variablesUsed: ["{{ .ConfirmationURL }}", "{{ .Email }}", "{{ .SiteURL }}"],
+    variablesUsed: ["{{ .SiteURL }}", "{{ .TokenHash }}", "{{ .Email }}"],
   },
   {
     id: "email_change",
@@ -370,10 +370,10 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     securityNoteBody:
       "If you did not initiate this email change on Jomvera, do not click the button above—sign in and update your password immediately.",
     variablesUsed: [
-      "{{ .ConfirmationURL }}",
+      "{{ .SiteURL }}",
+      "{{ .TokenHash }}",
       "{{ .Email }}",
       "{{ .NewEmail }}",
-      "{{ .SiteURL }}",
     ],
   },
   {
@@ -398,9 +398,16 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     securityNoteTitle: "Keep this link private",
     securityNoteBody:
       "Never share or forward this email. If you didn't request a sign-in link, simply ignore this message.",
-    variablesUsed: ["{{ .ConfirmationURL }}", "{{ .Email }}", "{{ .SiteURL }}"],
+    variablesUsed: ["{{ .SiteURL }}", "{{ .TokenHash }}", "{{ .Email }}"],
   },
 ];
+
+const TEMPLATE_CTA_URL_MAP: Record<SupabaseAuthEmailTemplateId, string> = {
+  confirmation: "{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup",
+  recovery: "{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password",
+  email_change: "{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email_change",
+  magic_link: "{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=magiclink",
+};
 
 export const SUPABASE_AUTH_EMAIL_TEMPLATES: SupabaseAuthEmailTemplate[] =
   RAW_SUPABASE_AUTH_EMAIL_TEMPLATES.map((template) => ({
@@ -412,7 +419,7 @@ export const SUPABASE_AUTH_EMAIL_TEMPLATES: SupabaseAuthEmailTemplate[] =
       intro: template.intro,
       bodyParagraphs: template.bodyParagraphs,
       ctaLabel: template.ctaLabel,
-      ctaUrl: "{{ .ConfirmationURL }}",
+      ctaUrl: TEMPLATE_CTA_URL_MAP[template.id],
       securityNoteTitle: template.securityNoteTitle,
       securityNoteBody: template.securityNoteBody,
       highlights: template.highlights,
@@ -421,17 +428,17 @@ export const SUPABASE_AUTH_EMAIL_TEMPLATES: SupabaseAuthEmailTemplate[] =
 
 export function getSamplePreviewHtml(
   template: SupabaseAuthEmailTemplate,
-  siteUrl = "https://jomvera.com"
+  siteUrl = "https://jomvera.vercel.app"
 ): string {
-  const sampleActionMap: Record<SupabaseAuthEmailTemplateId, string> = {
-    confirmation: `${siteUrl}/auth/callback?token_hash=sample_signup_token&type=signup`,
-    recovery: `${siteUrl}/auth/callback?token_hash=sample_recovery_token&type=recovery`,
-    email_change: `${siteUrl}/auth/callback?token_hash=sample_email_change_token&type=email_change`,
-    magic_link: `${siteUrl}/auth/callback?token_hash=sample_magic_link_token&type=magiclink`,
+  const sampleTokenMap: Record<SupabaseAuthEmailTemplateId, string> = {
+    confirmation: "sample_signup_token",
+    recovery: "sample_recovery_token",
+    email_change: "sample_email_change_token",
+    magic_link: "sample_magic_link_token",
   };
 
   return template.html
-    .replaceAll("{{ .ConfirmationURL }}", sampleActionMap[template.id])
+    .replaceAll("{{ .TokenHash }}", sampleTokenMap[template.id])
     .replaceAll("{{ .SiteURL }}", siteUrl)
     .replaceAll("{{ .Email }}", "student@jomvera.com")
     .replaceAll("{{ .NewEmail }}", "creator.new@jomvera.com");

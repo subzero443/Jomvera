@@ -29,6 +29,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTarget = searchParams.get("redirect") || "";
+  const urlError = searchParams.get("error") || "";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -40,7 +41,11 @@ function LoginForm() {
   const [pendingDestination, setPendingDestination] = useState("/home");
   const [onboardingUserKey, setOnboardingUserKey] = useState("");
   const [currentHandle, setCurrentHandle] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState(() =>
+    urlError === "VerificationFailed"
+      ? "That verification link expired or was already used. Sign in below or request a fresh email link."
+      : ""
+  );
 
   const proceedWithSplash = async (
     destination: string,

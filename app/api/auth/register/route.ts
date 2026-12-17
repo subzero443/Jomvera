@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { resolveAuthSiteUrl } from "@/lib/supabase/site-url";
 
 function buildBaseHandle(fullName: string, email: string): string {
   const fromName = fullName
@@ -161,7 +162,7 @@ export async function POST(request: NextRequest) {
           contact_email: normalizedEmail,
           campus: campus.trim(),
         },
-        emailRedirectTo: `${request.nextUrl.origin}/auth/callback`,
+        emailRedirectTo: `${resolveAuthSiteUrl(request)}/auth/callback`,
       },
     });
 

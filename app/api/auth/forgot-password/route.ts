@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { resolveAuthSiteUrl } from "@/lib/supabase/site-url";
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,7 +12,7 @@ export async function POST(request: NextRequest) {
 
     const supabase = await createClient();
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${request.nextUrl.origin}/auth/callback?next=/reset-password`,
+      redirectTo: `${resolveAuthSiteUrl(request)}/auth/callback?next=/reset-password`,
     });
 
     if (error) {
