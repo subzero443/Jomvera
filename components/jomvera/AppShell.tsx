@@ -525,12 +525,13 @@ function AppShellInner({
               <Settings className="h-4 w-4" />
             </Link>
           )}
-          {!hideSignOut && (
+          {(!hideSignOut || isProfilePage) && (
             <SignOutButton
               variant="compact"
               onClick={() => void signOut()}
               loading={loggingOut}
               title={logoutError || undefined}
+              className={isProfilePage ? "md:hidden" : ""}
             />
           )}
         </div>

@@ -25,13 +25,11 @@ import type { SocialPost } from "@/lib/jomvera-social";
 import { OPPORTUNITIES } from "@/lib/jomvera-data";
 import { BUSINESS_PROFILE_CATEGORIES } from "@/types/database";
 import { BUSINESS_SUBSCRIPTION_ENABLED } from "@/lib/subscriptions";
-import { performClientLogout } from "@/lib/auth/client-logout";
 import {
   ArrowLeft,
   BriefcaseBusiness,
   Globe,
   Lock,
-  LogOut,
   MapPin,
   X,
   Edit3,
@@ -158,7 +156,6 @@ function CreatorProfileContent({
   const [editOpen, setEditOpen] = useState(false);
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState("");
-  const [loggingOut, setLoggingOut] = useState(false);
   const [verifiedBannerDismissed, setVerifiedBannerDismissed] = useState(false);
 
   useEffect(() => {
@@ -215,11 +212,6 @@ function CreatorProfileContent({
     window.dispatchEvent(new CustomEvent("jomvera:verified-banner-dismissed"));
   };
 
-  const handleMobileLogout = async () => {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    await performClientLogout();
-  };
   const [profileSyncError, setProfileSyncError] = useState("");
   const [databaseVerified, setDatabaseVerified] = useState(false);
   const [databaseSubscriptionTier, setDatabaseSubscriptionTier] = useState<
@@ -1510,24 +1502,6 @@ function CreatorProfileContent({
               @{profile.username}
             </p>
           </div>
-
-          {isOwner && (
-            <div className="mt-3 md:hidden">
-              <button
-                type="button"
-                disabled={loggingOut}
-                onClick={() => void handleMobileLogout()}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-neutral-900 bg-neutral-950 px-4 py-2.5 text-xs font-extrabold text-[#FCBC0C] shadow-xs transition hover:border-[#FCBC0C] hover:bg-[#FCBC0C] hover:text-neutral-950 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
-              >
-                {loggingOut ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <LogOut className="h-4 w-4" />
-                )}
-                <span>{loggingOut ? "Logging out..." : "Log out"}</span>
-              </button>
-            </div>
-          )}
 
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-neutral-700">
             {profile.bio}
