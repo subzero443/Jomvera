@@ -187,9 +187,21 @@ function AppShellInner({
         // Ignore when unauthenticated
       }
     };
+    const handleProfileUpdated = (event: Event) => {
+      const custom = event as CustomEvent<{ handle?: string }>;
+      const nextHandle = custom.detail?.handle?.trim().toLowerCase();
+      if (active && nextHandle) {
+        setFetchedHandle(nextHandle);
+      } else {
+        void loadSessionHandle();
+      }
+    };
+
     void loadSessionHandle();
+    window.addEventListener("jomvera:profile-updated", handleProfileUpdated);
     return () => {
       active = false;
+      window.removeEventListener("jomvera:profile-updated", handleProfileUpdated);
     };
   }, []);
 

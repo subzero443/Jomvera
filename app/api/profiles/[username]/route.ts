@@ -33,9 +33,9 @@ export async function GET(
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select(
-        "id, full_name, bio, campus, website_url, is_private, followers_count, following_count, status, deleted_at, avatar_url, banner_url, is_verified, role, subscription_tier, business_category"
+        "id, handle, full_name, bio, campus, website_url, is_private, followers_count, following_count, status, deleted_at, avatar_url, banner_url, is_verified, role, subscription_tier, business_category"
       )
-      .eq("handle", username)
+      .ilike("handle", username)
       .maybeSingle();
 
     if (profileError) {
@@ -118,6 +118,7 @@ export async function GET(
 
     return NextResponse.json(
       {
+        handle: profile.handle || username,
         isVerified: Boolean(profile.is_verified) || personalSubs.length > 0,
         subscriptionTier,
         role: profile.role || "standard",

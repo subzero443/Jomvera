@@ -1,8 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { MEDIA_CONFIG } from "@/lib/media-config";
 
 const PRIVATE_HEADERS = { "Cache-Control": "private, no-store" };
+
+const RESERVED_HANDLES = new Set([
+  "admin",
+  "api",
+  "auth",
+  "login",
+  "register",
+  "logout",
+  "home",
+  "discover",
+  "opportunities",
+  "activity",
+  "notifications",
+  "messages",
+  "profile",
+  "profiles",
+  "create",
+  "creators",
+  "creator-rank",
+  "creator-studio",
+  "explore",
+  "subscriptions",
+  "settings",
+  "ads",
+  "post",
+  "posts",
+  "support",
+  "privacy",
+  "terms",
+  "forgot-password",
+  "reset-password",
+  "member",
+]);
 
 function validateOwnStorageUrl(rawValue: unknown, userId: string): {
   valid: boolean;
@@ -75,6 +109,63 @@ export async function PATCH(request: NextRequest) {
     }
 
     const updates: Record<string, string | boolean | null> = {};
+
+    const rawHandleInput =
+      "handle" in body ? body.handle : "username" in body ? body.username : undefined;
+
+    if (rawHandleInput !== undefined) {
+      if (typeof rawHandleInput !== "string") {
+        return NextResponse.json(
+          { error: "Username must be text." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+      const normalizedHandle = rawHandleInput
+        .trim()
+        .replace(/^@+/, "")
+        .toLowerCase();
+
+      if (!/^[a-z0-9_]{3,24}$/.test(normalizedHandle)) {
+        return NextResponse.json(
+          {
+            error:
+              "Username must be 3–24 characters and contain only lowercase letters, numbers, and underscores.",
+          },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+
+      if (RESERVED_HANDLES.has(normalizedHandle)) {
+        return NextResponse.json(
+          { error: "That username is reserved. Please choose another one." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      }
+
+      const admin = createAdminClient();
+      const { data: existingHandleOwner, error: handleCheckError } = await admin
+        .from("profiles")
+        .select("id")
+        .ilike("handle", normalizedHandle)
+        .neq("id", user.id)
+        .maybeSingle();
+
+      if (handleCheckError) {
+        return NextResponse.json(
+          { error: "Unable to verify username availability. Please try again." },
+          { status: 503, headers: PRIVATE_HEADERS }
+        );
+      }
+
+      if (existingHandleOwner) {
+        return NextResponse.json(
+          { error: "That username is already taken. Please choose another one." },
+          { status: 409, headers: PRIVATE_HEADERS }
+        );
+      }
+
+      updates.handle = normalizedHandle;
+    }
 
     if ("full_name" in body) {
       if (typeof body.full_name !== "string") {
@@ -233,10 +324,32 @@ export async function PATCH(request: NextRequest) {
       .single();
 
     if (error) {
+      if (error.code === "23505") {
+        return NextResponse.json(
+          { error: "That username is already taken. Please choose another one." },
+          { status: 409, headers: PRIVATE_HEADERS }
+        );
+      }
       return NextResponse.json(
         { error: error.message },
         { status: 400, headers: PRIVATE_HEADERS }
       );
+    }
+
+    // Keep Supabase Auth user_metadata in sync so server-side route guards and session fallbacks match immediately
+    if (typeof updates.handle === "string" || typeof updates.full_name === "string") {
+      try {
+        const metaUpdates: Record<string, string> = {};
+        if (typeof updates.handle === "string") {
+          metaUpdates.handle = updates.handle;
+        }
+        if (typeof updates.full_name === "string") {
+          metaUpdates.full_name = updates.full_name;
+        }
+        await supabase.auth.updateUser({ data: metaUpdates });
+      } catch {
+        // profiles.handle is already persisted as the source of truth
+      }
     }
 
     return NextResponse.json(

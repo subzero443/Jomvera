@@ -105,7 +105,13 @@ function CreatorProfileContent({
   viewerUsername,
 }: CreatorProfilePageProps) {
   const router = useRouter();
-  const rawUsername = username.toLowerCase();
+  const [activeUsername, setActiveUsername] = useState(() =>
+    username.toLowerCase()
+  );
+  useEffect(() => {
+    setActiveUsername(username.toLowerCase());
+  }, [username]);
+  const rawUsername = activeUsername;
 
   const isClientReady = useSyncExternalStore(
     subscribeToHydration,
@@ -221,6 +227,7 @@ function CreatorProfileContent({
     string | null
   >(null);
   const [remoteMedia, setRemoteMedia] = useState<{
+    handle: string | null;
     avatarUrl: string | null;
     bannerUrl: string | null;
     fullName: string | null;
@@ -231,6 +238,7 @@ function CreatorProfileContent({
     followersCount: number | null;
     followingCount: number | null;
   }>({
+    handle: null,
     avatarUrl: null,
     bannerUrl: null,
     fullName: null,
@@ -306,6 +314,7 @@ function CreatorProfileContent({
     if (found && isOwner) {
       return {
         ...found,
+        username: settings.currentUsername || rawUsername,
         avatar: settings.avatarUrl || remoteMedia.avatarUrl || found.avatar,
         banner: settings.bannerUrl || remoteMedia.bannerUrl || found.banner,
         displayName: settings.displayName,
@@ -325,6 +334,7 @@ function CreatorProfileContent({
       const verified = databaseVerified || Boolean(found.isVerified);
       return {
         ...found,
+        username: remoteMedia.handle || found.username,
         displayName: remoteMedia.fullName || found.displayName,
         bio: remoteMedia.bio ?? found.bio,
         campus: remoteMedia.campus || found.campus,
@@ -347,7 +357,9 @@ function CreatorProfileContent({
       : databaseVerified;
     return {
       id: "user-unknown",
-      username: rawUsername,
+      username: isOwner
+        ? settings.currentUsername || rawUsername
+        : remoteMedia.handle || rawUsername,
       displayName: isOwner
         ? settings.displayName
         : remoteMedia.fullName || `@${rawUsername}`,
@@ -484,6 +496,7 @@ function CreatorProfileContent({
 
   // Edit profile local form
   const [editName, setEditName] = useState(profile.displayName);
+  const [editUsername, setEditUsername] = useState(profile.username);
   const [editBio, setEditBio] = useState(profile.bio);
   const [editWebsite, setEditWebsite] = useState(profile.website || "");
   const [editBusinessCategory, setEditBusinessCategory] = useState(
@@ -531,6 +544,10 @@ function CreatorProfileContent({
             setRemoteIsPendingFollow(Boolean(result.isPendingFollow));
           }
           setRemoteMedia({
+            handle:
+              typeof result.handle === "string"
+                ? result.handle.trim().toLowerCase()
+                : null,
             avatarUrl: result.avatarUrl ?? null,
             bannerUrl: result.bannerUrl ?? null,
             fullName: typeof result.fullName === "string" ? result.fullName : null,
@@ -820,6 +837,7 @@ function CreatorProfileContent({
         socialStore.saveSettings(updatedSettings);
         setSettings(updatedSettings);
         setEditName(updatedSettings.displayName);
+        setEditUsername(updatedSettings.currentUsername);
         setEditBio(updatedSettings.bio);
         setEditWebsite(updatedSettings.website);
         setEditBusinessCategory(updatedSettings.businessCategory || "");
@@ -904,53 +922,145 @@ function CreatorProfileContent({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    setEditSaving(true);
     setEditError("");
 
-    const updatedSettings = {
-      ...settings,
-      displayName: editName.trim() || settings.displayName,
-      bio: editBio.trim(),
-      website: editWebsite.trim(),
-      businessCategory: editBusinessCategory.trim(),
-      isPrivate: editPrivate,
-    };
-    setSettings(updatedSettings);
-    socialStore.saveSettings(updatedSettings);
+    const previousHandle = (settings.currentUsername || rawUsername)
+      .trim()
+      .toLowerCase();
+    const normalizedHandle = editUsername
+      .trim()
+      .replace(/^@+/, "")
+      .toLowerCase();
 
-    const updatedCreators = creators.map((c) =>
-      c.username.toLowerCase() === rawUsername
-        ? {
-            ...c,
-            displayName: updatedSettings.displayName,
-            bio: updatedSettings.bio,
-            website: updatedSettings.website,
-            isPrivate: updatedSettings.isPrivate,
-          }
-        : c
-    );
-    setCreators(updatedCreators);
-    socialStore.saveCreators(updatedCreators);
+    if (!/^[a-z0-9_]{3,24}$/.test(normalizedHandle)) {
+      setEditError(
+        "Username must be 3–24 characters and contain only lowercase letters, numbers, and underscores."
+      );
+      return;
+    }
+
+    const nextDisplayName = editName.trim() || settings.displayName;
+    const nextBio = editBio.trim();
+    const nextWebsite = editWebsite.trim();
+    const nextBusinessCategory = editBusinessCategory.trim();
+    const handleChanged = normalizedHandle !== previousHandle;
+
+    setEditSaving(true);
 
     try {
       const response = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          full_name: updatedSettings.displayName,
-          bio: updatedSettings.bio,
-          website_url: updatedSettings.website,
+          handle: normalizedHandle,
+          full_name: nextDisplayName,
+          bio: nextBio,
+          website_url: nextWebsite,
           ...(profile.isBusinessVerified
-            ? { business_category: updatedSettings.businessCategory || null }
+            ? { business_category: nextBusinessCategory || null }
             : {}),
-          is_private: updatedSettings.isPrivate,
+          is_private: editPrivate,
         }),
       });
-      const result: { error?: string } = await response.json().catch(() => ({}));
+      const result: {
+        error?: string;
+        profile?: {
+          handle?: string | null;
+          full_name?: string | null;
+          bio?: string | null;
+          website_url?: string | null;
+          is_private?: boolean | null;
+          business_category?: string | null;
+        };
+      } = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(result.error || "Unable to update profile.");
       }
+
+      const savedHandle = (result.profile?.handle || normalizedHandle)
+        .trim()
+        .toLowerCase();
+      const savedDisplayName = result.profile?.full_name || nextDisplayName;
+
+      const updatedSettings = {
+        ...settings,
+        currentUsername: savedHandle,
+        displayName: savedDisplayName,
+        bio: nextBio,
+        website: nextWebsite,
+        businessCategory: nextBusinessCategory,
+        isPrivate: editPrivate,
+      };
+      setSettings(updatedSettings);
+      socialStore.saveSettings(updatedSettings);
+      setActiveUsername(savedHandle);
+      setEditUsername(savedHandle);
+      setRemoteMedia((prev) => ({
+        ...prev,
+        handle: savedHandle,
+        fullName: savedDisplayName,
+        bio: nextBio,
+        websiteUrl: nextWebsite || null,
+        isPrivate: editPrivate,
+      }));
+
+      const updatedCreators = creators.map((c) =>
+        c.username.toLowerCase() === previousHandle ||
+        c.username.toLowerCase() === rawUsername
+          ? {
+              ...c,
+              username: savedHandle,
+              displayName: savedDisplayName,
+              bio: nextBio,
+              website: nextWebsite,
+              isPrivate: editPrivate,
+            }
+          : c
+      );
+      setCreators(updatedCreators);
+      socialStore.saveCreators(updatedCreators);
+
+      const updatePostAuthor = (list: SocialPost[]) =>
+        list.map((item) =>
+          item.authorHandle.toLowerCase() === previousHandle ||
+          item.authorHandle.toLowerCase() === rawUsername
+            ? {
+                ...item,
+                authorHandle: savedHandle,
+                authorName: savedDisplayName,
+              }
+            : item
+        );
+
+      setPosts((prev) => {
+        const nextPosts = updatePostAuthor(prev);
+        socialStore.savePosts(nextPosts);
+        return nextPosts;
+      });
+      setRemoteProfilePosts(updatePostAuthor);
+      setRemoteLikedPosts(updatePostAuthor);
+      setRemoteRepostedPosts(updatePostAuthor);
+
+      window.dispatchEvent(
+        new CustomEvent("jomvera:profile-updated", {
+          detail: {
+            handle: savedHandle,
+            oldHandle: previousHandle,
+            displayName: savedDisplayName,
+          },
+        })
+      );
+
       setEditOpen(false);
+      showInteractionToast(
+        handleChanged
+          ? `Username updated to @${savedHandle}`
+          : "Profile updated."
+      );
+
+      if (savedHandle !== username.toLowerCase()) {
+        router.replace(`/${encodeURIComponent(savedHandle)}/profile`);
+      }
     } catch (err: unknown) {
       setEditError(
         err instanceof Error ? err.message : "Unable to update profile."
@@ -1429,6 +1539,7 @@ function CreatorProfileContent({
                     type="button"
                     onClick={() => {
                       setEditName(profile.displayName);
+                      setEditUsername(profile.username);
                       setEditBio(profile.bio);
                       setEditWebsite(profile.website || "");
                       setEditBusinessCategory(profile.businessCategory || "");
@@ -1498,9 +1609,12 @@ function CreatorProfileContent({
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs font-semibold text-neutral-500">
-              @{profile.username}
-            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-0.5 rounded-full border border-neutral-200 bg-neutral-100 px-3 py-1 text-xs font-extrabold tracking-tight text-neutral-900 sm:text-sm">
+                <span className="text-[#C98E00]">@</span>
+                <span>{profile.username}</span>
+              </span>
+            </div>
           </div>
 
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-neutral-700">
@@ -2098,6 +2212,36 @@ function CreatorProfileContent({
                 onChange={(e) => setEditName(e.target.value)}
                 className="w-full rounded-xl border border-neutral-200 px-3.5 py-2.5 text-sm"
               />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-neutral-700">
+                Username
+              </label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-extrabold text-neutral-400">
+                  @
+                </span>
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={editUsername}
+                  onChange={(e) =>
+                    setEditUsername(
+                      e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "")
+                    )
+                  }
+                  placeholder="your_username"
+                  className="w-full rounded-xl border border-neutral-200 py-2.5 pl-8 pr-3.5 text-sm font-semibold"
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-neutral-500">
+                Shown on your profile as{" "}
+                <span className="font-bold text-neutral-800">
+                  @{editUsername || "username"}
+                </span>{" "}
+                (3–24 letters, numbers, or underscores).
+              </p>
             </div>
 
             <div>

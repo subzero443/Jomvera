@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import AppShell from "@/components/jomvera/AppShell";
 import ProfileMediaEditor from "@/components/jomvera/ProfileMediaEditor";
 import ThemeToggle, { useJomveraTheme } from "@/components/jomvera/ThemeToggle";
@@ -124,10 +125,19 @@ function SectionHeader({
 }
 
 export default function SettingsPage() {
+  const router = useRouter();
   const [settings, setSettings] = useState(() => socialStore.getSettings());
+  const syncedHandleRef = useRef(
+    (settings.currentUsername || "member").toLowerCase()
+  );
+  const [savedUsername, setSavedUsername] = useState(
+    () => (settings.currentUsername || "member").toLowerCase()
+  );
   const [savedBanner, setSavedBanner] = useState("");
   const [errorToast, setErrorToast] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
+  const [accountSaving, setAccountSaving] = useState(false);
+  const [accountSaveError, setAccountSaveError] = useState("");
   const [blockInput, setBlockInput] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState("");
@@ -165,6 +175,8 @@ export default function SettingsPage() {
           socialStore.getSettings(),
           result.profile
         );
+        syncedHandleRef.current = merged.currentUsername.toLowerCase();
+        setSavedUsername(merged.currentUsername.toLowerCase());
         socialStore.saveSettings(merged);
         setSettings(merged);
       } catch {
@@ -265,9 +277,78 @@ export default function SettingsPage() {
     }
   };
 
+  const syncUpdatedHandleLocally = (
+    oldHandle: string,
+    newHandle: string,
+    displayName?: string
+  ) => {
+    const oldLower = oldHandle.trim().toLowerCase();
+    const newLower = newHandle.trim().toLowerCase();
+    if (!newLower) return;
+
+    if (oldLower && oldLower !== newLower) {
+      const updatedCreators = socialStore.getCreators().map((creator) =>
+        creator.username.toLowerCase() === oldLower
+          ? {
+              ...creator,
+              username: newLower,
+              ...(displayName ? { displayName } : {}),
+            }
+          : creator
+      );
+      socialStore.saveCreators(updatedCreators);
+
+      const updatedPosts = socialStore.getPosts().map((post) =>
+        post.authorHandle.toLowerCase() === oldLower
+          ? {
+              ...post,
+              authorHandle: newLower,
+              ...(displayName ? { authorName: displayName } : {}),
+            }
+          : post
+      );
+      socialStore.savePosts(updatedPosts);
+    }
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("jomvera:profile-updated", {
+          detail: { handle: newLower, oldHandle: oldLower, displayName },
+        })
+      );
+      if (
+        oldLower &&
+        oldLower !== newLower &&
+        /^\/[^/]+\/settings\/?$/i.test(window.location.pathname)
+      ) {
+        router.replace(`/${encodeURIComponent(newLower)}/settings`);
+      }
+    }
+  };
+
   const handleSaveProfile = async () => {
     setProfileSaving(true);
-    socialStore.saveSettings(settings);
+    setAccountSaveError("");
+
+    const previousHandle = syncedHandleRef.current;
+    const normalizedHandle = settings.currentUsername
+      .trim()
+      .replace(/^@+/, "")
+      .toLowerCase();
+    const handleChanged =
+      Boolean(normalizedHandle) &&
+      normalizedHandle !== "member" &&
+      normalizedHandle !== previousHandle;
+
+    if (handleChanged && !/^[a-z0-9_]{3,24}$/.test(normalizedHandle)) {
+      setProfileSaving(false);
+      const msg =
+        "Username must be 3–24 characters and contain only lowercase letters, numbers, and underscores.";
+      setAccountSaveError(msg);
+      showErrorToast(msg);
+      return;
+    }
+
     try {
       const response = await fetch("/api/profile", {
         method: "PATCH",
@@ -278,13 +359,44 @@ export default function SettingsPage() {
           campus: settings.campus,
           website_url: settings.website,
           is_private: settings.isPrivate,
+          ...(handleChanged ? { handle: normalizedHandle } : {}),
         }),
       });
-      const result: { error?: string } = await response.json().catch(() => ({}));
+      const result: {
+        error?: string;
+        profile?: { handle?: string | null; full_name?: string | null };
+      } = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(result.error || "Unable to sync profile details.");
       }
-      persist(settings, "Profile saved.");
+
+      const savedHandle = (
+        result.profile?.handle ||
+        (handleChanged ? normalizedHandle : previousHandle)
+      )
+        .trim()
+        .toLowerCase();
+      const nextSettings = {
+        ...settings,
+        currentUsername: savedHandle || settings.currentUsername,
+        displayName:
+          result.profile?.full_name ||
+          settings.displayName.trim() ||
+          "Jomvera Member",
+      };
+      syncedHandleRef.current = nextSettings.currentUsername.toLowerCase();
+      setSavedUsername(nextSettings.currentUsername.toLowerCase());
+      persist(
+        nextSettings,
+        handleChanged
+          ? `Profile saved — now @${nextSettings.currentUsername}.`
+          : "Profile saved."
+      );
+      syncUpdatedHandleLocally(
+        previousHandle,
+        nextSettings.currentUsername,
+        nextSettings.displayName
+      );
     } catch (error: unknown) {
       showErrorToast(
         error instanceof Error
@@ -293,6 +405,63 @@ export default function SettingsPage() {
       );
     } finally {
       setProfileSaving(false);
+    }
+  };
+
+  const handleSaveAccountInfo = async () => {
+    const previousHandle = syncedHandleRef.current;
+    const normalizedHandle = settings.currentUsername
+      .trim()
+      .replace(/^@+/, "")
+      .toLowerCase();
+
+    if (!/^[a-z0-9_]{3,24}$/.test(normalizedHandle)) {
+      const msg =
+        "Username must be 3–24 characters and contain only lowercase letters, numbers, and underscores.";
+      setAccountSaveError(msg);
+      showErrorToast(msg);
+      return;
+    }
+
+    setAccountSaving(true);
+    setAccountSaveError("");
+    try {
+      const response = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ handle: normalizedHandle }),
+      });
+      const result: {
+        error?: string;
+        profile?: { handle?: string | null; full_name?: string | null };
+      } = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to update username.");
+      }
+
+      const savedHandle = (result.profile?.handle || normalizedHandle)
+        .trim()
+        .toLowerCase();
+      const nextSettings = {
+        ...settings,
+        currentUsername: savedHandle,
+      };
+      syncedHandleRef.current = savedHandle;
+      setSavedUsername(savedHandle);
+      persist(nextSettings, `Username updated to @${savedHandle}.`);
+      syncUpdatedHandleLocally(
+        previousHandle,
+        savedHandle,
+        nextSettings.displayName
+      );
+    } catch (error: unknown) {
+      const msg =
+        error instanceof Error ? error.message : "Unable to update username.";
+      setAccountSaveError(msg);
+      showErrorToast(msg);
+    } finally {
+      setAccountSaving(false);
     }
   };
 
@@ -400,8 +569,8 @@ export default function SettingsPage() {
   const { isDark, setTheme } = useJomveraTheme();
 
   const usernameSlug =
-    settings.currentUsername && settings.currentUsername !== "member"
-      ? encodeURIComponent(settings.currentUsername.toLowerCase())
+    savedUsername && savedUsername !== "member"
+      ? encodeURIComponent(savedUsername.toLowerCase())
       : null;
   const subscriptionsHref = usernameSlug
     ? `/${usernameSlug}/subscriptions`
@@ -414,7 +583,7 @@ export default function SettingsPage() {
     : "/creators";
 
   return (
-    <AppShell currentUsername={settings.currentUsername}>
+    <AppShell currentUsername={savedUsername}>
       <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
         {/* Header */}
         <header className="space-y-1.5">
@@ -738,20 +907,35 @@ export default function SettingsPage() {
               >
                 Username
               </label>
-              <input
-                id="settings-username"
-                type="text"
-                value={settings.currentUsername}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    currentUsername: e.target.value
-                      .toLowerCase()
-                      .replace(/[^a-z0-9_]/g, ""),
-                  })
-                }
-                className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-sm outline-none transition focus:border-neutral-950 focus:bg-white"
-              />
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-extrabold text-neutral-400">
+                  @
+                </span>
+                <input
+                  id="settings-username"
+                  type="text"
+                  maxLength={24}
+                  value={settings.currentUsername}
+                  onChange={(e) => {
+                    setAccountSaveError("");
+                    setSettings({
+                      ...settings,
+                      currentUsername: e.target.value
+                        .toLowerCase()
+                        .replace(/[^a-z0-9_]/g, ""),
+                    });
+                  }}
+                  placeholder="your_username"
+                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] py-2.5 pl-8 pr-3.5 text-sm font-semibold outline-none transition focus:border-neutral-950 focus:bg-white"
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-neutral-500">
+                Visible on your profile as{" "}
+                <span className="font-bold text-neutral-800">
+                  @{settings.currentUsername || "username"}
+                </span>{" "}
+                (3–24 letters, numbers, or underscores).
+              </p>
             </div>
 
             <div>
@@ -773,13 +957,38 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="flex justify-end">
+          {accountSaveError && (
+            <p
+              role="alert"
+              className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800"
+            >
+              {accountSaveError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            {usernameSlug ? (
+              <Link
+                href={`/${usernameSlug}/profile`}
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#A36D00] hover:underline"
+              >
+                <span>View profile (@{savedUsername})</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <span />
+            )}
+
             <button
               type="button"
-              onClick={() => persist(settings, "Account information updated.")}
-              className="rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-neutral-800"
+              disabled={accountSaving}
+              onClick={() => void handleSaveAccountInfo()}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-neutral-800 disabled:opacity-60"
             >
-              Save Account Info
+              {accountSaving && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              )}
+              <span>{accountSaving ? "Updating..." : "Save Account Info"}</span>
             </button>
           </div>
 
