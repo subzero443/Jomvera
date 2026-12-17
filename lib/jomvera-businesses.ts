@@ -540,7 +540,7 @@ export const INITIAL_CAMPUS_EVENTS: CampusEventItem[] = [
       "36-hour student hackathon building campus fintech, AI study assistants, and creator monetization tools. Free meals, swag & internship interviews.",
     imageUrl:
       "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1000&q=80",
-    registrationUrl: "https://jomvera.com/events/afrocampus-hackathon",
+    registrationUrl: "https://jomvera.vercel.app/events/afrocampus-hackathon",
     isSponsored: true,
     attendeesCount: 640,
   },
@@ -558,7 +558,7 @@ export const INITIAL_CAMPUS_EVENTS: CampusEventItem[] = [
       "Headline student artists, DJ battle, pop-up food village, and streetwear runway segment.",
     imageUrl:
       "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1000&q=80",
-    registrationUrl: "https://jomvera.com/events/campus-homecoming",
+    registrationUrl: "https://jomvera.vercel.app/events/campus-homecoming",
     isSponsored: true,
     attendeesCount: 1420,
   },
@@ -576,7 +576,7 @@ export const INITIAL_CAMPUS_EVENTS: CampusEventItem[] = [
       "Meet 25+ hiring teams offering $500/mo remote internships, graduate trainee tracks, and portfolio reviews.",
     imageUrl:
       "https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=1000&q=80",
-    registrationUrl: "https://jomvera.com/events/graduate-career-fair",
+    registrationUrl: "https://jomvera.vercel.app/events/graduate-career-fair",
     attendeesCount: 890,
   },
   {
@@ -593,7 +593,7 @@ export const INITIAL_CAMPUS_EVENTS: CampusEventItem[] = [
       "Campus designers, student models, creator video booths, and live merch drops.",
     imageUrl:
       "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1000&q=80",
-    registrationUrl: "https://jomvera.com/events/loom-fashion-show",
+    registrationUrl: "https://jomvera.vercel.app/events/loom-fashion-show",
     attendeesCount: 510,
   },
   {
@@ -610,7 +610,7 @@ export const INITIAL_CAMPUS_EVENTS: CampusEventItem[] = [
       "Learn how to structure your campus side hustle to win ₦300k–₦2M non-repayable business grants.",
     imageUrl:
       "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=80",
-    registrationUrl: "https://jomvera.com/events/founders-seminar",
+    registrationUrl: "https://jomvera.vercel.app/events/founders-seminar",
     attendeesCount: 430,
   },
 ];

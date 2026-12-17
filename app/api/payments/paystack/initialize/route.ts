@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { resolveAuthSiteUrl } from "@/lib/supabase/site-url";
 import {
   ensurePaystackMonthlyPlanCode,
   getPaystackKeyMode,
@@ -288,7 +289,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const callbackUrl = new URL(callbackPath, request.nextUrl.origin);
+      const callbackUrl = new URL(callbackPath, resolveAuthSiteUrl(request));
       callbackUrl.searchParams.set("payment", "success");
       callbackUrl.searchParams.set("reference", reference);
       callbackUrl.searchParams.set("purpose", "promoted_post");
@@ -485,7 +486,10 @@ export async function POST(request: NextRequest) {
 
       const eventCallbackPath =
         callbackPath === "/subscriptions" ? "/opportunities" : callbackPath;
-      const callbackUrl = new URL(eventCallbackPath, request.nextUrl.origin);
+      const callbackUrl = new URL(
+        eventCallbackPath,
+        resolveAuthSiteUrl(request)
+      );
       callbackUrl.searchParams.set("payment", "success");
       callbackUrl.searchParams.set("reference", reference);
       callbackUrl.searchParams.set("purpose", "sponsored_event");
@@ -690,7 +694,7 @@ export async function POST(request: NextRequest) {
         .eq("owner_id", user.id);
     }
 
-    const callbackUrl = new URL(callbackPath, request.nextUrl.origin);
+    const callbackUrl = new URL(callbackPath, resolveAuthSiteUrl(request));
     callbackUrl.searchParams.set("payment", "success");
     callbackUrl.searchParams.set("reference", reference);
     if (isCampusBusinessListing) {

@@ -177,7 +177,7 @@ export const OPPORTUNITIES: OpportunityItem[] = [
     ],
     tags: ["Remote", "$500/mo", "Engineering"],
     sourceName: "PayGrid Careers Portal",
-    sourceUrl: "https://jomvera.com/opportunities/remote-swe-internship",
+    sourceUrl: "https://jomvera.vercel.app/opportunities/remote-swe-internship",
     verifiedSource: true,
     featured: true,
     mediaImage:
@@ -208,7 +208,7 @@ export const OPPORTUNITIES: OpportunityItem[] = [
     ],
     tags: ["₦500,000/mo", "Design", "Freelance Contract"],
     sourceName: "VerveStudio Talent Portal",
-    sourceUrl: "https://jomvera.com/opportunities/graphic-design-contract",
+    sourceUrl: "https://jomvera.vercel.app/opportunities/graphic-design-contract",
     verifiedSource: true,
     featured: true,
     mediaImage:
@@ -239,7 +239,7 @@ export const OPPORTUNITIES: OpportunityItem[] = [
     ],
     tags: ["₦2M Prizes", "Startups", "Equity-Free"],
     sourceName: "Jomvera Ventures Demo Day",
-    sourceUrl: "https://jomvera.com/opportunities/startup-competition",
+    sourceUrl: "https://jomvera.vercel.app/opportunities/startup-competition",
     verifiedSource: true,
     featured: true,
     mediaImage:
@@ -270,7 +270,7 @@ export const OPPORTUNITIES: OpportunityItem[] = [
     ],
     tags: ["Global Exchange", "Sponsored", "Leadership"],
     sourceName: "AfriLink Mobility Official",
-    sourceUrl: "https://jomvera.com/opportunities/international-exchange",
+    sourceUrl: "https://jomvera.vercel.app/opportunities/international-exchange",
     verifiedSource: true,
     mediaImage:
       "https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?auto=format&fit=crop&w=900&q=85",
@@ -300,7 +300,7 @@ export const OPPORTUNITIES: OpportunityItem[] = [
     ],
     tags: ["Free Cert", "Tech & Business", "Job-Ready"],
     sourceName: "CloudScale Africa Academy",
-    sourceUrl: "https://jomvera.com/opportunities/free-certification",
+    sourceUrl: "https://jomvera.vercel.app/opportunities/free-certification",
     verifiedSource: true,
     mediaImage:
       "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=85",
@@ -330,7 +330,7 @@ export const OPPORTUNITIES: OpportunityItem[] = [
     ],
     tags: ["Grant", "Small Business", "Non-Repayable"],
     sourceName: "Kolawole Enterprise Portal",
-    sourceUrl: "https://jomvera.com/opportunities/small-business-grant",
+    sourceUrl: "https://jomvera.vercel.app/opportunities/small-business-grant",
     verifiedSource: true,
     mediaImage:
       "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=900&q=85",
@@ -360,7 +360,7 @@ export const OPPORTUNITIES: OpportunityItem[] = [
     ],
     tags: ["Mentorship", "Founders", "Fellowship"],
     sourceName: "Jomvera Circle Fellowship",
-    sourceUrl: "https://jomvera.com/opportunities/founder-networking",
+    sourceUrl: "https://jomvera.vercel.app/opportunities/founder-networking",
     verifiedSource: true,
     mediaImage:
       "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=85",

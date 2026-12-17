@@ -187,7 +187,7 @@ export const INITIAL_CREATORS: CreatorSummary[] = [
       "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80",
     bio: "Verified scholarships, remote internships, grants, and Pan-African startup competitions.",
     campus: "Pan-African Hub",
-    website: "https://jomvera.com",
+    website: "https://jomvera.vercel.app",
     badge: "Verified",
     isPrivate: false,
     followersCount: 84200,

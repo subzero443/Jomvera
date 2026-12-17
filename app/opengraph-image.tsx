@@ -99,7 +99,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span>FUTA · UNILAG · FUOYE · UI · OAU · All Nigerian Campuses</span>
-          <span style={{ color: "#A1A1AA" }}>jomvera.com</span>
+          <span style={{ color: "#A1A1AA" }}>jomvera.vercel.app</span>
         </div>
       </div>
     ),
