@@ -160,7 +160,7 @@ ${input.highlights
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td align="left" valign="middle">
-                    <a href="{{ .SiteURL }}" target="_blank" style="text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 26px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; color: #FFFFFF;">
+                    <a href="https://jomvera.vercel.app" target="_blank" style="text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 26px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; color: #FFFFFF;">
                       <span style="color: #FCBC0C;">Jom</span><span style="color: #FFFFFF;">vera.</span>
                     </a>
                   </td>
@@ -259,7 +259,7 @@ ${highlightsBlock}
                   <td style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; line-height: 18px; color: #737373;">
                     This automated security email was sent by Jomvera Authentication. Please do not reply directly to this message.
                     &nbsp;&middot;&nbsp;
-                    <a href="{{ .SiteURL }}" target="_blank" style="color: #0A0A0A; font-weight: 700; text-decoration: underline;">Visit Jomvera</a>
+                    <a href="https://jomvera.vercel.app" target="_blank" style="color: #0A0A0A; font-weight: 700; text-decoration: underline;">Visit Jomvera</a>
                   </td>
                 </tr>
               </table>
@@ -403,10 +403,14 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
 ];
 
 const TEMPLATE_CTA_URL_MAP: Record<SupabaseAuthEmailTemplateId, string> = {
-  confirmation: "{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup",
-  recovery: "{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password",
-  email_change: "{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email_change",
-  magic_link: "{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=magiclink",
+  confirmation:
+    "https://jomvera.vercel.app/auth/callback?token_hash={{ .TokenHash }}&type=signup",
+  recovery:
+    "https://jomvera.vercel.app/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password",
+  email_change:
+    "https://jomvera.vercel.app/auth/callback?token_hash={{ .TokenHash }}&type=email_change",
+  magic_link:
+    "https://jomvera.vercel.app/auth/callback?token_hash={{ .TokenHash }}&type=magiclink",
 };
 
 export const SUPABASE_AUTH_EMAIL_TEMPLATES: SupabaseAuthEmailTemplate[] =
