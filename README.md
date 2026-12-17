@@ -180,11 +180,9 @@ path redirects to `/auth/admin-room`.
 - Sign-in: `/login`
 - Username-specific sign-in: `/login/auth-users/<username>`
 - Profile: `/<username>/profile`
-- Create a post: `/<username>/create` (only the matching signed-in account may publish)
 - Subscriptions & Sponsored Ads pricing: `/subscriptions`
-- Supabase Auth email templates studio (preview & copy): `/auth/email-templates`
 
-New members sign up with their email, full name, campus (e.g. FUTA, UNILAG, FUOYE), and password, and automatically receive a unique `@handle` for their scoped account URLs. Superadmin access is restricted to administrators. Run `pnpm run db:push` to sync `supabase/schema.sql`. Branded Jomvera Supabase Auth email templates (Confirm Signup, Password Recovery, Email Change, and Magic Link) live in `supabase/templates/*.html`, are wired in `supabase/config.toml`, and can be synced via `pnpm run auth:emails:push` once custom email templates are enabled on your Supabase project. The username in a URL is not an authentication credential: scoped pages verify the active Supabase session and account handle.
+New members sign up with their email, full name, campus (e.g. FUTA, UNILAG, FUOYE), and password, and automatically receive a unique `@handle` for their scoped account URLs. Superadmin access is restricted to administrators. Run `pnpm run db:push` to sync `supabase/schema.sql`. Branded Jomvera Supabase Auth email templates live in `supabase/templates/*.html`, are wired in `supabase/config.toml`, and can be synced via `pnpm run auth:emails:push` (see [Jomvera Authentication Email System](#jomvera-authentication-email-system) below). The username in a URL is not an authentication credential: scoped pages verify the active Supabase session and account handle.
 
 ---
 
@@ -312,6 +310,41 @@ CRON_SECRET=<32-byte-random-hex-secret>
      - `https://jomvera.vercel.app/reset-password`
 3. **Contact & Support**:
    - Direct Gmail support & complaints email: `jomverasocial@gmail.com` (`/support`, `/privacy`, `/terms`).
+
+---
+
+## Jomvera Authentication Email System
+
+Responsive, Gmail-, Outlook-, and Apple Mail-compatible authentication emails styled in Jomvera's white, gold, and black palette with `Nunito` typography. Every template uses permanent `https://jomvera.vercel.app/auth/callback` verification links and preserves official Supabase template variables (such as `{{ .TokenHash }}`, `{{ .Email }}`, `{{ .NewEmail }}`, and `{{ .OldEmail }}`) without hardcoded tokens or external mail services.
+
+### Templates
+
+| Badge | Template | Supabase Dashboard Tab | Subject | File Path | Variables Used |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Verify Email** | Confirm Signup | `Confirm signup` | `Welcome to Jomvera — Verify your email` | `./supabase/templates/confirmation.html` | `{{ .TokenHash }}` |
+| **Password Reset** | Password Recovery | `Reset password` | `Reset your Jomvera password` | `./supabase/templates/recovery.html` | `{{ .TokenHash }}`, `{{ .Email }}` |
+| **Email Update** | Email Change | `Change email address` | `Confirm your new Jomvera email address` | `./supabase/templates/email_change.html` | `{{ .TokenHash }}`, `{{ .Email }}`, `{{ .NewEmail }}` |
+| **Instant Sign-In** | Magic Link | `Magic link` | `Your Jomvera sign-in link` | `./supabase/templates/magic_link.html` | `{{ .TokenHash }}`, `{{ .Email }}` |
+| **Security Alert** | Email Changed Alert | `Email address changed` | `Security alert: Your Jomvera email address was changed` | `./supabase/templates/email_changed_notification.html` | `{{ .OldEmail }}`, `{{ .Email }}` |
+
+- **Email client support:** Gmail · Outlook · Apple Mail
+- **Preview text (Confirm Signup):** `Confirm your email address to activate your Jomvera account and join the campus community.`
+- **Supabase Template Variables:** Dynamically injected by Supabase Auth at send time. No tokens or confirmation links are hardcoded.
+- **CLI Sync command:**
+  ```powershell
+  pnpm run auth:emails:push
+  ```
+
+### Applying in Supabase Dashboard
+
+1. Open your project in **Supabase Dashboard** and go to **Authentication → Emails (Email Templates)**.
+2. Select the template tab (e.g. **Confirm signup**).
+3. Paste the **Subject heading** from the table above (for Confirm signup: `Welcome to Jomvera — Verify your email`).
+4. Copy the HTML from the matching file in `supabase/templates/*.html`, paste it into the **Message body** editor, and click **Save**.
+5. Or sync all 5 templates automatically anytime by running `pnpm run auth:emails:push`.
+
+> **Supabase Plan Note:** On the Supabase Free plan using the default built-in mailer, Supabase restricts modifying hosted email templates until you either configure custom SMTP under **Authentication → SMTP Settings** or upgrade your Supabase project plan. Existing authentication continues to work without interruption.
+
 
 
 
