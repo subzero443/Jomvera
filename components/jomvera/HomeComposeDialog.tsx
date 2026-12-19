@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import UserAvatar from "@/components/jomvera/UserAvatar";
+import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import {
   MEDIA_CONFIG,
   PostContentType,
@@ -38,6 +39,7 @@ import {
   Hash,
   ImagePlus,
   Loader2,
+  Search,
   Send,
   Users,
   Video,
@@ -45,6 +47,31 @@ import {
 } from "lucide-react";
 
 const MAX_CAPTION_LENGTH = 1000;
+
+const SUGGESTED_HASHTAGS = [
+  "Jomvera",
+  "FUTA",
+  "UNILAG",
+  "FUOYE",
+  "EKSU",
+  "OAU",
+  "UI",
+  "CampusGist",
+  "Trending",
+  "Scholarships",
+  "Internships",
+  "CreatorLife",
+  "CampusEvents",
+  "Opportunities",
+];
+
+interface MentionCandidate {
+  handle: string;
+  fullName: string;
+  avatarUrl?: string;
+  isVerified?: boolean;
+  relation?: string;
+}
 
 interface HomeComposeDialogProps {
   isOpen: boolean;
@@ -96,6 +123,93 @@ export default function HomeComposeDialog({
   const [uploadStage, setUploadStage] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [activePicker, setActivePicker] = useState<"hashtag" | "mention" | null>(null);
+  const [customTagInput, setCustomTagInput] = useState("");
+  const [mentionQuery, setMentionQuery] = useState("");
+  const [mentionCandidates, setMentionCandidates] = useState<MentionCandidate[]>([]);
+  const [mentionLoading, setMentionLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || activePicker !== "mention") return;
+    let cancelled = false;
+
+    const loadConnections = async () => {
+      setMentionLoading(true);
+      try {
+        const cleanHandle = currentUsername.trim().toLowerCase();
+        const combined = new Map<string, MentionCandidate>();
+
+        // 1. Load followers & following (friends) first
+        if (cleanHandle && cleanHandle !== "member") {
+          const [followersRes, followingRes] = await Promise.all([
+            fetch(
+              `/api/profiles/${encodeURIComponent(cleanHandle)}/connections?type=followers`,
+              { cache: "no-store" }
+            ).catch(() => null),
+            fetch(
+              `/api/profiles/${encodeURIComponent(cleanHandle)}/connections?type=following`,
+              { cache: "no-store" }
+            ).catch(() => null),
+          ]);
+
+          for (const [res, relation] of [
+            [followingRes, "Following"],
+            [followersRes, "Follower"],
+          ] as const) {
+            if (!res || !res.ok) continue;
+            const json = await res.json().catch(() => null);
+            const list = Array.isArray(json?.users) ? json.users : [];
+            for (const u of list) {
+              const handle = String(u.handle || u.username || "").trim().toLowerCase();
+              if (!handle || handle === cleanHandle) continue;
+              if (!combined.has(handle)) {
+                combined.set(handle, {
+                  handle,
+                  fullName: String(u.full_name || u.displayName || handle),
+                  avatarUrl: typeof (u.avatar_url || u.avatarUrl) === "string" ? (u.avatar_url || u.avatarUrl) : undefined,
+                  isVerified: Boolean(u.is_verified || u.isVerified),
+                  relation,
+                });
+              }
+            }
+          }
+        }
+
+        // 2. Also load broader Jomvera creators so users can mention anyone
+        const profilesRes = await fetch("/api/profiles?limit=30", {
+          cache: "no-store",
+        }).catch(() => null);
+        if (profilesRes && profilesRes.ok) {
+          const json = await profilesRes.json().catch(() => null);
+          const rows = Array.isArray(json?.profiles) ? json.profiles : [];
+          for (const p of rows) {
+            const handle = String(p.handle || "").trim().toLowerCase();
+            if (!handle || handle === cleanHandle || combined.has(handle)) continue;
+            combined.set(handle, {
+              handle,
+              fullName: String(p.full_name || handle),
+              avatarUrl: typeof p.avatar_url === "string" ? p.avatar_url : undefined,
+              isVerified: Boolean(p.is_verified),
+              relation: p.campus ? String(p.campus) : "Member",
+            });
+          }
+        }
+
+        if (!cancelled) {
+          setMentionCandidates(Array.from(combined.values()));
+        }
+      } finally {
+        if (!cancelled) {
+          setMentionLoading(false);
+        }
+      }
+    };
+
+    void loadConnections();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, activePicker, currentUsername]);
 
   const hasVideo = mediaItems.some((m) => m.type === "video");
   const hasImages = mediaItems.some((m) => m.type === "image");
@@ -800,6 +914,168 @@ export default function HomeComposeDialog({
           </div>
         </div>
 
+        {/* Interactive Hashtag (#) & Mention (@) Pickers */}
+        {activePicker === "hashtag" && (
+          <div className="border-t border-amber-200/70 bg-amber-50/55 px-4 py-3 sm:px-5">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-neutral-900">
+                <Hash className="h-3.5 w-3.5 text-[#C98E00]" />
+                <span>Add Hashtags</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setActivePicker(null)}
+                aria-label="Close hashtags picker"
+                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-white hover:text-neutral-950"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {SUGGESTED_HASHTAGS.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => {
+                    insertToken(`#${tag} `);
+                  }}
+                  className="cursor-pointer rounded-full border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-neutral-900 transition hover:bg-[#FEF08A]"
+                >
+                  #{tag}
+                </button>
+              ))}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const cleaned = customTagInput
+                  .trim()
+                  .replace(/^#+/, "")
+                  .replace(/[^a-zA-Z0-9_]/g, "");
+                if (!cleaned) return;
+                insertToken(`#${cleaned} `);
+                setCustomTagInput("");
+              }}
+              className="mt-2.5 flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={customTagInput}
+                onChange={(e) => setCustomTagInput(e.target.value)}
+                placeholder="Type a custom hashtag..."
+                className="min-w-0 flex-1 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs text-neutral-900 outline-none focus:border-neutral-950"
+              />
+              <button
+                type="submit"
+                disabled={!customTagInput.trim()}
+                className="shrink-0 cursor-pointer rounded-full bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] disabled:opacity-40"
+              >
+                Add #
+              </button>
+            </form>
+          </div>
+        )}
+
+        {activePicker === "mention" && (
+          <div className="border-t border-amber-200/70 bg-amber-50/55 px-4 py-3 sm:px-5">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-neutral-900">
+                <AtSign className="h-3.5 w-3.5 text-[#C98E00]" />
+                <span>Tag Friends &amp; Followers</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setActivePicker(null)}
+                aria-label="Close mention picker"
+                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-neutral-500 hover:bg-white hover:text-neutral-950"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="relative mb-2">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+              <input
+                type="text"
+                value={mentionQuery}
+                onChange={(e) => setMentionQuery(e.target.value)}
+                placeholder="Search friends or @username..."
+                className="w-full rounded-full border border-amber-200 bg-white py-1.5 pl-8 pr-3 text-xs text-neutral-900 outline-none focus:border-neutral-950"
+              />
+            </div>
+            <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
+              {mentionLoading ? (
+                <div className="flex items-center justify-center gap-2 py-4 text-xs font-semibold text-neutral-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C98E00]" />
+                  <span>Loading your friends &amp; followers...</span>
+                </div>
+              ) : (
+                mentionCandidates
+                  .filter((person) => {
+                    const q = mentionQuery.trim().replace(/^@/, "").toLowerCase();
+                    if (!q) return true;
+                    return (
+                      person.handle.includes(q) ||
+                      person.fullName.toLowerCase().includes(q)
+                    );
+                  })
+                  .slice(0, 15)
+                  .map((person) => (
+                    <button
+                      key={person.handle}
+                      type="button"
+                      onClick={() => {
+                        insertToken(`@${person.handle} `);
+                        setMentionQuery("");
+                        setActivePicker(null);
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl bg-white px-2.5 py-2 text-left transition hover:bg-[#FEF08A]/70"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <UserAvatar
+                          src={person.avatarUrl}
+                          name={person.fullName}
+                          handle={person.handle}
+                          className="h-8 w-8 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1">
+                            <p className="truncate text-xs font-extrabold text-neutral-950">
+                              {person.fullName}
+                            </p>
+                            {person.isVerified && (
+                              <VerifiedTick className="h-3 w-3 shrink-0" />
+                            )}
+                          </div>
+                          <p className="truncate text-[11px] font-medium text-neutral-500">
+                            @{person.handle}
+                          </p>
+                        </div>
+                      </div>
+                      {person.relation && (
+                        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-600">
+                          {person.relation}
+                        </span>
+                      )}
+                    </button>
+                  ))
+              )}
+              {!mentionLoading &&
+                mentionCandidates.filter((person) => {
+                  const q = mentionQuery.trim().replace(/^@/, "").toLowerCase();
+                  if (!q) return true;
+                  return (
+                    person.handle.includes(q) ||
+                    person.fullName.toLowerCase().includes(q)
+                  );
+                }).length === 0 && (
+                  <p className="py-3 text-center text-xs text-neutral-500">
+                    No matching users found. You can still type @username manually.
+                  </p>
+                )}
+            </div>
+          </div>
+        )}
+
         {/* Modern X-Style Bottom Action Toolbar (Light Yellow Buttons) */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-neutral-100 bg-[#FAFAF8] px-4 py-3 sm:px-5">
           <div className="flex flex-wrap items-center gap-2">
@@ -851,23 +1127,41 @@ export default function HomeComposeDialog({
             <button
               type="button"
               disabled={publishing}
-              onClick={() => insertToken("#")}
-              title="Add hashtag"
-              aria-label="Add hashtag"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#FACC15] bg-[#FEF9C3] text-neutral-950 transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#FEF08A] active:scale-95 disabled:opacity-40 cursor-pointer"
+              onClick={() =>
+                setActivePicker((prev) =>
+                  prev === "hashtag" ? null : "hashtag"
+                )
+              }
+              title="Add hashtags"
+              aria-label="Add hashtags"
+              className={`inline-flex h-9 items-center gap-1 rounded-full border px-3 text-xs font-extrabold text-neutral-950 transition-all duration-150 active:scale-95 disabled:opacity-40 cursor-pointer ${
+                activePicker === "hashtag"
+                  ? "border-[#EAB308] bg-[#FDE047] ring-2 ring-[#FEF08A]"
+                  : "border-[#FACC15] bg-[#FEF9C3] hover:-translate-y-0.5 hover:bg-[#FEF08A]"
+              }`}
             >
-              <Hash className="h-4 w-4" />
+              <Hash className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Tag</span>
             </button>
 
             <button
               type="button"
               disabled={publishing}
-              onClick={() => insertToken("@")}
-              title="Mention someone"
-              aria-label="Mention someone"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#FACC15] bg-[#FEF9C3] text-neutral-950 transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#FEF08A] active:scale-95 disabled:opacity-40 cursor-pointer"
+              onClick={() =>
+                setActivePicker((prev) =>
+                  prev === "mention" ? null : "mention"
+                )
+              }
+              title="Mention friends & followers"
+              aria-label="Mention friends & followers"
+              className={`inline-flex h-9 items-center gap-1 rounded-full border px-3 text-xs font-extrabold text-neutral-950 transition-all duration-150 active:scale-95 disabled:opacity-40 cursor-pointer ${
+                activePicker === "mention"
+                  ? "border-[#EAB308] bg-[#FDE047] ring-2 ring-[#FEF08A]"
+                  : "border-[#FACC15] bg-[#FEF9C3] hover:-translate-y-0.5 hover:bg-[#FEF08A]"
+              }`}
             >
-              <AtSign className="h-4 w-4" />
+              <AtSign className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Mention</span>
             </button>
           </div>
 

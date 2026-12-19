@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import UserAvatar from "@/components/jomvera/UserAvatar";
 import { PostCommentItem } from "@/lib/jomvera-social";
+import { parseCommentStickers } from "@/components/jomvera/CommentStickerPicker";
 import { Heart, MessageCircle, Send } from "lucide-react";
 
 const COMMENT_LIKES_KEY = "jomvera_comment_likes_v1";
@@ -37,21 +38,44 @@ function toggleStoredId(key: string, id: string, enabled: boolean): void {
 }
 
 function renderCommentContent(content: string) {
-  return content.split(/(\s+)/).map((part, idx) => {
-    if (/^@[a-zA-Z0-9_]+$/.test(part)) {
-      const handle = part.slice(1).toLowerCase();
-      return (
-        <Link
-          key={idx}
-          href={`/${encodeURIComponent(handle)}/profile`}
-          className="font-bold text-[#C98E00] hover:underline"
-        >
-          {part}
-        </Link>
-      );
-    }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
-  });
+  const { text, stickerUrls } = parseCommentStickers(content);
+  return (
+    <div className="space-y-1.5">
+      {text && (
+        <div>
+          {text.split(/(\s+)/).map((part, idx) => {
+            if (/^@[a-zA-Z0-9_]+$/.test(part)) {
+              const handle = part.slice(1).toLowerCase();
+              return (
+                <Link
+                  key={idx}
+                  href={`/${encodeURIComponent(handle)}/profile`}
+                  className="font-bold text-[#C98E00] hover:underline"
+                >
+                  {part}
+                </Link>
+              );
+            }
+            return <React.Fragment key={idx}>{part}</React.Fragment>;
+          })}
+        </div>
+      )}
+      {stickerUrls.length > 0 && (
+        <div className="flex flex-wrap gap-2 pt-0.5">
+          {stickerUrls.map((url, idx) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={`${url}-${idx}`}
+              src={url}
+              alt="Comment sticker"
+              loading="lazy"
+              className="max-h-28 w-auto rounded-2xl object-contain"
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 interface CommentThreadItemProps {

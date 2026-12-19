@@ -8,6 +8,7 @@ import { SocialPost } from "@/lib/jomvera-social";
 import { socialStore } from "@/lib/jomvera-store";
 import SharePostModal from "@/components/jomvera/SharePostModal";
 import CommentThreadItem from "@/components/jomvera/CommentThreadItem";
+import CommentStickerPicker from "@/components/jomvera/CommentStickerPicker";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import UserAvatar from "@/components/jomvera/UserAvatar";
 import { downloadBrandedPostImage } from "@/lib/posts/download-post-image";
@@ -33,6 +34,7 @@ import {
   Share2,
   MoreHorizontal,
   ChevronLeft,
+  SmilePlus,
   ChevronRight,
   Flag,
   EyeOff,
@@ -192,6 +194,8 @@ export default function PostCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentInput, setCommentInput] = useState("");
+  const [commentStickerOpen, setCommentStickerOpen] = useState(false);
+  const [pendingCommentStickerUrl, setPendingCommentStickerUrl] = useState<string | null>(null);
   const [localSavedOverride, setLocalSavedOverride] = useState<boolean | null>(
     null
   );
@@ -464,10 +468,17 @@ export default function PostCard({
 
   const handleSubmitComment = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentInput.trim()) return;
-    onAddComment(post.id, commentInput.trim());
+    const trimmed = commentInput.trim();
+    const stickerPart = pendingCommentStickerUrl
+      ? `[sticker:${pendingCommentStickerUrl}]`
+      : "";
+    const composed = [trimmed, stickerPart].filter(Boolean).join("\n");
+    if (!composed) return;
+    onAddComment(post.id, composed);
     trackSponsoredEvent("engagement");
     setCommentInput("");
+    setPendingCommentStickerUrl(null);
+    setCommentStickerOpen(false);
   };
 
   return (
@@ -1053,17 +1064,66 @@ export default function PostCard({
             }}
             className="border-t border-neutral-200/75 px-3 py-2.5 sm:px-3.5"
           >
-            <div className="jomvera-comment-composer flex items-center gap-2 rounded-full border border-neutral-200 bg-white py-1 pl-3.5 pr-1 shadow-2xs">
+            <CommentStickerPicker
+              compact
+              isOpen={commentStickerOpen}
+              onClose={() => setCommentStickerOpen(false)}
+              onPickEmoji={(emoji) => {
+                setCommentInput((prev) => `${prev}${emoji}`);
+              }}
+              onStickerUploaded={(url) => {
+                setPendingCommentStickerUrl(url);
+              }}
+            />
+
+            {pendingCommentStickerUrl && (
+              <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/70 p-2">
+                <div className="flex items-center gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={pendingCommentStickerUrl}
+                    alt="Sticker preview"
+                    className="h-12 w-12 rounded-xl bg-white object-contain p-0.5"
+                  />
+                  <span className="text-[11px] font-bold text-neutral-700">
+                    Sticker attached
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPendingCommentStickerUrl(null)}
+                  aria-label="Remove attached sticker"
+                  className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-white text-neutral-500 hover:text-rose-600"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            <div className="jomvera-comment-composer flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white py-1 pl-2 pr-1 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setCommentStickerOpen((prev) => !prev)}
+                aria-label="Add sticker or emoji"
+                title="Stickers & upload sticker"
+                className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition ${
+                  commentStickerOpen || pendingCommentStickerUrl
+                    ? "bg-amber-100 text-[#A36D00]"
+                    : "text-neutral-500 hover:bg-amber-50 hover:text-[#C98E00]"
+                }`}
+              >
+                <SmilePlus className="h-4 w-4" />
+              </button>
               <input
                 type="text"
                 value={commentInput}
                 onChange={(e) => setCommentInput(e.target.value)}
-                placeholder="Add a comment..."
+                placeholder="Add a comment or sticker..."
                 className="min-w-0 flex-1 bg-transparent py-1 text-xs text-neutral-900 placeholder:text-neutral-400 outline-none"
               />
               <button
                 type="submit"
-                disabled={!commentInput.trim()}
+                disabled={!commentInput.trim() && !pendingCommentStickerUrl}
                 aria-label="Send comment"
                 className="jomvera-comment-send inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[#FCBC0C] disabled:cursor-not-allowed disabled:opacity-35"
               >
