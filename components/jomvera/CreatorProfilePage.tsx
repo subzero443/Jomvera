@@ -1529,25 +1529,25 @@ function CreatorProfileContent({
             </button>
 
             <div className="flex min-w-0 shrink-0 items-center justify-end gap-1.5 self-end pb-1 sm:gap-2">
-              <button
-                type="button"
-                onClick={() => setShareProfileOpen(true)}
-                aria-label="Share profile link"
-                title="Share profile link"
-                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-2.5 text-xs font-extrabold text-neutral-950 transition hover:border-[#FCBC0C] hover:bg-amber-50 sm:h-10 sm:px-3.5"
-              >
-                <Share2 className="h-3.5 w-3.5 shrink-0 text-[#C98E00]" />
-                <span className="hidden sm:inline">Share</span>
-              </button>
               {isOwner ? (
                 <>
                   <Link
                     href={`/${encodeURIComponent(profile.username.toLowerCase())}/creator-studio`}
-                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-neutral-950 px-3 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 sm:h-10 sm:px-3.5"
+                    className="hidden h-9 shrink-0 items-center gap-1.5 rounded-xl bg-neutral-950 px-3 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 sm:inline-flex sm:h-10 sm:px-3.5"
                   >
                     <BarChart3 className="h-3.5 w-3.5 shrink-0" />
-                    <span className="hidden xs:inline sm:inline">Studio</span>
+                    <span>Studio</span>
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => setShareProfileOpen(true)}
+                    aria-label="Share profile link"
+                    title="Share profile link"
+                    className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 text-xs font-extrabold text-neutral-950 transition hover:border-[#FCBC0C] hover:bg-amber-50 sm:h-10 sm:px-3.5"
+                  >
+                    <Share2 className="h-3.5 w-3.5 shrink-0 text-[#C98E00]" />
+                    <span>Share</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -1568,6 +1568,16 @@ function CreatorProfileContent({
                 </>
               ) : (
                 <>
+                  <button
+                    type="button"
+                    onClick={() => setShareProfileOpen(true)}
+                    aria-label="Share profile link"
+                    title="Share profile link"
+                    className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-white px-2.5 text-xs font-extrabold text-neutral-950 transition hover:border-[#FCBC0C] hover:bg-amber-50 sm:h-10 sm:px-3.5"
+                  >
+                    <Share2 className="h-3.5 w-3.5 shrink-0 text-[#C98E00]" />
+                    <span className="hidden sm:inline">Share</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => void handleOpenMessages()}
