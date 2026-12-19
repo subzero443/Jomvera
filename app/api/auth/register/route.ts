@@ -38,15 +38,15 @@ export async function POST(request: NextRequest) {
       typeof password !== "string" ||
       !password ||
       typeof full_name !== "string" ||
-      !full_name.trim() ||
-      typeof campus !== "string" ||
-      !campus.trim()
+      !full_name.trim()
     ) {
       return NextResponse.json(
-        { error: "Full name, email address, campus, and password are required." },
+        { error: "Full name, email address, and password are required." },
         { status: 400 }
       );
     }
+
+    const normalizedCampus = typeof campus === "string" ? campus.trim() : "";
 
     const normalizedEmail =
       typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
           role: "standard",
           subscription_tier: "STANDARD",
           contact_email: normalizedEmail,
-          campus: campus.trim(),
+          ...(normalizedCampus ? { campus: normalizedCampus } : {}),
         },
         emailRedirectTo: `${resolveAuthSiteUrl(request)}/auth/callback`,
       },

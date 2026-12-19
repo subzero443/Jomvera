@@ -172,17 +172,17 @@ function RegisterForm() {
               htmlFor="registration-campus"
               className="block text-xs font-bold text-neutral-700 mb-1.5"
             >
-              Campus
+              Campus{" "}
+              <span className="font-semibold text-neutral-400">(Optional)</span>
             </label>
             <div className="relative">
               <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
               <input
                 id="registration-campus"
                 type="text"
-                required
                 value={campus}
                 onChange={(e) => setCampus(e.target.value)}
-                placeholder="e.g. FUTA, UNILAG, FUOYE"
+                placeholder="e.g. FUTA, OAU, UNILAG, UI, UNIBEN (Optional)"
                 className="jomvera-auth-input w-full rounded-xl border border-neutral-200 bg-neutral-50 pl-10 pr-4 py-3 text-sm text-neutral-900 outline-none focus:border-neutral-950 focus:bg-white transition"
               />
             </div>

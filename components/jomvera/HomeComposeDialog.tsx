@@ -33,9 +33,11 @@ import {
 import {
   AlertCircle,
   AtSign,
+  Check,
   Clock,
   Film,
   Globe,
+  GraduationCap,
   Hash,
   ImagePlus,
   Loader2,
@@ -47,6 +49,8 @@ import {
 } from "lucide-react";
 
 const MAX_CAPTION_LENGTH = 1000;
+
+const SELECTABLE_CAMPUSES = ["FUTA", "OAU", "UNILAG", "UI", "UNIBEN"] as const;
 
 const SUGGESTED_HASHTAGS = [
   "Jomvera",
@@ -112,7 +116,10 @@ export default function HomeComposeDialog({
   const publishPostIdRef = useRef<string | null>(null);
 
   const [caption, setCaption] = useState("");
-  const [audience, setAudience] = useState<"everyone" | "followers">("everyone");
+  const [audience, setAudience] = useState<
+    "everyone" | "followers" | "selected_campuses"
+  >("everyone");
+  const [selectedCampuses, setSelectedCampuses] = useState<string[]>(["FUTA"]);
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [videoExpiry, setVideoExpiry] = useState<VideoExpiryOption>(
     MEDIA_CONFIG.video.defaultExpiryOption
@@ -532,6 +539,9 @@ export default function HomeComposeDialog({
           content: trimmed,
           content_type: resolvedContentType,
           audience,
+          ...(audience === "selected_campuses"
+            ? { selected_campuses: selectedCampuses }
+            : {}),
           media_items: uploadedMedia,
           ...(resolvedContentType === "short_video"
             ? { expiry_duration: videoExpiry }
@@ -577,6 +587,9 @@ export default function HomeComposeDialog({
         caption: trimmed,
         hashtags: extractHashtags(trimmed),
         mentions: extractMentions(trimmed),
+        audience,
+        selectedCampuses:
+          audience === "selected_campuses" ? selectedCampuses : undefined,
         media: uploadedMedia,
         likesCount: 0,
         commentsCount: 0,
@@ -621,6 +634,7 @@ export default function HomeComposeDialog({
 
   const canPost =
     (caption.trim().length > 0 || mediaItems.length > 0) &&
+    (audience !== "selected_campuses" || selectedCampuses.length > 0) &&
     !publishing &&
     !preparingMedia;
   const remainingChars = MAX_CAPTION_LENGTH - caption.length;
@@ -720,42 +734,102 @@ export default function HomeComposeDialog({
             />
 
             <div className="min-w-0 flex-1">
-              {/* Audience Selector: Everyone or Followers only (no campus name) */}
-              <div
-                role="radiogroup"
-                aria-label="Who can see this post"
-                className="inline-flex flex-wrap items-center gap-1.5"
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={audience === "everyone"}
-                  disabled={publishing}
-                  onClick={() => setAudience("everyone")}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${
-                    audience === "everyone"
-                      ? "border-[#FACC15] bg-[#FEF08A] text-neutral-950 shadow-2xs"
-                      : "border-neutral-200 bg-white text-neutral-600 hover:border-[#FACC15] hover:bg-[#FEF9C3]"
-                  }`}
+              {/* Who can see this post? Selector */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">
+                  Who can see this post?
+                </p>
+                <div
+                  role="radiogroup"
+                  aria-label="Who can see this post?"
+                  className="inline-flex flex-wrap items-center gap-1.5"
                 >
-                  <Globe className="h-3 w-3" />
-                  <span>Everyone</span>
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={audience === "followers"}
-                  disabled={publishing}
-                  onClick={() => setAudience("followers")}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${
-                    audience === "followers"
-                      ? "border-[#FACC15] bg-[#FEF08A] text-neutral-950 shadow-2xs"
-                      : "border-neutral-200 bg-white text-neutral-600 hover:border-[#FACC15] hover:bg-[#FEF9C3]"
-                  }`}
-                >
-                  <Users className="h-3 w-3" />
-                  <span>Followers only</span>
-                </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={audience === "everyone"}
+                    disabled={publishing}
+                    onClick={() => setAudience("everyone")}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${
+                      audience === "everyone"
+                        ? "border-[#FACC15] bg-[#FEF08A] text-neutral-950 shadow-2xs"
+                        : "border-neutral-200 bg-white text-neutral-600 hover:border-[#FACC15] hover:bg-[#FEF9C3]"
+                    }`}
+                  >
+                    <Globe className="h-3 w-3" />
+                    <span>Everyone</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={audience === "followers"}
+                    disabled={publishing}
+                    onClick={() => setAudience("followers")}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${
+                      audience === "followers"
+                        ? "border-[#FACC15] bg-[#FEF08A] text-neutral-950 shadow-2xs"
+                        : "border-neutral-200 bg-white text-neutral-600 hover:border-[#FACC15] hover:bg-[#FEF9C3]"
+                    }`}
+                  >
+                    <Users className="h-3 w-3" />
+                    <span>Followers only</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={audience === "selected_campuses"}
+                    disabled={publishing}
+                    onClick={() => {
+                      setAudience("selected_campuses");
+                      if (selectedCampuses.length === 0) {
+                        setSelectedCampuses(["FUTA"]);
+                      }
+                    }}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${
+                      audience === "selected_campuses"
+                        ? "border-[#FACC15] bg-[#FEF08A] text-neutral-950 shadow-2xs"
+                        : "border-neutral-200 bg-white text-neutral-600 hover:border-[#FACC15] hover:bg-[#FEF9C3]"
+                    }`}
+                  >
+                    <GraduationCap className="h-3 w-3" />
+                    <span>Selected campuses</span>
+                  </button>
+                </div>
+
+                {audience === "selected_campuses" && (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-2.5">
+                    <p className="mb-2 text-[11px] font-bold text-neutral-700">
+                      Choose one or multiple universities.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {SELECTABLE_CAMPUSES.map((campusCode) => {
+                        const isSelected = selectedCampuses.includes(campusCode);
+                        return (
+                          <button
+                            key={campusCode}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => {
+                              setSelectedCampuses((prev) =>
+                                prev.includes(campusCode)
+                                  ? prev.filter((item) => item !== campusCode)
+                                  : [...prev, campusCode]
+                              );
+                            }}
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${
+                              isSelected
+                                ? "border-neutral-950 bg-neutral-950 text-[#FCBC0C]"
+                                : "border-amber-200 bg-white text-neutral-700 hover:border-neutral-950"
+                            }`}
+                          >
+                            <span>{campusCode}</span>
+                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <textarea
@@ -904,6 +978,15 @@ export default function HomeComposeDialog({
               <>
                 <Users className="h-3.5 w-3.5 text-[#E5A00D]" />
                 <span>Only your followers can see &amp; reply</span>
+              </>
+            ) : audience === "selected_campuses" ? (
+              <>
+                <GraduationCap className="h-3.5 w-3.5 text-[#E5A00D]" />
+                <span>
+                  {selectedCampuses.length > 0
+                    ? `Visible to: ${selectedCampuses.join(" · ")}`
+                    : "Select at least one campus above"}
+                </span>
               </>
             ) : (
               <>

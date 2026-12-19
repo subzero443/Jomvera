@@ -60,6 +60,8 @@ export interface SocialPost {
   caption: string;
   hashtags: string[];
   mentions: string[];
+  selectedCampuses?: string[];
+  audience?: "everyone" | "followers" | "selected_campuses";
   media: MediaItem[];
   likesCount: number;
   commentsCount: number;

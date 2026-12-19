@@ -180,7 +180,17 @@ function mapFeedPost(row: FeedPostRow): SocialPost {
     pillar: row.pillar,
     contentType: row.content_type,
     caption: row.content,
-    hashtags: row.hashtags || [],
+    hashtags: (row.hashtags || []).filter(
+      (tag) => !tag.startsWith("campus:") && !tag.startsWith("audience:")
+    ),
+    selectedCampuses: (row.hashtags || [])
+      .filter((tag) => tag.startsWith("campus:"))
+      .map((tag) => tag.slice("campus:".length).toUpperCase()),
+    audience: (row.hashtags || []).some((tag) => tag.startsWith("campus:"))
+      ? "selected_campuses"
+      : (row.hashtags || []).includes("audience:followers")
+        ? "followers"
+        : "everyone",
     mentions: row.mentions || [],
     media: row.media_items || [],
     likesCount: row.likes_count || 0,

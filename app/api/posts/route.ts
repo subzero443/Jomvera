@@ -683,9 +683,37 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const hashtags = extractHashtags(content).slice(
-      0,
-      MEDIA_CONFIG.caption.maxHashtags
+    const ALLOWED_CAMPUS_CODES = new Set([
+      "FUTA",
+      "OAU",
+      "UNILAG",
+      "UI",
+      "UNIBEN",
+    ]);
+    const requestedAudience =
+      body.audience === "followers"
+        ? "followers"
+        : body.audience === "selected_campuses"
+          ? "selected_campuses"
+          : "everyone";
+    const selectedCampuses: string[] =
+      requestedAudience === "selected_campuses" &&
+      Array.isArray(body.selected_campuses)
+        ? Array.from(
+            new Set(
+              body.selected_campuses
+                .map((c: unknown) => String(c || "").trim().toUpperCase())
+                .filter((c: string) => ALLOWED_CAMPUS_CODES.has(c))
+            )
+          )
+        : [];
+
+    const hashtags = Array.from(
+      new Set([
+        ...extractHashtags(content).slice(0, MEDIA_CONFIG.caption.maxHashtags),
+        ...(requestedAudience === "followers" ? ["audience:followers"] : []),
+        ...selectedCampuses.map((c) => `campus:${c}`),
+      ])
     );
     const mentions = extractMentions(content).slice(
       0,
