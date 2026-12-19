@@ -23,6 +23,8 @@ import {
   ArrowUp,
   ArrowUpRight,
   BadgeCheck,
+  Check,
+  CheckCheck,
   ChevronLeft,
   Clock,
   Film,
@@ -37,7 +39,6 @@ import {
   ShieldCheck,
   Sparkles,
   Store,
-  Trash2,
   UserCheck,
   UserPlus,
   X,
@@ -55,6 +56,8 @@ interface ConversationItem {
   lastMessage: string;
   lastMessageAt: string;
   fromMe: boolean;
+  lastMessageIsRead?: boolean;
+  lastActiveAt?: string | null;
   unreadCount: number;
   iFollowPeer?: boolean;
   peerFollowsMe?: boolean;
@@ -70,6 +73,7 @@ interface FollowState {
 interface ChatMessageItem {
   id: string;
   fromMe: boolean;
+  isRead?: boolean;
   content: string;
   decryptedContent?: string;
   mediaUrl?: string | null;
@@ -85,26 +89,77 @@ interface PeerInfo {
   campus?: string;
   isVerified: boolean;
   isBusinessVerified: boolean;
+  lastActiveAt?: string | null;
+}
+
+const ONLINE_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
+
+function isPeerOnline(lastActiveAt?: string | null): boolean {
+  if (!lastActiveAt) return false;
+  const ts = new Date(lastActiveAt).getTime();
+  if (Number.isNaN(ts)) return false;
+  return Date.now() - ts <= ONLINE_THRESHOLD_MS;
+}
+
+function formatPresenceLabel(lastActiveAt?: string | null): string {
+  if (!lastActiveAt) return "Offline";
+  const ts = new Date(lastActiveAt).getTime();
+  if (Number.isNaN(ts)) return "Offline";
+  const diffMs = Math.max(0, Date.now() - ts);
+  if (diffMs <= ONLINE_THRESHOLD_MS) return "Online";
+
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 60) return `Active ${mins} min ago`;
+
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `Active ${hours} hr ago`;
+
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Active yesterday";
+  if (days < 7) return `Active ${days}d ago`;
+  return `Active ${new Date(ts).toLocaleDateString("en-NG", {
+    day: "numeric",
+    month: "short",
+  })}`;
 }
 
 function formatMessageTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString("en-NG", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function getDateKey(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+function formatDateDivider(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
   const now = new Date();
-  const sameDay =
+  const isToday =
     date.getFullYear() === now.getFullYear() &&
     date.getMonth() === now.getMonth() &&
     date.getDate() === now.getDate();
+  if (isToday) return "Today";
 
-  if (sameDay) {
-    return date.toLocaleTimeString("en-NG", {
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  }
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday =
+    date.getFullYear() === yesterday.getFullYear() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getDate() === yesterday.getDate();
+  if (isYesterday) return "Yesterday";
+
   return date.toLocaleDateString("en-NG", {
-    month: "short",
     day: "numeric",
+    month: "short",
+    year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
   });
 }
 
@@ -866,6 +921,15 @@ function MessagesContent() {
                         {conv.unreadCount > 0 && (
                           <span className="absolute -left-1 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-[#FCBC0C] ring-2 ring-white" />
                         )}
+                        {/* Active Online / Away status dot */}
+                        <span
+                          title={formatPresenceLabel(conv.lastActiveAt)}
+                          className={`absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full ring-2 ring-white ${
+                            isPeerOnline(conv.lastActiveAt)
+                              ? "bg-emerald-500"
+                              : "bg-neutral-300"
+                          }`}
+                        />
                       </div>
 
                       <div className="min-w-0 flex-1">
@@ -883,21 +947,41 @@ function MessagesContent() {
                               />
                             )}
                           </span>
-                          <span className="shrink-0 text-[11px] font-medium text-neutral-400">
-                            {formatMessageTime(conv.lastMessageAt)}
+                          <span
+                            className={`shrink-0 text-[10.5px] font-semibold ${
+                              isPeerOnline(conv.lastActiveAt)
+                                ? "text-emerald-600"
+                                : "text-neutral-400"
+                            }`}
+                          >
+                            {isPeerOnline(conv.lastActiveAt)
+                              ? "Online"
+                              : formatPresenceLabel(conv.lastActiveAt).replace(
+                                  "Active ",
+                                  ""
+                                )}
                           </span>
                         </div>
 
                         <div className="mt-0.5 flex items-center justify-between gap-2">
                           <p
-                            className={`truncate text-[12px] ${
+                            className={`flex min-w-0 items-center gap-1 truncate text-[12px] ${
                               conv.unreadCount > 0 || waitingForMe
                                 ? "font-bold text-neutral-900"
                                 : "text-neutral-500"
                             }`}
                           >
-                            {conv.isMutualFollow && conv.fromMe ? "You: " : ""}
-                            {conv.lastMessage}
+                            {conv.isMutualFollow && conv.fromMe && (
+                              <span className="shrink-0">
+                                {conv.lastMessageIsRead ||
+                                isPeerOnline(conv.lastActiveAt) ? (
+                                  <CheckCheck className="h-3.5 w-3.5 text-[#E5A00D]" />
+                                ) : (
+                                  <Check className="h-3.5 w-3.5 text-neutral-400" />
+                                )}
+                              </span>
+                            )}
+                            <span className="truncate">{conv.lastMessage}</span>
                           </p>
                           {waitingForMe ? (
                             <span className="shrink-0 rounded-full bg-[#FCBC0C] px-2 py-0.5 text-[9px] font-black uppercase text-neutral-950">
@@ -1104,15 +1188,24 @@ function MessagesContent() {
                       href={`/${encodeURIComponent(selectedChat)}/profile`}
                       className="flex min-w-0 items-center gap-2.5"
                     >
-                      <UserAvatar
-                        src={activePeer?.avatarUrl}
-                        name={activePeer?.displayName || selectedChat}
-                        handle={selectedChat}
-                        shape={
-                          activePeer?.isBusinessVerified ? "business" : "circle"
-                        }
-                        className="h-10 w-10 shrink-0"
-                      />
+                      <div className="relative shrink-0">
+                        <UserAvatar
+                          src={activePeer?.avatarUrl}
+                          name={activePeer?.displayName || selectedChat}
+                          handle={selectedChat}
+                          shape={
+                            activePeer?.isBusinessVerified ? "business" : "circle"
+                          }
+                          className="h-10 w-10"
+                        />
+                        <span
+                          className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-white ${
+                            isPeerOnline(activePeer?.lastActiveAt)
+                              ? "bg-emerald-500"
+                              : "bg-neutral-300"
+                          }`}
+                        />
+                      </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1">
                           <h2 className="truncate text-[14px] font-bold tracking-[-0.015em] text-neutral-950">
@@ -1129,14 +1222,25 @@ function MessagesContent() {
                             />
                           )}
                         </div>
-                        <p className="flex items-center gap-1 truncate text-[11px] font-semibold text-neutral-500">
+                        <p className="flex items-center gap-1.5 truncate text-[11px] font-semibold text-neutral-500">
                           {followState.isMutualFollow ? (
-                            <>
-                              <Lock className="h-3 w-3 text-emerald-600" />
-                              <span className="text-emerald-700">
-                                End-to-End Encrypted
-                              </span>
-                            </>
+                            isPeerOnline(activePeer?.lastActiveAt) ? (
+                              <>
+                                <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                <span className="text-emerald-600">Online</span>
+                                <span className="text-neutral-300">·</span>
+                                <Lock className="h-2.5 w-2.5 text-neutral-400" />
+                                <span className="text-neutral-500">Encrypted</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>
+                                  {formatPresenceLabel(activePeer?.lastActiveAt)}
+                                </span>
+                                <span className="text-neutral-300">·</span>
+                                <Lock className="h-2.5 w-2.5 text-neutral-400" />
+                              </>
+                            )
                           ) : followState.peerFollowsMe ? (
                             <>
                               <Clock className="h-3 w-3 text-[#E5A00D]" />
@@ -1166,7 +1270,7 @@ function MessagesContent() {
                 </header>
 
                 {/* Chat Body */}
-                <div className="flex-1 space-y-2.5 overflow-y-auto px-3 py-4 sm:px-5">
+                <div className="flex-1 space-y-2.5 overflow-y-auto bg-[#F6F6F2] px-3 py-4 sm:px-5">
                   {errorMsg && (
                     <div
                       role="alert"
@@ -1308,7 +1412,7 @@ function MessagesContent() {
                           </p>
                         </div>
                       ) : (
-                        messages.map((msg) => {
+                        messages.map((msg, idx) => {
                           const displayBody =
                             msg.decryptedContent ?? msg.content;
                           const hideAutoLabel =
@@ -1316,92 +1420,100 @@ function MessagesContent() {
                             (displayBody === "📷 Photo" ||
                               displayBody === "🎥 Video");
 
+                          const currentDateKey = getDateKey(msg.createdAt);
+                          const prevDateKey =
+                            idx > 0 ? getDateKey(messages[idx - 1].createdAt) : "";
+                          const showDateDivider =
+                            Boolean(currentDateKey) &&
+                            currentDateKey !== prevDateKey;
+                          const isSeenOrOnline =
+                            Boolean(msg.isRead) ||
+                            isPeerOnline(activePeer?.lastActiveAt);
+
                           return (
-                            <div
-                              key={msg.id}
-                              className={`flex ${
-                                msg.fromMe ? "justify-end" : "justify-start"
-                              }`}
-                            >
+                            <React.Fragment key={msg.id}>
+                              {showDateDivider && (
+                                <div className="flex justify-center py-2">
+                                  <span className="rounded-full border border-neutral-200/80 bg-white/95 px-3 py-1 text-[10.5px] font-bold tracking-wide text-neutral-600 shadow-2xs">
+                                    {formatDateDivider(msg.createdAt)}
+                                  </span>
+                                </div>
+                              )}
                               <div
-                                className={`group max-w-[82%] overflow-hidden rounded-[22px] shadow-2xs sm:max-w-[68%] ${
-                                  msg.fromMe
-                                    ? "rounded-br-[6px] bg-neutral-950 text-white"
-                                    : "rounded-bl-[6px] bg-[#E9E9EB] text-neutral-950"
+                                className={`flex ${
+                                  msg.fromMe ? "justify-end" : "justify-start"
                                 }`}
                               >
-                                {msg.mediaUrl && msg.mediaType === "image" && (
-                                  <a
-                                    href={msg.mediaUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="block"
-                                  >
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                      src={msg.mediaUrl}
-                                      alt="Shared chat photo"
-                                      className="max-h-72 w-full object-cover"
-                                    />
-                                  </a>
-                                )}
-
-                                {msg.mediaUrl && msg.mediaType === "video" && (
-                                  <div className="bg-black">
-                                    <video
-                                      src={msg.mediaUrl}
-                                      controls
-                                      playsInline
-                                      className="max-h-72 w-full object-contain"
-                                    />
-                                  </div>
-                                )}
-
-                                <div className="px-3.5 py-2">
-                                  {!hideAutoLabel && displayBody && (
-                                    <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.42] tracking-[-0.01em]">
-                                      {displayBody}
-                                    </p>
+                                <div
+                                  className={`max-w-[82%] overflow-hidden rounded-[22px] shadow-[0_2px_10px_rgba(10,10,13,0.06)] sm:max-w-[68%] ${
+                                    msg.fromMe
+                                      ? "rounded-br-[6px] bg-neutral-950 text-white"
+                                      : "rounded-bl-[6px] border border-neutral-200/70 bg-white text-neutral-950"
+                                  }`}
+                                >
+                                  {msg.mediaUrl && msg.mediaType === "image" && (
+                                    <a
+                                      href={msg.mediaUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="block"
+                                    >
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img
+                                        src={msg.mediaUrl}
+                                        alt="Shared chat photo"
+                                        className="max-h-72 w-full object-cover"
+                                      />
+                                    </a>
                                   )}
-                                  <div
-                                    className={`mt-1 flex items-center gap-1.5 text-[10px] font-semibold ${
-                                      msg.fromMe
-                                        ? "justify-end text-[#FCBC0C]/90"
-                                        : "justify-between text-neutral-500"
-                                    }`}
-                                  >
-                                    <span className="inline-flex items-center gap-1">
+
+                                  {msg.mediaUrl && msg.mediaType === "video" && (
+                                    <div className="bg-black">
+                                      <video
+                                        src={msg.mediaUrl}
+                                        controls
+                                        playsInline
+                                        className="max-h-72 w-full object-contain"
+                                      />
+                                    </div>
+                                  )}
+
+                                  <div className="px-3.5 py-2.5">
+                                    {!hideAutoLabel && displayBody && (
+                                      <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.45] tracking-[-0.01em]">
+                                        {displayBody}
+                                      </p>
+                                    )}
+                                    <div
+                                      className={`mt-1 flex items-center gap-1 text-[10px] font-semibold ${
+                                        msg.fromMe
+                                          ? "justify-end text-neutral-400"
+                                          : "justify-end text-neutral-400"
+                                      }`}
+                                    >
                                       {msg.isEncrypted && (
-                                        <Lock className="h-2.5 w-2.5" />
+                                        <Lock className="h-2.5 w-2.5 opacity-70" />
                                       )}
                                       <span>
                                         {formatMessageTime(msg.createdAt)}
                                       </span>
-                                    </span>
-                                    <button
-                                      type="button"
-                                      disabled={deletingMessageId === msg.id}
-                                      onClick={() =>
-                                        void handleDeleteMessage(msg.id)
-                                      }
-                                      aria-label="Delete message"
-                                      title="Delete message"
-                                      className={`inline-flex cursor-pointer items-center rounded p-0.5 transition disabled:opacity-40 ${
-                                        msg.fromMe
-                                          ? "text-neutral-400 hover:bg-white/10 hover:text-rose-400"
-                                          : "text-neutral-500 hover:bg-rose-50 hover:text-rose-600"
-                                      }`}
-                                    >
-                                      {deletingMessageId === msg.id ? (
-                                        <Loader2 className="h-3 w-3 animate-spin" />
-                                      ) : (
-                                        <Trash2 className="h-3 w-3" />
-                                      )}
-                                    </button>
+                                      {msg.fromMe &&
+                                        (isSeenOrOnline ? (
+                                          <CheckCheck
+                                            aria-label="Seen or online"
+                                            className="h-3.5 w-3.5 text-[#FCBC0C]"
+                                          />
+                                        ) : (
+                                          <Check
+                                            aria-label="Sent"
+                                            className="h-3.5 w-3.5 text-neutral-400"
+                                          />
+                                        ))}
+                                    </div>
                                   </div>
                                 </div>
                               </div>
-                            </div>
+                            </React.Fragment>
                           );
                         })
                       )}

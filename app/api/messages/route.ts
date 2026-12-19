@@ -49,6 +49,14 @@ export async function GET(request: NextRequest) {
     }
 
     const admin = createAdminClient();
+    const nowIso = new Date().toISOString();
+
+    // Keep current user's active timestamp fresh for Online / Away presence
+    void admin
+      .from("profiles")
+      .update({ updated_at: nowIso })
+      .eq("id", user.id);
+
     const countOnly = request.nextUrl.searchParams.get("count") === "1";
     if (countOnly) {
       const { count } = await admin
@@ -110,6 +118,7 @@ export async function GET(request: NextRequest) {
           lastMessage: string;
           lastMessageAt: string;
           fromMe: boolean;
+          lastMessageIsRead: boolean;
           unreadCount: number;
           isEncrypted: boolean;
           hasMedia: boolean;
@@ -157,6 +166,7 @@ export async function GET(request: NextRequest) {
             lastMessage: previewText,
             lastMessageAt: row.created_at,
             fromMe: row.sender_id === user.id,
+            lastMessageIsRead: Boolean(row.is_read),
             unreadCount: isIncomingUnread ? 1 : 0,
             isEncrypted,
             hasMedia: Boolean(row.media_url),
@@ -192,6 +202,7 @@ export async function GET(request: NextRequest) {
               : "Waiting for them to follow back",
           lastMessageAt: latestFollowAt,
           fromMe: iFollow && !followsMe,
+          lastMessageIsRead: false,
           unreadCount: 0,
           isEncrypted: isMutual,
           hasMedia: false,
@@ -210,7 +221,7 @@ export async function GET(request: NextRequest) {
       const { data: profiles } = await admin
         .from("profiles")
         .select(
-          "id, handle, full_name, avatar_url, campus, is_verified, subscription_tier, role"
+          "id, handle, full_name, avatar_url, campus, is_verified, subscription_tier, role, updated_at"
         )
         .in("id", peerIds)
         .is("deleted_at", null);
@@ -236,6 +247,8 @@ export async function GET(request: NextRequest) {
             lastMessage: conv.lastMessage,
             lastMessageAt: conv.lastMessageAt,
             fromMe: conv.fromMe,
+            lastMessageIsRead: conv.lastMessageIsRead,
+            lastActiveAt: peer.updated_at || conv.lastMessageAt,
             unreadCount: conv.unreadCount,
             iFollowPeer,
             peerFollowsMe,
@@ -269,7 +282,7 @@ export async function GET(request: NextRequest) {
     const { data: peer } = await admin
       .from("profiles")
       .select(
-        "id, handle, full_name, avatar_url, campus, is_verified, subscription_tier, role"
+        "id, handle, full_name, avatar_url, campus, is_verified, subscription_tier, role, updated_at"
       )
       .eq("handle", withUsername)
       .is("deleted_at", null)
@@ -297,6 +310,7 @@ export async function GET(request: NextRequest) {
       isBusinessVerified:
         Boolean(peer.is_verified) &&
         (peer.subscription_tier === "BUSINESS" || peer.role === "business"),
+      lastActiveAt: peer.updated_at || null,
     };
 
     // Privacy & E2EE gate: never expose messages unless both users follow each other
@@ -315,7 +329,7 @@ export async function GET(request: NextRequest) {
     const { data: rows, error } = await admin
       .from("direct_messages")
       .select(
-        "id, sender_id, recipient_id, content, media_url, media_type, is_encrypted, created_at"
+        "id, sender_id, recipient_id, content, media_url, media_type, is_encrypted, is_read, created_at"
       )
       .or(
         `and(sender_id.eq.${user.id},recipient_id.eq.${peer.id}),and(sender_id.eq.${peer.id},recipient_id.eq.${user.id})`
@@ -348,6 +362,7 @@ export async function GET(request: NextRequest) {
         messages: (rows || []).map((row) => ({
           id: row.id,
           fromMe: row.sender_id === user.id,
+          isRead: Boolean(row.is_read),
           content: row.content,
           mediaUrl: row.media_url || null,
           mediaType:
