@@ -28,7 +28,14 @@ import {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTarget = searchParams.get("redirect") || "";
+  // Only allow same-site relative paths (blocks open redirects like ?redirect=https://evil.com or //evil.com)
+  const rawRedirect = (searchParams.get("redirect") || "").trim();
+  const redirectTarget =
+    rawRedirect.startsWith("/") &&
+    !rawRedirect.startsWith("//") &&
+    !rawRedirect.startsWith("/\\")
+      ? rawRedirect
+      : "";
   const urlError = searchParams.get("error") || "";
 
   const [email, setEmail] = useState("");
