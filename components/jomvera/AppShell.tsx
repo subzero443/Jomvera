@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import SignOutButton from "@/components/jomvera/SignOutButton";
+import NewFeatureShareProfilePopup from "@/components/jomvera/NewFeatureShareProfilePopup";
 import { performClientLogout } from "@/lib/auth/client-logout";
 import { AccountEntrySplash } from "@/components/jomvera/JomveraAnimatedSplash";
 import {
@@ -829,6 +830,9 @@ function AppShellInner({
           </section>
         </div>
       )}
+
+      {/* New Feature: Share Profile Announcement Popup (shown once per login session) */}
+      <NewFeatureShareProfilePopup />
     </div>
   );
 }

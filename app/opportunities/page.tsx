@@ -332,7 +332,7 @@ export default function OpportunitiesAndEventsPage() {
               className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-neutral-800 sm:w-auto sm:py-2"
             >
               <Plus className="h-3.5 w-3.5 shrink-0 text-[#FCBC0C]" />
-              <span>Promote Event · ₦5,000/wk</span>
+              <span>Promote Event · ₦10,000/wk</span>
             </button>
           </div>
         </div>
@@ -594,7 +594,7 @@ export default function OpportunitiesAndEventsPage() {
           </div>
         )}
 
-        {/* TAB 2: CAMPUS EVENTS (₦5,000 WEEKLY SPONSORED EVENT ADS) */}
+        {/* TAB 2: CAMPUS EVENTS (₦10,000 WEEKLY SPONSORED EVENT ADS) */}
         {mainTab === "events" && (
           <CampusEventsSection
             callbackPath="/opportunities"

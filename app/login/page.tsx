@@ -115,6 +115,9 @@ function LoginForm() {
         window.sessionStorage.removeItem(
           "jomvera_verified_creator_banner_dismissed"
         );
+        window.sessionStorage.removeItem(
+          "jomvera_share_profile_popup_dismissed"
+        );
       } catch {
         // Ignore storage restrictions
       }

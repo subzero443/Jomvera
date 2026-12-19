@@ -89,7 +89,7 @@ function CampusEventsSectionInner({
   const [statusBanner, setStatusBanner] = useState("");
   const [statusError, setStatusError] = useState("");
 
-  // Paid Weekly Sponsored Campus Event Modal (₦5,000 one-time Paystack, auto-deletes after 7 days)
+  // Paid Weekly Sponsored Campus Event Modal (₦10,000 one-time Paystack, auto-deletes after 7 days)
   const [eventModalOpen, setEventModalOpen] = useState(false);
   const [evtTitle, setEvtTitle] = useState("");
   const [evtCategory, setEvtCategory] =
@@ -171,7 +171,7 @@ function CampusEventsSectionInner({
     };
   }, []);
 
-  // Verify Paystack redirect callback for ₦5,000 Weekly Sponsored Campus Event Ad
+  // Verify Paystack redirect callback for ₦10,000 Weekly Sponsored Campus Event Ad
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const reference = params.get("reference");
@@ -297,7 +297,7 @@ function CampusEventsSectionInner({
       const data = await res.json();
       if (res.status === 401) {
         throw new Error(
-          "Sign in to pay ₦5,000 and publish your Sponsored Event Ad."
+          "Sign in to pay ₦10,000 and publish your Sponsored Event Ad."
         );
       }
       if (!res.ok || typeof data.authorization_url !== "string") {
@@ -362,10 +362,10 @@ function CampusEventsSectionInner({
           </span>
           <div className="min-w-0">
             <p className="text-xs font-extrabold text-neutral-950 sm:text-sm">
-              Promote Your Campus Event — ₦5,000 Weekly Sponsored Ad
+              Promote Your Campus Event — ₦10,000 Weekly Sponsored Ad
             </p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-600">
-              One-time Paystack payment of ₦5,000 promotes your event for 7 days
+              One-time Paystack payment of ₦10,000 promotes your event for 7 days
               across Jomvera campuses. Once 7 days pass, the event ad is
               automatically deleted.
             </p>
@@ -380,7 +380,7 @@ function CampusEventsSectionInner({
           className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2.5 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#eab00a] sm:w-auto sm:py-2"
         >
           <CreditCard className="h-3.5 w-3.5" />
-          <span>Promote Event · ₦5,000</span>
+          <span>Promote Event · ₦10,000</span>
         </button>
       </div>
 
@@ -424,7 +424,7 @@ function CampusEventsSectionInner({
           </p>
           <p className="mt-1 text-xs text-neutral-500">
             Try clearing your search filter or be the first to promote an
-            upcoming campus event for ₦5,000/week.
+            upcoming campus event for ₦10,000/week.
           </p>
           <button
             type="button"
@@ -435,7 +435,7 @@ function CampusEventsSectionInner({
             className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2 text-xs font-extrabold text-neutral-950 hover:bg-[#eab00a]"
           >
             <CreditCard className="h-3.5 w-3.5" />
-            <span>Promote Event · ₦5,000</span>
+            <span>Promote Event · ₦10,000</span>
           </button>
         </div>
       ) : (
@@ -542,7 +542,7 @@ function CampusEventsSectionInner({
         </div>
       )}
 
-      {/* PUBLISH / PROMOTE CAMPUS EVENT MODAL (PAID ₦5,000 WEEKLY SPONSORED AD VIA PAYSTACK) */}
+      {/* PUBLISH / PROMOTE CAMPUS EVENT MODAL (PAID ₦10,000 WEEKLY SPONSORED AD VIA PAYSTACK) */}
       {eventModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/65 p-0 backdrop-blur-xs sm:items-center sm:p-4"
@@ -557,13 +557,13 @@ function CampusEventsSectionInner({
               <div className="min-w-0">
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#FCBC0C] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
                   <Megaphone className="h-3 w-3" />
-                  <span>Sponsored Event Ad · ₦5,000 / 7 Days</span>
+                  <span>Sponsored Event Ad · ₦10,000 / 7 Days</span>
                 </span>
                 <h3 className="mt-1.5 text-base font-extrabold text-neutral-950 sm:text-lg">
                   Publish &amp; Promote Campus Event
                 </h3>
                 <p className="mt-0.5 text-[11px] text-neutral-500">
-                  One-time weekly Paystack payment of <strong>₦5,000</strong>.
+                  One-time weekly Paystack payment of <strong>₦10,000</strong>.
                   Your event ad runs for 7 days and is automatically deleted
                   once it reaches 7 days.
                 </p>
@@ -747,7 +747,7 @@ function CampusEventsSectionInner({
             <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs space-y-1">
               <div className="flex items-center justify-between gap-2 font-extrabold text-neutral-950">
                 <span>Weekly Sponsored Event Ad (One-Time)</span>
-                <span className="shrink-0 text-base font-black">₦5,000</span>
+                <span className="shrink-0 text-base font-black">₦10,000</span>
               </div>
               <p className="text-[11px] font-semibold text-amber-900">
                 Runs for 7 days across campuses with a visible Sponsored label.
@@ -768,7 +768,7 @@ function CampusEventsSectionInner({
               ) : (
                 <>
                   <CreditCard className="h-4 w-4" />
-                  <span>Pay ₦5,000 &amp; Publish 7-Day Event Ad</span>
+                  <span>Pay ₦10,000 &amp; Publish 7-Day Event Ad</span>
                 </>
               )}
             </button>

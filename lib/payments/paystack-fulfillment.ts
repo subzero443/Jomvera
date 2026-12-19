@@ -629,7 +629,7 @@ export type SponsoredEventFulfillmentResult =
       error: string;
     };
 
-export const SPONSORED_EVENT_WEEKLY_AMOUNT_NGN = 5000;
+export const SPONSORED_EVENT_WEEKLY_AMOUNT_NGN = 10000;
 export const SPONSORED_EVENT_DURATION_DAYS = 7;
 
 export async function fulfillSponsoredEventPayment(
@@ -661,7 +661,7 @@ export async function fulfillSponsoredEventPayment(
       ok: false,
       statusCode: 400,
       error:
-        "Payment amount or currency did not match the ₦5,000 weekly Sponsored Event Ad fee.",
+        "Payment amount or currency did not match the ₦10,000 weekly Sponsored Event Ad fee.",
     };
   }
 
@@ -795,7 +795,7 @@ export async function fulfillSponsoredEventPayment(
 
   if (!wasAlreadyPaid) {
     const evtTitle = "Sponsored Campus Event Live!";
-    const evtMessage = `"${title}" is now live as a 7-day Sponsored Event Ad (₦5,000 one-time). It will automatically be removed after 7 days.`;
+    const evtMessage = `"${title}" is now live as a 7-day Sponsored Event Ad (₦10,000 one-time). It will automatically be removed after 7 days.`;
     await admin.from("notifications").insert([
       {
         user_id: payment.user_id,

@@ -82,7 +82,7 @@ export default function TermsOfServicePage() {
                 ₦12,000/month), Sponsored Ads (1-day ₦2,000 · 3-day ₦5,000 ·
                 7-day ₦10,000 · 14-day ₦20,000 · 30-day ₦35,000), and Sponsored
                 Weekly Campus
-                Events (₦5,000 one-time 7-day listing) are paid via Paystack.
+                Events (₦10,000 one-time 7-day listing) are paid via Paystack.
                 Sponsored ads carry a visible <strong>Sponsored</strong> label,
                 and weekly campus event promotions expire automatically after 7
                 days.

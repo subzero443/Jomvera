@@ -347,7 +347,7 @@ export async function POST(request: NextRequest) {
     }
 
     // -------------------------------------------------------------------------
-    // JOMVERA WEEKLY SPONSORED CAMPUS EVENT AD (₦5,000 ONE-TIME · 7 DAYS)
+    // JOMVERA WEEKLY SPONSORED CAMPUS EVENT AD (₦10,000 ONE-TIME · 7 DAYS)
     // -------------------------------------------------------------------------
     if (purpose === "sponsored_event") {
       const title =
@@ -526,7 +526,7 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        message: "Redirecting to Paystack for ₦5,000 weekly Sponsored Event checkout...",
+        message: "Redirecting to Paystack for ₦10,000 weekly Sponsored Event checkout...",
         mode: getPaystackKeyMode(),
         purpose: "sponsored_event",
         eventId: createdEvent?.id || null,

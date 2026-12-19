@@ -408,7 +408,7 @@ function DiscoverBusinessesContent() {
               {discoverView === "ads"
                 ? "Create image or video ads, target CAMPUS, preview before paying, track impressions & clicks, pause or cancel campaigns, and view receipts."
                 : discoverView === "events"
-                  ? "Explore student concerts, hackathons, seminars, and promote your own 7-day Sponsored Campus Event Ad for ₦5,000 via Paystack."
+                  ? "Explore student concerts, hackathons, seminars, and promote your own 7-day Sponsored Campus Event Ad for ₦10,000 via Paystack."
                   : "Find food spots, fashion studios, hostels, gadgets, delivery, and student discounts around your university."}
             </p>
           </div>
@@ -423,7 +423,7 @@ function DiscoverBusinessesContent() {
               className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2.5 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#eab00a] sm:w-auto sm:py-2"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Promote Event · ₦5,000</span>
+              <span>Promote Event · ₦10,000</span>
             </button>
 
             <button
