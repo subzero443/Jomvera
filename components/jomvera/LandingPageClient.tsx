@@ -424,7 +424,7 @@ export default function LandingPageClient() {
                   <Megaphone className="h-5 w-5" />
                 </div>
                 <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-black text-[#A36D00]">
-                  From ₦3,000
+                  From ₦2,000
                 </span>
               </div>
               <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#C68400]">
@@ -442,14 +442,17 @@ export default function LandingPageClient() {
 
               <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3">
                 {[
-                  { duration: "3-day promotion", price: "₦3,000" },
-                  { duration: "7-day promotion", price: "₦5,000" },
-                  { duration: "14-day promotion", price: "₦9,000" },
-                  { duration: "30-day promotion", price: "₦15,000" },
-                ].map((tier) => (
+                  { duration: "1-day promotion", price: "₦2,000" },
+                  { duration: "3-day promotion", price: "₦5,000" },
+                  { duration: "7-day promotion", price: "₦10,000" },
+                  { duration: "14-day promotion", price: "₦20,000" },
+                  { duration: "30-day promotion", price: "₦35,000" },
+                ].map((tier, index) => (
                   <div
                     key={tier.duration}
-                    className="rounded-xl border border-neutral-200/80 bg-white px-2.5 py-2"
+                    className={`rounded-xl border border-neutral-200/80 bg-white px-2.5 py-2 ${
+                      index === 4 ? "col-span-2" : ""
+                    }`}
                   >
                     <p className="text-[10px] font-bold text-neutral-500">
                       {tier.duration}
@@ -492,7 +495,7 @@ export default function LandingPageClient() {
                 </p>
                 <p className="mt-0.5 font-sans text-xs font-bold text-neutral-300">
                   Creator Pro ₦3,500/mo · Campus Business Basic ₦8,000/mo &amp;
-                  Premium ₦12,000/mo · Sponsored Ads ₦3,000–₦15,000 via Paystack.
+                  Premium ₦12,000/mo · Sponsored Ads ₦2,000–₦35,000 via Paystack.
                 </p>
               </div>
             </div>

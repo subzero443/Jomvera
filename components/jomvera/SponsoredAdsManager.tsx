@@ -1317,7 +1317,7 @@ export default function SponsoredAdsManager({
                         selected
                           ? "border-neutral-950 bg-amber-50 ring-2 ring-[#FCBC0C]/45"
                           : "border-neutral-200 bg-[#FAFAF8] hover:border-neutral-400"
-                      }`}
+                      } ${id === "PROMO_30_DAYS" ? "col-span-2" : ""}`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1">
                         <p className="text-[11px] font-extrabold capitalize leading-tight text-neutral-950 sm:text-xs">

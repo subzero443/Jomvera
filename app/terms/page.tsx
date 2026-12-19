@@ -79,8 +79,9 @@ export default function TermsOfServicePage() {
               </h2>
               <p className="mt-1.5">
                 Campus Business Profiles (Basic ₦8,000/month or Premium
-                ₦12,000/month), Sponsored Ads (3-day ₦3,000 · 7-day ₦5,000 ·
-                14-day ₦9,000 · 30-day ₦15,000), and Sponsored Weekly Campus
+                ₦12,000/month), Sponsored Ads (1-day ₦2,000 · 3-day ₦5,000 ·
+                7-day ₦10,000 · 14-day ₦20,000 · 30-day ₦35,000), and Sponsored
+                Weekly Campus
                 Events (₦5,000 one-time 7-day listing) are paid via Paystack.
                 Sponsored ads carry a visible <strong>Sponsored</strong> label,
                 and weekly campus event promotions expire automatically after 7

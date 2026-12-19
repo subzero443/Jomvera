@@ -202,16 +202,17 @@ Businesses pay Jomvera to promote their products, services, events, and brands d
 
 | Campaign | Price |
 | :--- | :--- |
-| 3-day promotion | ₦3,000 |
-| 7-day promotion | ₦5,000 |
-| 14-day promotion | ₦9,000 |
-| 30-day promotion | ₦15,000 |
+| 1-day promotion | ₦2,000 |
+| 3-day promotion | ₦5,000 |
+| 7-day promotion | ₦10,000 |
+| 14-day promotion | ₦20,000 |
+| 30-day promotion | ₦35,000 |
 
 - **Sponsored Ads Manager (`/ads` and Discover → Sponsored Ads):**
   - Create sponsored posts with **images** (up to 5 MB) and **videos** (up to 25 MB) stored in the `sponsored-ads-media` Supabase Storage bucket.
   - Add a **website URL, WhatsApp link/number, or contact link** with a customizable call-to-action button.
   - Select target campus (**FUTA** initially, with additional campuses opening next).
-  - Choose campaign duration (3, 7, 14, or 30 days) and **preview the exact advertisement before Paystack payment**.
+  - Choose campaign duration (1, 3, 7, 14, or 30 days) and **preview the exact advertisement before Paystack payment**.
   - Monitor live **impressions, clicks, CTR, and engagement** tracked via `/api/ads/track`.
   - **Pause, resume, or cancel** eligible campaigns via `PATCH /api/ads/[id]`.
   - View complete **campaign history and printable Paystack receipts** via `GET /api/ads`.

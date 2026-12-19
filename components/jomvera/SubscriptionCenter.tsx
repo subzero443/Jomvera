@@ -1077,7 +1077,7 @@ export default function SubscriptionCenter() {
           </Link>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {SPONSORED_AD_CAMPAIGN_IDS.map((campaignId) => {
             const campaign = SPONSORED_AD_CAMPAIGNS[campaignId];
             const isPopular = campaign.id === "PROMO_7_DAYS";

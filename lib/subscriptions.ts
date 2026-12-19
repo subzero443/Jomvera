@@ -6,7 +6,7 @@ import type {
 /**
  * Active revenue streams right now:
  * 1. Jomvera Creator Pro (₦3,500/month)
- * 2. Jomvera Sponsored Ads (3 / 7 / 14 / 30-day promotions)
+ * 2. Jomvera Sponsored Ads (1 / 3 / 7 / 14 / 30-day promotions)
  *
  * Business / Company / Organisation profile subscriptions are built and ready,
  * but kept hidden & disabled until toggled on here.
@@ -41,6 +41,7 @@ export function isSponsoredAdCampaignId(
   value: unknown
 ): value is SponsoredAdCampaignId {
   return (
+    value === "PROMO_1_DAY" ||
     value === "PROMO_3_DAYS" ||
     value === "PROMO_7_DAYS" ||
     value === "PROMO_14_DAYS" ||

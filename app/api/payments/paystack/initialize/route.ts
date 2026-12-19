@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
     }
 
     // -------------------------------------------------------------------------
-    // JOMVERA SPONSORED ADS CHECKOUT (3 / 7 / 14 / 30-day promotions)
+    // JOMVERA SPONSORED ADS CHECKOUT (1 / 3 / 7 / 14 / 30-day promotions)
     // -------------------------------------------------------------------------
     if (purpose === "promoted_post") {
       const campaignPlanId = body.campaignPlanId;
@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             error:
-              "Choose a valid Sponsored Ads package: 3-day (₦3,000), 7-day (₦5,000), 14-day (₦9,000), or 30-day (₦15,000).",
+              "Choose a valid Sponsored Ads package: 1-day (₦2,000), 3-day (₦5,000), 7-day (₦10,000), 14-day (₦20,000), or 30-day (₦35,000).",
           },
           { status: 400 }
         );

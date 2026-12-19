@@ -692,6 +692,7 @@ export const BUSINESS_PROFILE_CATEGORIES = [
 ] as const;
 
 export type SponsoredAdCampaignId =
+  | "PROMO_1_DAY"
   | "PROMO_3_DAYS"
   | "PROMO_7_DAYS"
   | "PROMO_14_DAYS"
@@ -707,6 +708,7 @@ export interface SponsoredAdCampaignPlan {
 }
 
 export const SPONSORED_AD_CAMPAIGN_IDS = [
+  "PROMO_1_DAY",
   "PROMO_3_DAYS",
   "PROMO_7_DAYS",
   "PROMO_14_DAYS",
@@ -717,11 +719,20 @@ export const SPONSORED_AD_CAMPAIGNS: Record<
   SponsoredAdCampaignId,
   SponsoredAdCampaignPlan
 > = {
+  PROMO_1_DAY: {
+    id: "PROMO_1_DAY",
+    label: "1-day promotion",
+    durationDays: 1,
+    amount: 2000,
+    currency: "NGN",
+    summary:
+      "Fast 24-hour spotlight for urgent campus announcements, flash sales, and events.",
+  },
   PROMO_3_DAYS: {
     id: "PROMO_3_DAYS",
     label: "3-day promotion",
     durationDays: 3,
-    amount: 3000,
+    amount: 5000,
     currency: "NGN",
     summary:
       "Quick flash campaign for campus events, weekend drops, and student offers.",
@@ -730,7 +741,7 @@ export const SPONSORED_AD_CAMPAIGNS: Record<
     id: "PROMO_7_DAYS",
     label: "7-day promotion",
     durationDays: 7,
-    amount: 5000,
+    amount: 10000,
     currency: "NGN",
     summary:
       "Full-week sponsored placement promoting your product or service to students.",
@@ -739,7 +750,7 @@ export const SPONSORED_AD_CAMPAIGNS: Record<
     id: "PROMO_14_DAYS",
     label: "14-day promotion",
     durationDays: 14,
-    amount: 9000,
+    amount: 20000,
     currency: "NGN",
     summary:
       "Two weeks of sustained campus feed and Discover visibility for growing brands.",
@@ -748,7 +759,7 @@ export const SPONSORED_AD_CAMPAIGNS: Record<
     id: "PROMO_30_DAYS",
     label: "30-day promotion",
     durationDays: 30,
-    amount: 15000,
+    amount: 35000,
     currency: "NGN",
     summary:
       "Full-month campus brand promotion across student feeds, events, and Discover.",
