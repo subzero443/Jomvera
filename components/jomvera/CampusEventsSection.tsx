@@ -49,6 +49,7 @@ export type LiveCampusEventItem = CampusEventItem & {
 interface CampusEventsSectionProps {
   callbackPath?: string;
   searchQuery?: string;
+  campusFilter?: string;
   showSearchInput?: boolean;
   openModalSignal?: number;
   onEventsCountChange?: (count: number) => void;
@@ -67,6 +68,7 @@ function formatDaysLeft(iso?: string | null): string | null {
 function CampusEventsSectionInner({
   callbackPath = "/discover",
   searchQuery: externalSearchQuery,
+  campusFilter = "all",
   showSearchInput = true,
   openModalSignal = 0,
   onEventsCountChange,
@@ -241,6 +243,12 @@ function CampusEventsSectionInner({
     const q = activeSearchQuery.trim().toLowerCase();
     return allEvents.filter((evt) => {
       const matchesCat = eventCat === "All" || evt.category === eventCat;
+      const evtCampusLower = (evt.campus || "").toLowerCase();
+      const matchesCampus =
+        !campusFilter ||
+        campusFilter === "all" ||
+        evtCampusLower.includes("all campuses") ||
+        evtCampusLower.includes(campusFilter.toLowerCase());
       const matchesQuery =
         !q ||
         evt.title.toLowerCase().includes(q) ||
@@ -248,9 +256,9 @@ function CampusEventsSectionInner({
         evt.organizer.toLowerCase().includes(q) ||
         evt.venue.toLowerCase().includes(q) ||
         evt.description.toLowerCase().includes(q);
-      return matchesCat && matchesQuery;
+      return matchesCat && matchesCampus && matchesQuery;
     });
-  }, [allEvents, eventCat, activeSearchQuery]);
+  }, [allEvents, eventCat, campusFilter, activeSearchQuery]);
 
   const handlePayAndPublishEvent = async (e: React.FormEvent) => {
     e.preventDefault();

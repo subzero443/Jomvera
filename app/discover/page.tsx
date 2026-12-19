@@ -77,6 +77,15 @@ function DiscoverBusinessesContent() {
   const [selectedCategory, setSelectedCategory] = useState<
     "all" | BusinessCategoryId
   >("all");
+  const [selectedCampus, setSelectedCampus] = useState<string>("all");
+  const DISCOVER_CAMPUS_FILTERS = [
+    { id: "all", label: "All Campuses" },
+    { id: "FUTA", label: "FUTA" },
+    { id: "OAU", label: "OAU" },
+    { id: "UNILAG", label: "UNILAG" },
+    { id: "UI", label: "UI" },
+    { id: "UNIBEN", label: "UNIBEN" },
+  ] as const;
 
   // Campus Business Listing Modal (Basic ₦8,000/mo & Premium ₦12,000/mo — isolated from user badge)
   const [listBizOpen, setListBizOpen] = useState(false);
@@ -355,7 +364,7 @@ function DiscoverBusinessesContent() {
       if (!payRes.ok || typeof payData.authorization_url !== "string") {
         throw new Error(
           payData.error ||
-            "Unable to start ₦5,000/month Paystack checkout for your Campus Business Profile."
+            "Unable to start Paystack checkout for your Campus Business Profile (Basic ₦8,000/mo or Premium ₦12,000/mo)."
         );
       }
 
@@ -375,6 +384,9 @@ function DiscoverBusinessesContent() {
     return businesses.filter((b) => {
       const matchesCat =
         selectedCategory === "all" || b.category === selectedCategory;
+      const matchesCampus =
+        selectedCampus === "all" ||
+        (b.campus || "").toLowerCase().includes(selectedCampus.toLowerCase());
       const matchesQuery =
         !q ||
         b.name.toLowerCase().includes(q) ||
@@ -382,9 +394,9 @@ function DiscoverBusinessesContent() {
         b.categoryLabel.toLowerCase().includes(q) ||
         (b.promoOffer || "").toLowerCase().includes(q) ||
         b.products.some((p) => p.name.toLowerCase().includes(q));
-      return matchesCat && matchesQuery;
+      return matchesCat && matchesCampus && matchesQuery;
     });
-  }, [businesses, selectedCategory, searchQuery]);
+  }, [businesses, selectedCategory, selectedCampus, searchQuery]);
 
   const featuredBusinesses = useMemo(
     () => filteredBusinesses.filter((b) => b.isFeatured),
@@ -406,7 +418,7 @@ function DiscoverBusinessesContent() {
             </h1>
             <p className="mt-1 text-xs text-neutral-500 sm:text-sm">
               {discoverView === "ads"
-                ? "Create image or video ads, target CAMPUS, preview before paying, track impressions & clicks, pause or cancel campaigns, and view receipts."
+                ? "Create image or video ads, target Nigerian campuses, preview before paying, track impressions & clicks, pause or cancel campaigns, and view receipts."
                 : discoverView === "events"
                   ? "Explore student concerts, hackathons, seminars, and promote your own 7-day Sponsored Campus Event Ad for ₦10,000 via Paystack."
                   : "Find food spots, fashion studios, hostels, gadgets, delivery, and student discounts around your university."}
@@ -495,6 +507,34 @@ function DiscoverBusinessesContent() {
           </button>
         </div>
 
+        {/* Campus Quick-Filter Chips (Businesses & Events) */}
+        {discoverView !== "ads" && (
+          <div
+            role="group"
+            aria-label="Filter by campus"
+            className="flex gap-2 overflow-x-auto pb-1"
+          >
+            {DISCOVER_CAMPUS_FILTERS.map((campus) => {
+              const active = selectedCampus === campus.id;
+              return (
+                <button
+                  key={campus.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedCampus(campus.id)}
+                  className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                    active
+                      ? "bg-[#FCBC0C] text-neutral-950 shadow-xs"
+                      : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] hover:bg-amber-50"
+                  }`}
+                >
+                  {campus.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {discoverView === "ads" ? (
           <SponsoredAdsManager
             initialCampaignPlan={initialAdPlan}
@@ -504,6 +544,7 @@ function DiscoverBusinessesContent() {
           <CampusEventsSection
             callbackPath="/discover"
             showSearchInput
+            campusFilter={selectedCampus}
             openModalSignal={eventModalSignal}
           />
         ) : (
@@ -782,7 +823,7 @@ function DiscoverBusinessesContent() {
         )}
       </div>
 
-      {/* List Your Campus Business Modal (Isolated ₦5,000/mo — Does Not Affect Personal User Account/Badge) */}
+      {/* List Your Campus Business Modal (Basic ₦8,000/mo & Premium ₦12,000/mo — Does Not Affect Personal User Account/Badge) */}
       {listBizOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/60 p-3 backdrop-blur-xs sm:p-4"
