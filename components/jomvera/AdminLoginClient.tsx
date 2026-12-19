@@ -115,7 +115,7 @@ export default function AdminLoginClient({
               htmlFor="admin-login-email"
               className="mb-1.5 block text-xs font-bold text-neutral-800"
             >
-              Admin Email
+              Pass ID
             </label>
             <div className="relative">
               <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
@@ -128,7 +128,7 @@ export default function AdminLoginClient({
                   setEmail(event.target.value);
                   setErrorMessage("");
                 }}
-                placeholder="admin@jomvera.com"
+                placeholder="Enter your Pass ID"
                 autoComplete="username"
                 className="jomvera-auth-input w-full rounded-xl border border-neutral-200 bg-white/95 py-3 pl-10 pr-4 text-sm text-neutral-900 outline-none transition focus:border-neutral-950 focus:bg-white"
               />
@@ -141,7 +141,7 @@ export default function AdminLoginClient({
                 htmlFor="admin-login-password"
                 className="block text-xs font-bold text-neutral-800"
               >
-                Password
+                Pass Key
               </label>
               <span className="text-[11px] font-semibold text-neutral-500">
                 Superadmin only
@@ -158,14 +158,14 @@ export default function AdminLoginClient({
                   setPassword(event.target.value);
                   setErrorMessage("");
                 }}
-                placeholder="Enter your password"
+                placeholder="Enter your Pass Key"
                 autoComplete="current-password"
                 className="jomvera-auth-input w-full rounded-xl border border-neutral-200 bg-white/95 py-3 pl-10 pr-11 text-sm text-neutral-900 outline-none transition focus:border-neutral-950 focus:bg-white"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label="Toggle password visibility"
+                aria-label="Toggle Pass Key visibility"
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer text-neutral-400 hover:text-neutral-700"
               >
                 {showPassword ? (

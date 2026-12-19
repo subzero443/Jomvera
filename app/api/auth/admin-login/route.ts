@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     !credentials.password
   ) {
     return NextResponse.json(
-      { error: "Email and password are required." },
+      { error: "Pass ID and Pass Key are required." },
       { status: 400, headers: PRIVATE_HEADERS }
     );
   }
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
 
   if (error || !data.user) {
     return NextResponse.json(
-      { error: "Invalid admin email or password." },
+      { error: "Invalid Pass ID or Pass Key." },
       { status: 401, headers: PRIVATE_HEADERS }
     );
   }
