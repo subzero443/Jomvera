@@ -8,16 +8,18 @@ import {
   Check,
   Copy,
   Globe,
+  Hash,
   MessageCircle,
   Send,
   Share2,
   Smartphone,
+  SmilePlus,
   Sparkles,
   X,
 } from "lucide-react";
 
 export const SHARE_PROFILE_POPUP_SESSION_KEY =
-  "jomvera_share_profile_popup_dismissed";
+  "jomvera_whats_new_popup_v2_dismissed";
 
 interface ActiveMemberProfile {
   handle: string;
@@ -178,7 +180,7 @@ export default function NewFeatureShareProfilePopup() {
         aria-modal="true"
         aria-labelledby="new-feature-share-profile-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xl"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-neutral-200 bg-white shadow-2xl"
       >
         <div className="h-1 w-full bg-[#FCBC0C]" />
 
@@ -353,6 +355,42 @@ export default function NewFeatureShareProfilePopup() {
               <span>More Apps (Instagram, Snapchat, SMS...)</span>
             </button>
           )}
+
+          {/* Also New on Jomvera */}
+          <div className="mt-4 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3">
+            <p className="mb-2 text-[10px] font-black uppercase tracking-wider text-[#9A6700]">
+              Also New on Jomvera
+            </p>
+            <div className="space-y-1.5 text-[11.5px] text-neutral-700">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-100 text-[#9A6700]">
+                  <Hash className="h-3 w-3" />
+                </span>
+                <span>
+                  <strong className="text-neutral-950">Hashtags &amp; Mentions</strong>{" "}
+                  — Tag friends &amp; topics when posting
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-100 text-[#9A6700]">
+                  <SmilePlus className="h-3 w-3" />
+                </span>
+                <span>
+                  <strong className="text-neutral-950">Comment Stickers</strong>{" "}
+                  — React with 😭😂❤️ or upload your own stickers
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
+                  <MessageCircle className="h-3 w-3" />
+                </span>
+                <span>
+                  <strong className="text-neutral-950">Upgraded Chat Inbox</strong>{" "}
+                  — Online status, read ticks &amp; live previews
+                </span>
+              </div>
+            </div>
+          </div>
 
           {feedbackError && (
             <p

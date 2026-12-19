@@ -116,7 +116,7 @@ function LoginForm() {
           "jomvera_verified_creator_banner_dismissed"
         );
         window.sessionStorage.removeItem(
-          "jomvera_share_profile_popup_dismissed"
+          "jomvera_whats_new_popup_v2_dismissed"
         );
       } catch {
         // Ignore storage restrictions
