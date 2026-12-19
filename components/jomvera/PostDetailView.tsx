@@ -506,9 +506,7 @@ export default function PublicPostView({
                   )}
                 </div>
                 <p className="truncate text-xs font-medium text-neutral-500">
-                  @{post.authorHandle}
-                  {post.authorCampus ? ` · ${post.authorCampus}` : ""} ·{" "}
-                  {post.timestampLabel}
+                  @{post.authorHandle} · {post.timestampLabel}
                 </p>
               </div>
             </div>

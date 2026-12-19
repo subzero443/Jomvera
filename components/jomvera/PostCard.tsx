@@ -484,7 +484,7 @@ export default function PostCard({
   return (
     <article
       ref={cardRef}
-      className={`border-b border-neutral-200/80 px-4 py-4 transition sm:px-6 ${
+      className={`border-b border-neutral-200/80 px-3.5 py-2.5 transition sm:px-5 sm:py-3 ${
         post.isSponsored
           ? "jomvera-sponsored-post bg-amber-50/30 hover:bg-amber-50/50"
           : "bg-white hover:bg-neutral-50/40"
@@ -551,15 +551,9 @@ export default function PostCard({
                 </span>
               </div>
 
-              {(post.authorCampus ||
-                post.audience === "followers" ||
+              {(post.audience === "followers" ||
                 (post.selectedCampuses && post.selectedCampuses.length > 0)) && (
                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                  {post.authorCampus && (
-                    <p className="text-[11px] font-medium text-neutral-500">
-                      {post.authorCampus}
-                    </p>
-                  )}
                   {post.selectedCampuses && post.selectedCampuses.length > 0 && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-[#9A6700]">
                       <span>Selected campuses:</span>
@@ -682,7 +676,7 @@ export default function PostCard({
           {post.caption && (
             <p
               onClick={canOpenVideoPlayer ? openVideoPlayerPage : undefined}
-              className={`mt-2 whitespace-pre-line text-sm leading-relaxed text-neutral-900 ${
+              className={`mt-1 whitespace-pre-line text-sm leading-relaxed text-neutral-900 ${
                 canOpenVideoPlayer ? "cursor-pointer" : ""
               }`}
             >
@@ -692,7 +686,7 @@ export default function PostCard({
 
           {/* Media: Image / Photo Carousel / Short Video / Long Video */}
           {post.media.length > 0 && (
-            <div className="mt-3 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-950">
+            <div className="mt-2 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-950">
               {post.contentType === "image" && (
                 <PostMediaImage
                   src={post.media[0].url}
