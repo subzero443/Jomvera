@@ -54,6 +54,8 @@ interface ConversationItem {
   isVerified: boolean;
   isBusinessVerified: boolean;
   lastMessage: string;
+  lastMessageRaw?: string;
+  lastMessageIsEncrypted?: boolean;
   lastMessageAt: string;
   fromMe: boolean;
   lastMessageIsRead?: boolean;
@@ -246,6 +248,40 @@ function MessagesContent() {
     };
   }, []);
 
+  const decryptInboxPreviews = useCallback(
+    async (items: ConversationItem[]): Promise<ConversationItem[]> => {
+      return Promise.all(
+        items.map(async (conv) => {
+          if (
+            !conv.isMutualFollow ||
+            !conv.lastMessageRaw ||
+            !conv.lastMessageRaw.startsWith("enc:v1:")
+          ) {
+            return conv;
+          }
+          try {
+            const keyRes = await fetch(
+              `/api/messages/key?with=${encodeURIComponent(conv.username)}`,
+              { cache: "no-store" }
+            );
+            if (!keyRes.ok) return conv;
+            const keyJson: { keyBase64?: string } = await keyRes.json();
+            if (!keyJson.keyBase64) return conv;
+            const aesKey = await importConversationAesKey(keyJson.keyBase64);
+            const plain = await decryptChatMessage(conv.lastMessageRaw, aesKey);
+            if (plain && !plain.startsWith("enc:v1:")) {
+              return { ...conv, lastMessage: plain };
+            }
+            return conv;
+          } catch {
+            return conv;
+          }
+        })
+      );
+    },
+    []
+  );
+
   const refreshInbox = useCallback(async () => {
     try {
       const res = await fetch("/api/messages", { cache: "no-store" });
@@ -256,13 +292,16 @@ function MessagesContent() {
       }
       if (!res.ok) return;
       const data: { conversations?: ConversationItem[] } = await res.json();
-      setConversations(
-        Array.isArray(data.conversations) ? data.conversations : []
-      );
+      const rawList = Array.isArray(data.conversations)
+        ? data.conversations
+        : [];
+      setConversations(rawList);
+      const decrypted = await decryptInboxPreviews(rawList);
+      setConversations(decrypted);
     } catch {
       // Keep current list on transient failure
     }
-  }, []);
+  }, [decryptInboxPreviews]);
 
   useEffect(() => {
     let active = true;
@@ -277,10 +316,13 @@ function MessagesContent() {
         }
         if (!res.ok) return;
         const data: { conversations?: ConversationItem[] } = await res.json();
+        const rawList = Array.isArray(data.conversations)
+          ? data.conversations
+          : [];
         if (active) {
-          setConversations(
-            Array.isArray(data.conversations) ? data.conversations : []
-          );
+          setConversations(rawList);
+          const decrypted = await decryptInboxPreviews(rawList);
+          if (active) setConversations(decrypted);
         }
       } catch {
         // Keep empty list gracefully
@@ -292,7 +334,7 @@ function MessagesContent() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [decryptInboxPreviews]);
 
   const decryptThreadRows = useCallback(
     async (
@@ -1228,18 +1270,11 @@ function MessagesContent() {
                               <>
                                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                 <span className="text-emerald-600">Online</span>
-                                <span className="text-neutral-300">·</span>
-                                <Lock className="h-2.5 w-2.5 text-neutral-400" />
-                                <span className="text-neutral-500">Encrypted</span>
                               </>
                             ) : (
-                              <>
-                                <span>
-                                  {formatPresenceLabel(activePeer?.lastActiveAt)}
-                                </span>
-                                <span className="text-neutral-300">·</span>
-                                <Lock className="h-2.5 w-2.5 text-neutral-400" />
-                              </>
+                              <span>
+                                {formatPresenceLabel(activePeer?.lastActiveAt)}
+                              </span>
                             )
                           ) : followState.peerFollowsMe ? (
                             <>
@@ -1386,14 +1421,6 @@ function MessagesContent() {
                   ) : (
                     /* ---------- UNLOCKED E2EE IPHONE MESSAGE STREAM ---------- */
                     <>
-                      <div className="mx-auto my-2 flex max-w-sm items-center justify-center gap-1.5 rounded-2xl border border-amber-200/80 bg-amber-50/85 px-3.5 py-2 text-center text-[11px] font-semibold text-amber-950">
-                        <Lock className="h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
-                        <span>
-                          Messages are end-to-end encrypted (AES-256-GCM)
-                          {e2eeFingerprint ? ` · Key ${e2eeFingerprint}` : ""}
-                        </span>
-                      </div>
-
                       {messages.length === 0 ? (
                         <div className="mx-auto mt-4 max-w-sm rounded-3xl border border-neutral-200 bg-white p-6 text-center shadow-2xs">
                           <UserAvatar
@@ -1491,9 +1518,6 @@ function MessagesContent() {
                                           : "justify-end text-neutral-400"
                                       }`}
                                     >
-                                      {msg.isEncrypted && (
-                                        <Lock className="h-2.5 w-2.5 opacity-70" />
-                                      )}
                                       <span>
                                         {formatMessageTime(msg.createdAt)}
                                       </span>
@@ -1602,7 +1626,7 @@ function MessagesContent() {
                             }
                           }}
                           disabled={sending || unauthenticated}
-                          placeholder="Encrypted message..."
+                          placeholder="Write a message..."
                           maxLength={1000}
                           className="min-w-0 flex-1 bg-transparent py-1.5 pr-2 text-[14px] text-neutral-950 outline-none placeholder:text-neutral-400"
                         />

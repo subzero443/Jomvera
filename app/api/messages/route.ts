@@ -116,6 +116,7 @@ export async function GET(request: NextRequest) {
         {
           peerId: string;
           lastMessage: string;
+          lastMessageRaw: string;
           lastMessageAt: string;
           fromMe: boolean;
           lastMessageIsRead: boolean;
@@ -150,13 +151,13 @@ export async function GET(request: NextRequest) {
               ? "Waiting for you to follow back to unlock chat"
               : iFollowMap.has(peerId)
                 ? "Waiting for them to follow back"
-                : "Follow each other to unlock encrypted chat";
+                : "Follow each other to chat";
           } else if (mediaType === "image") {
-            previewText = isEncrypted ? "🔒 Photo" : "📷 Photo";
+            previewText = "📷 Photo";
           } else if (mediaType === "video") {
-            previewText = isEncrypted ? "🔒 Video" : "🎥 Video";
+            previewText = "🎥 Video";
           } else if (isEncrypted) {
-            previewText = "🔒 Encrypted message";
+            previewText = "New message";
           } else {
             previewText = row.content;
           }
@@ -164,6 +165,7 @@ export async function GET(request: NextRequest) {
           conversationMap.set(peerId, {
             peerId,
             lastMessage: previewText,
+            lastMessageRaw: isMutual && !mediaType ? row.content : "",
             lastMessageAt: row.created_at,
             fromMe: row.sender_id === user.id,
             lastMessageIsRead: Boolean(row.is_read),
@@ -196,10 +198,11 @@ export async function GET(request: NextRequest) {
         conversationMap.set(peerId, {
           peerId,
           lastMessage: isMutual
-            ? "🔒 Mutual follow · Tap to start encrypted chat"
+            ? "Tap to start chatting"
             : followsMe
               ? "Waiting for you to follow back to chat"
               : "Waiting for them to follow back",
+          lastMessageRaw: "",
           lastMessageAt: latestFollowAt,
           fromMe: iFollow && !followsMe,
           lastMessageIsRead: false,
@@ -245,6 +248,8 @@ export async function GET(request: NextRequest) {
               (peer.subscription_tier === "BUSINESS" ||
                 peer.role === "business"),
             lastMessage: conv.lastMessage,
+            lastMessageRaw: conv.lastMessageRaw,
+            lastMessageIsEncrypted: conv.isEncrypted,
             lastMessageAt: conv.lastMessageAt,
             fromMe: conv.fromMe,
             lastMessageIsRead: conv.lastMessageIsRead,
