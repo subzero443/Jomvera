@@ -560,22 +560,12 @@ export default function PostCard({
   return (
     <article
       ref={cardRef}
-      className={`group relative overflow-hidden rounded-3xl border shadow-[0_6px_24px_-16px_rgba(10,10,13,0.18)] transition duration-200 ${
+      className={`group relative overflow-hidden rounded-3xl shadow-[0_6px_24px_-16px_rgba(10,10,13,0.14)] transition duration-200 ${
         post.isSponsored
-          ? "jomvera-sponsored-post border-amber-300/90 bg-gradient-to-b from-amber-50/75 via-white to-white hover:border-[#FCBC0C] hover:shadow-[0_12px_32px_-16px_rgba(252,188,12,0.45)]"
-          : "border-neutral-200/90 bg-white hover:border-amber-300/80 hover:shadow-[0_14px_34px_-18px_rgba(10,10,13,0.22)]"
+          ? "jomvera-sponsored-post bg-gradient-to-b from-amber-50/75 via-white to-white"
+          : "bg-white"
       }`}
     >
-      {/* Signature Jomvera Top Accent Bar */}
-      <div
-        aria-hidden="true"
-        className={`h-1 w-full ${
-          post.isSponsored
-            ? "bg-gradient-to-r from-[#FEF08A] via-[#FCBC0C] to-[#E5A00D]"
-            : "bg-gradient-to-r from-neutral-950 via-neutral-800 to-[#FCBC0C]/90 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-        }`}
-      />
-
       <div className="p-3.5 sm:p-4">
         {post.isSponsored && (
           <div className="jomvera-sponsored-banner mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/90 bg-amber-50/90 px-3 py-1.5 text-[11px]">
@@ -960,7 +950,7 @@ export default function PostCard({
           )}
 
           {/* Jomvera Floating Pill Action Dock */}
-          <div className="mt-3 flex w-full items-center justify-between gap-0.5 rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] px-1.5 py-1 text-xs font-semibold text-neutral-600 sm:gap-1 sm:px-2.5">
+          <div className="mt-3 flex w-full items-center justify-between gap-0.5 rounded-2xl bg-[#FAFAF8] px-1.5 py-1 text-xs font-semibold text-neutral-600 sm:gap-1 sm:px-2.5">
             <button
               type="button"
               aria-pressed={isLiked}
