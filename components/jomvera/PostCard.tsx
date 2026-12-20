@@ -551,20 +551,11 @@ export default function PostCard({
                 </span>
               </div>
 
-              {(post.audience === "followers" ||
-                (post.selectedCampuses && post.selectedCampuses.length > 0)) && (
+              {post.audience === "followers" && (
                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                  {post.selectedCampuses && post.selectedCampuses.length > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-[#9A6700]">
-                      <span>Selected campuses:</span>
-                      <span>{post.selectedCampuses.join(" · ")}</span>
-                    </span>
-                  )}
-                  {post.audience === "followers" && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-600">
-                      Followers only
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-600">
+                    Followers only
+                  </span>
                 </div>
               )}
             </div>

@@ -45,6 +45,14 @@ const REPORT_REASONS = [
 
 const VERIFIED_CREATOR_BANNER_DISMISSED_KEY =
   "jomvera_verified_creator_banner_dismissed";
+const CAMPUS_PROMPT_DISMISSED_KEY = "jomvera_campus_prompt_dismissed";
+const CAMPUS_PROMPT_OPTIONS = [
+  "FUTA",
+  "OAU",
+  "UNILAG",
+  "UI",
+  "UNIBEN",
+] as const;
 
 const subscribeToHydration = () => () => {};
 const getHydrationSnapshot = () => true;
@@ -257,6 +265,8 @@ export default function HomeFeedPage() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [signedInProfileSynced, setSignedInProfileSynced] = useState(false);
   const [verifiedBannerDismissed, setVerifiedBannerDismissed] = useState(false);
+  const [campusPromptDismissed, setCampusPromptDismissed] = useState(false);
+  const [savingCampus, setSavingCampus] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -265,6 +275,9 @@ export default function HomeFeedPage() {
         "1"
       ) {
         setVerifiedBannerDismissed(true);
+      }
+      if (window.sessionStorage.getItem(CAMPUS_PROMPT_DISMISSED_KEY) === "1") {
+        setCampusPromptDismissed(true);
       }
     } catch {
       // Ignore storage restrictions
@@ -293,6 +306,49 @@ export default function HomeFeedPage() {
       // Ignore storage restrictions
     }
     window.dispatchEvent(new CustomEvent("jomvera:verified-banner-dismissed"));
+  };
+
+  const handleDismissCampusPrompt = () => {
+    setCampusPromptDismissed(true);
+    try {
+      window.sessionStorage.setItem(CAMPUS_PROMPT_DISMISSED_KEY, "1");
+    } catch {
+      // Ignore storage restrictions
+    }
+  };
+
+  const handleSelectCampusFromPrompt = async (campusCode: string) => {
+    if (savingCampus) return;
+    setSavingCampus(campusCode);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ campus: campusCode }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setPublishedToast(err?.error || "Unable to save campus right now.");
+        window.setTimeout(() => setPublishedToast(null), 3000);
+        return;
+      }
+      const nextSettings = { ...settings, campus: campusCode };
+      setSettings(nextSettings);
+      socialStore.saveSettings(nextSettings);
+      window.dispatchEvent(
+        new CustomEvent("jomvera:profile-updated", {
+          detail: { campus: campusCode },
+        })
+      );
+      setCampusPromptDismissed(true);
+      setPublishedToast(`Campus saved: ${campusCode}`);
+      window.setTimeout(() => setPublishedToast(null), 3000);
+    } catch {
+      setPublishedToast("Unable to save campus. Please try again.");
+      window.setTimeout(() => setPublishedToast(null), 3000);
+    } finally {
+      setSavingCampus(null);
+    }
   };
 
   const handleLogout = async () => {
@@ -1211,6 +1267,53 @@ export default function HomeFeedPage() {
           </form>
         )}
       </div>
+
+      {/* Optional One-Tap Campus Prompt (for users with no campus saved yet, dismissible with X) */}
+      {signedInProfileSynced &&
+        !settings.campus?.trim() &&
+        !campusPromptDismissed && (
+          <div className="px-3 pt-3 sm:px-4">
+            <div className="relative rounded-2xl border border-amber-200 bg-white p-4 shadow-2xs">
+              <div className="pr-7">
+                <p className="text-xs font-extrabold text-neutral-950">
+                  What campus are you in?{" "}
+                  <span className="font-semibold text-neutral-400">
+                    (Optional)
+                  </span>
+                </p>
+                <p className="mt-0.5 text-[11px] text-neutral-500">
+                  Pick your university to personalize your feed. You can skip
+                  this anytime.
+                </p>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {CAMPUS_PROMPT_OPTIONS.map((campusCode) => (
+                  <button
+                    key={campusCode}
+                    type="button"
+                    disabled={savingCampus !== null}
+                    onClick={() => void handleSelectCampusFromPrompt(campusCode)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-[11px] font-extrabold text-neutral-950 transition hover:bg-[#FCBC0C] disabled:opacity-60"
+                  >
+                    {savingCampus === campusCode ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : null}
+                    <span>{campusCode}</span>
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={handleDismissCampusPrompt}
+                aria-label="Close campus prompt"
+                title="Skip"
+                className="absolute right-2.5 top-2.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#FAFAF8] text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
 
       {/* Become a Verified Creator Banner (always shows on sign-in for unverified users, dismissible with X) */}
       {signedInProfileSynced &&

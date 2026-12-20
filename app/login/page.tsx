@@ -118,6 +118,7 @@ function LoginForm() {
         window.sessionStorage.removeItem(
           "jomvera_whats_new_popup_v3_dismissed"
         );
+        window.sessionStorage.removeItem("jomvera_campus_prompt_dismissed");
       } catch {
         // Ignore storage restrictions
       }
