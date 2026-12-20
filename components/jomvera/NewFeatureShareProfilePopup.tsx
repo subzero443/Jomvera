@@ -14,6 +14,8 @@ const SPONSORED_EVENT_PRICE_NGN = 10000;
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import {
   ArrowRight,
+  Award,
+  BadgeCheck,
   Check,
   Copy,
   Globe,
@@ -26,11 +28,12 @@ import {
   SmilePlus,
   Sparkles,
   Store,
+  TrendingUp,
   X,
 } from "lucide-react";
 
 export const SHARE_PROFILE_POPUP_SESSION_KEY =
-  "jomvera_whats_new_popup_v3_dismissed";
+  "jomvera_whats_new_popup_v4_dismissed";
 
 interface ActiveMemberProfile {
   handle: string;
@@ -43,7 +46,9 @@ interface ActiveMemberProfile {
 
 export default function NewFeatureShareProfilePopup() {
   const [isOpen, setIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"business" | "share">("business");
+  const [activeTab, setActiveTab] = useState<"creator" | "business" | "share">(
+    "creator"
+  );
   const [member, setMember] = useState<ActiveMemberProfile | null>(null);
   const [copied, setCopied] = useState(false);
   const [feedbackError, setFeedbackError] = useState("");
@@ -203,23 +208,29 @@ export default function NewFeatureShareProfilePopup() {
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#9A6700]">
                 <Sparkles className="h-3 w-3 text-[#E5A00D]" />
                 <span>
-                  {activeTab === "business"
-                    ? "Grow on Jomvera"
-                    : "New Feature"}
+                  {activeTab === "creator"
+                    ? "Creator Subscription"
+                    : activeTab === "business"
+                      ? "Grow on Jomvera"
+                      : "New Feature"}
                 </span>
               </span>
               <h2
                 id="new-feature-share-profile-title"
                 className="mt-2 text-base font-black tracking-tight text-neutral-950 sm:text-lg"
               >
-                {activeTab === "business"
-                  ? "Jomvera goes beyond posts & campus discovery"
-                  : "Share Profile"}
+                {activeTab === "creator"
+                  ? "Get paid to post & become a Global Campus Creator"
+                  : activeTab === "business"
+                    ? "Jomvera goes beyond posts & campus discovery"
+                    : "Share Profile"}
               </h2>
               <p className="mt-0.5 text-[11.5px] font-medium text-neutral-500">
-                {activeTab === "business"
-                  ? "Businesses, brands & organizers can run Sponsored Ads or launch a Campus Business Profile."
-                  : "Share your Jomvera profile link anywhere"}
+                {activeTab === "creator"
+                  ? "Create engaging content, get verified with the yellow badge, and meet eligibility criteria ahead of the monetisation month."
+                  : activeTab === "business"
+                    ? "Businesses, brands & organizers can run Sponsored Ads or launch a Campus Business Profile."
+                    : "Share your Jomvera profile link anywhere"}
               </p>
             </div>
 
@@ -233,35 +244,121 @@ export default function NewFeatureShareProfilePopup() {
             </button>
           </div>
 
-          {/* Tab Switcher */}
-          <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-1">
+          {/* 3-Tab Switcher: Creator Pro | Ads & Business | Share Profile */}
+          <div className="mt-4 grid grid-cols-3 gap-1 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab("creator")}
+              className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl px-2 py-2 text-[10.5px] font-extrabold transition sm:text-[11px] ${
+                activeTab === "creator"
+                  ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
+                  : "text-neutral-600 hover:text-neutral-950"
+              }`}
+            >
+              <Award className="h-3.5 w-3.5 shrink-0" />
+              <span>Creator Pro</span>
+            </button>
             <button
               type="button"
               onClick={() => setActiveTab("business")}
-              className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold transition ${
+              className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl px-2 py-2 text-[10.5px] font-extrabold transition sm:text-[11px] ${
                 activeTab === "business"
                   ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
                   : "text-neutral-600 hover:text-neutral-950"
               }`}
             >
-              <Megaphone className="h-3.5 w-3.5" />
-              <span>Ads &amp; Business</span>
+              <Megaphone className="h-3.5 w-3.5 shrink-0" />
+              <span>Ads &amp; Biz</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("share")}
-              className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold transition ${
+              className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl px-2 py-2 text-[10.5px] font-extrabold transition sm:text-[11px] ${
                 activeTab === "share"
                   ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
                   : "text-neutral-600 hover:text-neutral-950"
               }`}
             >
-              <Share2 className="h-3.5 w-3.5" />
-              <span>Share Profile</span>
+              <Share2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Share</span>
             </button>
           </div>
 
-          {activeTab === "business" ? (
+          {activeTab === "creator" ? (
+            <div className="mt-4 space-y-3.5">
+              {/* Price Hero Card */}
+              <div className="rounded-2xl border border-amber-300 bg-neutral-950 p-4 text-white">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FCBC0C] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
+                    <BadgeCheck className="h-3 w-3" />
+                    <span>Jomvera Creator Pro</span>
+                  </span>
+                  <span className="text-[11px] font-bold text-[#FCBC0C]">
+                    Yellow Badge
+                  </span>
+                </div>
+                <p className="mt-3 text-3xl font-black tracking-tight text-white">
+                  ₦3,500
+                  <span className="ml-1 text-xs font-semibold text-neutral-400">
+                    / month
+                  </span>
+                </p>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-neutral-300">
+                  Subscribe now to build your audience and stay eligible until
+                  the official monetisation month launches.
+                </p>
+              </div>
+
+              {/* Creator Benefits */}
+              <div className="space-y-2 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3.5 text-xs text-neutral-700">
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-100 text-[#9A6700]">
+                    <BadgeCheck className="h-3.5 w-3.5" />
+                  </span>
+                  <span>
+                    <strong className="text-neutral-950">
+                      Yellow Verified Creator Badge
+                    </strong>{" "}
+                    — Stand out and grow followers faster across campuses.
+                  </span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-100 text-[#9A6700]">
+                    <TrendingUp className="h-3.5 w-3.5" />
+                  </span>
+                  <span>
+                    <strong className="text-neutral-950">
+                      Get Paid to Post
+                    </strong>{" "}
+                    — Keep meeting eligibility criteria for Creator monetisation
+                    &amp; brand opportunities.
+                  </span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-100 text-[#9A6700]">
+                    <Award className="h-3.5 w-3.5" />
+                  </span>
+                  <span>
+                    <strong className="text-neutral-950">
+                      Global Campus Creator Status
+                    </strong>{" "}
+                    — Unlock Creator Studio analytics &amp; priority reach.
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/subscriptions"
+                  onClick={handleDismiss}
+                  className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-3 text-xs font-black text-neutral-950 shadow-xs transition hover:bg-[#eab00a]"
+                >
+                  <span>Subscribe for ₦3,500/mo</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          ) : activeTab === "business" ? (
             <div className="mt-4 space-y-3.5">
               {/* Sponsored Ads Pricing */}
               <div className="rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3.5">

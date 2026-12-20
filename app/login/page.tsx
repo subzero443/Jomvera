@@ -116,7 +116,7 @@ function LoginForm() {
           "jomvera_verified_creator_banner_dismissed"
         );
         window.sessionStorage.removeItem(
-          "jomvera_whats_new_popup_v3_dismissed"
+          "jomvera_whats_new_popup_v4_dismissed"
         );
         window.sessionStorage.removeItem("jomvera_campus_prompt_dismissed");
       } catch {
