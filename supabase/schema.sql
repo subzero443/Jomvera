@@ -3121,3 +3121,34 @@ alter table public.push_subscriptions enable row level security;
 drop policy if exists "Users manage their own push subscriptions" on public.push_subscriptions;
 create policy "Users manage their own push subscriptions"
   on public.push_subscriptions for all using (auth.uid() = user_id);
+
+-- ============================================================================
+-- CAMPUS AMBASSADOR APPLICATIONS
+-- ============================================================================
+create table if not exists public.ambassador_applications (
+  id uuid primary key default gen_random_uuid(),
+  full_name text not null,
+  username text not null,
+  email text not null,
+  phone text not null,
+  campus text not null,
+  social_link text,
+  motivation text not null,
+  status text not null default 'pending'
+    check (status in ('pending', 'approved', 'rejected')),
+  reviewed_by text,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_ambassador_applications_status_created
+  on public.ambassador_applications (status, created_at desc);
+
+alter table public.ambassador_applications enable row level security;
+
+drop policy if exists "Anyone can submit ambassador application" on public.ambassador_applications;
+create policy "Anyone can submit ambassador application"
+  on public.ambassador_applications
+  for insert
+  with check (true);

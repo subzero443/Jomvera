@@ -739,17 +739,12 @@ export default function LandingPageClient() {
                 <Link href="/register" className="transition hover:text-[#FCBC0C]">
                   Join Jomvera
                 </Link>
-                <a
-                  href={buildSupportGmailUrl({
-                    subject: "Jomvera Campus Ambassador Application",
-                    body: "Hi Jomvera Team,\n\nFull Name:\nCampus:\nWhy I want to be a Jomvera Campus Ambassador:\n",
-                  })}
-                  target="_blank"
-                  rel="noreferrer"
+                <Link
+                  href="/ambassadors"
                   className="transition hover:text-[#FDE047]"
                 >
                   Become an Ambassador
-                </a>
+                </Link>
                 <Link
                   href="/support"
                   className="transition hover:text-[#FDE047]"

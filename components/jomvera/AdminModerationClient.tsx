@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import UserAvatar from "@/components/jomvera/UserAvatar";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import ThemeToggle from "@/components/jomvera/ThemeToggle";
+import AdminAmbassadorsPanel from "@/components/jomvera/AdminAmbassadorsPanel";
 import {
   downloadAdminCsvReport,
   downloadAdminPdfReport,
@@ -15,6 +16,7 @@ import {
   type ExportableAdminUser,
 } from "@/lib/admin/export-reports";
 import {
+  Award,
   LayoutDashboard,
   Users,
   FileText,
@@ -66,6 +68,7 @@ type ControlSection =
   | "ads"
   | "reports"
   | "revenue"
+  | "ambassadors"
   | "exports"
   | "settings";
 
@@ -358,6 +361,7 @@ function normalizeInitialSection(raw?: string): ControlSection {
     "ads",
     "reports",
     "revenue",
+    "ambassadors",
     "exports",
     "settings",
   ];
@@ -943,6 +947,7 @@ export default function AdminModerationClient({
       badge: data?.stats.pendingReports,
     },
     { id: "revenue", label: "Payments & Subs", icon: CreditCard },
+    { id: "ambassadors", label: "Ambassadors", icon: Award },
     { id: "exports", label: "Download Reports", icon: FileSpreadsheet },
     { id: "settings", label: "Controls & Audit", icon: Settings },
   ];
@@ -2494,6 +2499,9 @@ export default function AdminModerationClient({
                   </section>
                 </div>
               )}
+
+              {/* ===================== 8B. AMBASSADORS ===================== */}
+              {section === "ambassadors" && <AdminAmbassadorsPanel />}
 
               {/* ===================== 9. DOWNLOAD REPORTS (PDF & CSV) ===================== */}
               {section === "exports" && (
