@@ -55,8 +55,10 @@ export default function CommentStickerPicker({
       "image/gif",
       "image/jpeg",
     ];
-    if (!allowedTypes.includes(file.type)) {
-      setErrorMsg("Use PNG, WEBP, GIF, or JPG for stickers.");
+    const lowerName = (file.name || "").toLowerCase();
+    const hasAllowedExt = /\.(webp|png|gif|jpe?g)$/.test(lowerName);
+    if (!allowedTypes.includes(file.type) && !hasAllowedExt) {
+      setErrorMsg("Use a WEBP (WhatsApp sticker), PNG, GIF, or JPG file.");
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -66,8 +68,14 @@ export default function CommentStickerPicker({
 
     setUploading(true);
     try {
+      let uploadFile = file;
+      if (!file.type && lowerName.endsWith(".webp")) {
+        uploadFile = new File([file], file.name || "sticker.webp", {
+          type: "image/webp",
+        });
+      }
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", uploadFile);
       formData.append("mediaKind", "image");
 
       const res = await fetch("/api/media/upload", {
@@ -114,7 +122,7 @@ export default function CommentStickerPicker({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/png,image/webp,image/gif,image/jpeg"
+        accept="image/webp,image/png,image/gif,image/jpeg,.webp,.png,.gif,.jpg,.jpeg"
         onChange={(e) => void handleFileSelected(e)}
         className="hidden"
       />
@@ -132,10 +140,15 @@ export default function CommentStickerPicker({
         ) : (
           <>
             <ImagePlus className="h-3.5 w-3.5 text-[#C98E00]" />
-            <span>Choose Sticker Image (PNG / GIF / WEBP)</span>
+            <span>Upload Sticker (.WEBP / PNG / GIF)</span>
           </>
         )}
       </button>
+
+      <p className="mt-2 text-[10.5px] leading-snug text-neutral-500">
+        Using a <strong className="text-neutral-700">WhatsApp sticker</strong>?
+        Save it to your Gallery / Files (as <code className="font-semibold">.webp</code> or image), then pick it here.
+      </p>
 
       {errorMsg && (
         <p className="mt-1.5 text-[11px] font-semibold text-rose-600">
