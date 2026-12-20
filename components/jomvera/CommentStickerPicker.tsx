@@ -1,34 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { ImagePlus, Loader2, SmilePlus, X } from "lucide-react";
-
-const QUICK_STICKERS = [
-  "😭",
-  "😂",
-  "❤️",
-  "🔥",
-  "🤣",
-  "😍",
-  "🥰",
-  "👏",
-  "🙌",
-  "💯",
-  "🥺",
-  "😎",
-  "🎉",
-  "✨",
-  "💀",
-  "🤯",
-  "🤩",
-  "🙏",
-  "👑",
-  "💛",
-  "😅",
-  "🤝",
-  "🚀",
-  "💪",
-];
+import { ImagePlus, Loader2, X } from "lucide-react";
 
 export const STICKER_MARKER_REGEX = /\[sticker:(https?:\/\/[^\s\]]+)\]/gi;
 
@@ -51,7 +24,7 @@ export function parseCommentStickers(rawContent: string): {
 interface CommentStickerPickerProps {
   isOpen: boolean;
   onClose: () => void;
-  onPickEmoji: (emoji: string) => void;
+  onPickEmoji?: (emoji: string) => void;
   onStickerUploaded: (url: string) => void;
   compact?: boolean;
 }
@@ -59,7 +32,6 @@ interface CommentStickerPickerProps {
 export default function CommentStickerPicker({
   isOpen,
   onClose,
-  onPickEmoji,
   onStickerUploaded,
   compact = false,
 }: CommentStickerPickerProps) {
@@ -126,62 +98,44 @@ export default function CommentStickerPicker({
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-neutral-800">
-          <SmilePlus className="h-3.5 w-3.5 text-[#C98E00]" />
-          <span>Stickers &amp; Reactions</span>
+          <ImagePlus className="h-3.5 w-3.5 text-[#C98E00]" />
+          <span>Upload Sticker</span>
         </span>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close sticker picker"
+          aria-label="Close sticker uploader"
           className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
         >
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      {/* Expressive Emoji Stickers Grid */}
-      <div className="grid grid-cols-8 gap-1">
-        {QUICK_STICKERS.map((emoji) => (
-          <button
-            key={emoji}
-            type="button"
-            onClick={() => onPickEmoji(emoji)}
-            className="flex h-8 w-full cursor-pointer items-center justify-center rounded-lg text-lg transition hover:scale-115 hover:bg-amber-50 active:scale-95"
-            aria-label={`Insert ${emoji}`}
-          >
-            {emoji}
-          </button>
-        ))}
-      </div>
-
-      {/* Upload Custom Sticker Button */}
-      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2.5">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/png,image/webp,image/gif,image/jpeg"
-          onChange={(e) => void handleFileSelected(e)}
-          className="hidden"
-        />
-        <button
-          type="button"
-          disabled={uploading}
-          onClick={() => fileInputRef.current?.click()}
-          className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-extrabold text-neutral-950 transition hover:bg-[#FEF08A] disabled:opacity-60"
-        >
-          {uploading ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A36D00]" />
-              <span>Uploading sticker...</span>
-            </>
-          ) : (
-            <>
-              <ImagePlus className="h-3.5 w-3.5 text-[#C98E00]" />
-              <span>Upload Sticker (PNG / GIF / WEBP)</span>
-            </>
-          )}
-        </button>
-      </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/png,image/webp,image/gif,image/jpeg"
+        onChange={(e) => void handleFileSelected(e)}
+        className="hidden"
+      />
+      <button
+        type="button"
+        disabled={uploading}
+        onClick={() => fileInputRef.current?.click()}
+        className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11px] font-extrabold text-neutral-950 transition hover:bg-[#FEF08A] disabled:opacity-60"
+      >
+        {uploading ? (
+          <>
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A36D00]" />
+            <span>Uploading sticker...</span>
+          </>
+        ) : (
+          <>
+            <ImagePlus className="h-3.5 w-3.5 text-[#C98E00]" />
+            <span>Choose Sticker Image (PNG / GIF / WEBP)</span>
+          </>
+        )}
+      </button>
 
       {errorMsg && (
         <p className="mt-1.5 text-[11px] font-semibold text-rose-600">
