@@ -32,8 +32,10 @@ import {
   CheckCircle2,
   Loader2,
   LogOut,
+  Phone,
   Plus,
   Search,
+  ShieldCheck,
 } from "lucide-react";
 
 const REPORT_REASONS = [
@@ -47,6 +49,7 @@ const REPORT_REASONS = [
 const VERIFIED_CREATOR_BANNER_DISMISSED_KEY =
   "jomvera_verified_creator_banner_dismissed";
 const CAMPUS_PROMPT_DISMISSED_KEY = "jomvera_campus_prompt_dismissed";
+const WHATSAPP_PROMPT_DISMISSED_KEY = "jomvera_whatsapp_prompt_dismissed";
 const CAMPUS_PROMPT_OPTIONS = [
   "FUTA",
   "OAU",
@@ -278,6 +281,10 @@ export default function HomeFeedPage() {
   const [verifiedBannerDismissed, setVerifiedBannerDismissed] = useState(false);
   const [campusPromptDismissed, setCampusPromptDismissed] = useState(false);
   const [savingCampus, setSavingCampus] = useState<string | null>(null);
+  const [whatsappPromptDismissed, setWhatsappPromptDismissed] = useState(false);
+  const [whatsappInput, setWhatsappInput] = useState("");
+  const [savingWhatsapp, setSavingWhatsapp] = useState(false);
+  const [whatsappError, setWhatsappError] = useState("");
 
   useEffect(() => {
     try {
@@ -289,6 +296,9 @@ export default function HomeFeedPage() {
       }
       if (window.sessionStorage.getItem(CAMPUS_PROMPT_DISMISSED_KEY) === "1") {
         setCampusPromptDismissed(true);
+      }
+      if (window.sessionStorage.getItem(WHATSAPP_PROMPT_DISMISSED_KEY) === "1") {
+        setWhatsappPromptDismissed(true);
       }
     } catch {
       // Ignore storage restrictions
@@ -325,6 +335,62 @@ export default function HomeFeedPage() {
       window.sessionStorage.setItem(CAMPUS_PROMPT_DISMISSED_KEY, "1");
     } catch {
       // Ignore storage restrictions
+    }
+  };
+
+  const handleDismissWhatsappPrompt = () => {
+    setWhatsappPromptDismissed(true);
+    try {
+      window.sessionStorage.setItem(WHATSAPP_PROMPT_DISMISSED_KEY, "1");
+    } catch {
+      // Ignore storage restrictions
+    }
+  };
+
+  const handleSaveWhatsappFromPrompt = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingWhatsapp) return;
+    const trimmed = whatsappInput.trim();
+    if (trimmed.length < 7 || trimmed.length > 24 || !/^[+()\d\s-]+$/.test(trimmed)) {
+      setWhatsappError("Please enter a valid WhatsApp phone number.");
+      return;
+    }
+    setWhatsappError("");
+    setSavingWhatsapp(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: trimmed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setWhatsappError(
+          data?.error || "Unable to save your WhatsApp contact right now."
+        );
+        return;
+      }
+      const savedPhone = typeof data?.phone === "string" ? data.phone : trimmed;
+      const nextSettings = { ...settings, phone: savedPhone };
+      setSettings(nextSettings);
+      socialStore.saveSettings(nextSettings);
+      window.dispatchEvent(
+        new CustomEvent("jomvera:profile-updated", {
+          detail: { phone: savedPhone },
+        })
+      );
+      setWhatsappPromptDismissed(true);
+      try {
+        window.sessionStorage.setItem(WHATSAPP_PROMPT_DISMISSED_KEY, "1");
+      } catch {
+        // Ignore storage restrictions
+      }
+      setPublishedToast("WhatsApp contact saved privately to your Settings!");
+      window.setTimeout(() => setPublishedToast(null), 3500);
+    } catch {
+      setWhatsappError("Unable to save your WhatsApp contact. Please try again.");
+    } finally {
+      setSavingWhatsapp(false);
     }
   };
 
@@ -1535,6 +1601,128 @@ export default function HomeFeedPage() {
           </div>
         </div>
       )}
+
+      {/* Add WhatsApp Contact Pop-Up Card (for existing users without a saved phone) */}
+      {signedInProfileSynced &&
+        !settings.phone?.trim() &&
+        !whatsappPromptDismissed && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/60 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="whatsapp-contact-prompt-title"
+          >
+            <div
+              className="w-full max-w-md rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FCBC0C]/20 text-neutral-950">
+                    <Phone className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">
+                      Action Needed
+                    </p>
+                    <h3
+                      id="whatsapp-contact-prompt-title"
+                      className="text-base font-extrabold text-neutral-950"
+                    >
+                      Add Your WhatsApp Contact
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDismissWhatsappPrompt}
+                  aria-label="Close WhatsApp contact prompt"
+                  className="rounded-full bg-neutral-100 p-1.5 text-neutral-500 transition hover:bg-neutral-200 hover:text-neutral-900"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <p className="mt-3 text-xs leading-relaxed text-neutral-600">
+                Please add your WhatsApp phone number — this is{" "}
+                <span className="font-bold text-neutral-900">very important</span>{" "}
+                for keeping your Jomvera account reachable for critical updates.
+              </p>
+
+              <div className="mt-3 flex items-start gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2.5 text-[11px] font-semibold text-emerald-900">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                <span>
+                  Strictly private — your WhatsApp number will never appear on
+                  your public profile page. You can view or edit it anytime in
+                  Settings.
+                </span>
+              </div>
+
+              <form
+                onSubmit={(e) => void handleSaveWhatsappFromPrompt(e)}
+                className="mt-4 space-y-3"
+              >
+                <div>
+                  <label
+                    htmlFor="whatsapp-prompt-input"
+                    className="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider text-neutral-700"
+                  >
+                    Phone Number
+                  </label>
+                  <div className="relative">
+                    <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                    <input
+                      id="whatsapp-prompt-input"
+                      type="tel"
+                      required
+                      autoComplete="tel"
+                      value={whatsappInput}
+                      onChange={(e) => {
+                        setWhatsappInput(e.target.value);
+                        if (whatsappError) setWhatsappError("");
+                      }}
+                      placeholder="WhatsApp"
+                      className="w-full rounded-xl border border-neutral-300 bg-[#FAFAF8] py-2.5 pl-10 pr-3.5 text-sm font-semibold text-neutral-950 outline-none transition placeholder:text-neutral-400 focus:border-neutral-950 focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                {whatsappError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800"
+                  >
+                    {whatsappError}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={savingWhatsapp}
+                    className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FCBC0C] px-5 py-2.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#e8ac09] disabled:opacity-60"
+                  >
+                    {savingWhatsapp ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <span>Save WhatsApp Number</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDismissWhatsappPrompt}
+                    className="cursor-pointer rounded-full border border-neutral-200 px-4 py-2.5 text-xs font-bold text-neutral-600 transition hover:border-neutral-400 hover:text-neutral-900"
+                  >
+                    Later
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
       {/* Report Content Modal */}
       {reportingPost && (

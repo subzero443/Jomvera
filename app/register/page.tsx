@@ -21,6 +21,7 @@ import {
   CheckCircle2,
   Loader2,
   MapPin,
+  Phone,
   Inbox,
   X,
 } from "lucide-react";
@@ -29,6 +30,7 @@ function RegisterForm() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [campus, setCampus] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -53,6 +55,7 @@ function RegisterForm() {
         body: JSON.stringify({
           full_name: fullName.trim(),
           email: email.trim(),
+          phone: phone.trim(),
           campus: campus.trim(),
           password,
         }),
@@ -165,6 +168,31 @@ function RegisterForm() {
                 className="jomvera-auth-input w-full rounded-xl border border-neutral-200 bg-neutral-50 py-3 pl-10 pr-4 text-sm text-neutral-900 outline-none transition focus:border-neutral-950 focus:bg-white"
               />
             </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="registration-phone"
+              className="block text-xs font-bold text-neutral-700 mb-1.5"
+            >
+              Phone Number
+            </label>
+            <div className="relative">
+              <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
+              <input
+                id="registration-phone"
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="WhatsApp"
+                autoComplete="tel"
+                className="jomvera-auth-input w-full rounded-xl border border-neutral-200 bg-neutral-50 pl-10 pr-4 py-3 text-sm text-neutral-900 outline-none focus:border-neutral-950 focus:bg-white transition"
+              />
+            </div>
+            <p className="mt-1 text-[11px] font-medium text-neutral-500">
+              Kept private — only visible to you in Settings, never on your public profile.
+            </p>
           </div>
 
           <div>

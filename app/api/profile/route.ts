@@ -307,6 +307,27 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
+    if ("phone" in body) {
+      if (body.phone === null || body.phone === "") {
+        updates.phone = null;
+      } else if (typeof body.phone !== "string") {
+        return NextResponse.json(
+          { error: "WhatsApp phone number must be text." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      } else {
+        const trimmed = body.phone.trim();
+        const digitsOnly = trimmed.replace(/\D/g, "");
+        if (trimmed && (digitsOnly.length < 7 || trimmed.length > 24 || !/^[+\d\s()-]+$/.test(trimmed))) {
+          return NextResponse.json(
+            { error: "Enter a valid WhatsApp phone number." },
+            { status: 400, headers: PRIVATE_HEADERS }
+          );
+        }
+        updates.phone = trimmed || null;
+      }
+    }
+
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
         { error: "Nothing to update." },
@@ -319,7 +340,7 @@ export async function PATCH(request: NextRequest) {
       .update(updates)
       .eq("id", user.id)
       .select(
-        "full_name, handle, bio, campus, website_url, is_private, avatar_url, banner_url, business_category"
+        "full_name, handle, phone, bio, campus, website_url, is_private, avatar_url, banner_url, business_category"
       )
       .single();
 
@@ -337,7 +358,11 @@ export async function PATCH(request: NextRequest) {
     }
 
     // Keep Supabase Auth user_metadata in sync so server-side route guards and session fallbacks match immediately
-    if (typeof updates.handle === "string" || typeof updates.full_name === "string") {
+    if (
+      typeof updates.handle === "string" ||
+      typeof updates.full_name === "string" ||
+      typeof updates.phone === "string"
+    ) {
       try {
         const metaUpdates: Record<string, string> = {};
         if (typeof updates.handle === "string") {
@@ -345,6 +370,9 @@ export async function PATCH(request: NextRequest) {
         }
         if (typeof updates.full_name === "string") {
           metaUpdates.full_name = updates.full_name;
+        }
+        if (typeof updates.phone === "string") {
+          metaUpdates.phone = updates.phone;
         }
         await supabase.auth.updateUser({ data: metaUpdates });
       } catch {

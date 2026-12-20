@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveAuthSiteUrl } from "@/lib/supabase/site-url";
 
 function buildBaseHandle(fullName: string, email: string): string {
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { email, password, full_name, campus, username } = body as Record<
+    const { email, password, full_name, campus, phone, username } = body as Record<
       string,
       unknown
     >;
@@ -41,7 +42,21 @@ export async function POST(request: NextRequest) {
       !full_name.trim()
     ) {
       return NextResponse.json(
-        { error: "Full name, email address, and password are required." },
+        { error: "Full name, email address, phone number, and password are required." },
+        { status: 400 }
+      );
+    }
+
+    const normalizedPhone = typeof phone === "string" ? phone.trim() : "";
+    const phoneDigits = normalizedPhone.replace(/\D/g, "");
+    if (
+      !normalizedPhone ||
+      phoneDigits.length < 7 ||
+      normalizedPhone.length > 24 ||
+      !/^[+\d\s()-]+$/.test(normalizedPhone)
+    ) {
+      return NextResponse.json(
+        { error: "Enter a valid WhatsApp phone number." },
         { status: 400 }
       );
     }
@@ -160,6 +175,7 @@ export async function POST(request: NextRequest) {
           role: "standard",
           subscription_tier: "STANDARD",
           contact_email: normalizedEmail,
+          phone: normalizedPhone,
           ...(normalizedCampus ? { campus: normalizedCampus } : {}),
         },
         emailRedirectTo: `${resolveAuthSiteUrl(request)}/auth/callback`,
@@ -168,6 +184,19 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    // Ensure profiles.phone is saved immediately in Supabase
+    if (data.user?.id && normalizedPhone) {
+      try {
+        const admin = createAdminClient();
+        await admin
+          .from("profiles")
+          .update({ phone: normalizedPhone })
+          .eq("id", data.user.id);
+      } catch {
+        // user_metadata.phone is also stored as fallback
+      }
     }
 
     return NextResponse.json({
