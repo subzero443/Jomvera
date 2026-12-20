@@ -1,25 +1,36 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { getSiteOrigin } from "@/lib/posts/share-utils";
+import {
+  CAMPUS_BUSINESS_PLANS,
+  SPONSORED_AD_CAMPAIGN_IDS,
+  SPONSORED_AD_CAMPAIGNS,
+} from "@/types/database";
 import UserAvatar from "@/components/jomvera/UserAvatar";
+
+const SPONSORED_EVENT_PRICE_NGN = 10000;
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import {
+  ArrowRight,
   Check,
   Copy,
   Globe,
   Hash,
+  Megaphone,
   MessageCircle,
   Send,
   Share2,
   Smartphone,
   SmilePlus,
   Sparkles,
+  Store,
   X,
 } from "lucide-react";
 
 export const SHARE_PROFILE_POPUP_SESSION_KEY =
-  "jomvera_whats_new_popup_v2_dismissed";
+  "jomvera_whats_new_popup_v3_dismissed";
 
 interface ActiveMemberProfile {
   handle: string;
@@ -32,6 +43,7 @@ interface ActiveMemberProfile {
 
 export default function NewFeatureShareProfilePopup() {
   const [isOpen, setIsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"business" | "share">("business");
   const [member, setMember] = useState<ActiveMemberProfile | null>(null);
   const [copied, setCopied] = useState(false);
   const [feedbackError, setFeedbackError] = useState("");
@@ -190,36 +202,179 @@ export default function NewFeatureShareProfilePopup() {
             <div>
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#9A6700]">
                 <Sparkles className="h-3 w-3 text-[#E5A00D]" />
-                <span>New Feature</span>
-              </span>
-              <div className="mt-2 flex items-center gap-2">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-amber-50 text-[#A36D00]">
-                  <Share2 className="h-4 w-4" />
+                <span>
+                  {activeTab === "business"
+                    ? "Grow on Jomvera"
+                    : "New Feature"}
                 </span>
-                <div>
-                  <h2
-                    id="new-feature-share-profile-title"
-                    className="text-base font-black tracking-tight text-neutral-950"
-                  >
-                    Share Profile
-                  </h2>
-                  <p className="text-[11px] font-medium text-neutral-500">
-                    Share your Jomvera profile link anywhere
-                  </p>
-                </div>
-              </div>
+              </span>
+              <h2
+                id="new-feature-share-profile-title"
+                className="mt-2 text-base font-black tracking-tight text-neutral-950 sm:text-lg"
+              >
+                {activeTab === "business"
+                  ? "Jomvera goes beyond posts & campus discovery"
+                  : "Share Profile"}
+              </h2>
+              <p className="mt-0.5 text-[11.5px] font-medium text-neutral-500">
+                {activeTab === "business"
+                  ? "Businesses, brands & organizers can run Sponsored Ads or launch a Campus Business Profile."
+                  : "Share your Jomvera profile link anywhere"}
+              </p>
             </div>
 
             <button
               type="button"
               onClick={handleDismiss}
-              aria-label="Close new feature popup"
+              aria-label="Close welcome popup"
               className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
+          {/* Tab Switcher */}
+          <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab("business")}
+              className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold transition ${
+                activeTab === "business"
+                  ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
+                  : "text-neutral-600 hover:text-neutral-950"
+              }`}
+            >
+              <Megaphone className="h-3.5 w-3.5" />
+              <span>Ads &amp; Business</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("share")}
+              className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold transition ${
+                activeTab === "share"
+                  ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
+                  : "text-neutral-600 hover:text-neutral-950"
+              }`}
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span>Share Profile</span>
+            </button>
+          </div>
+
+          {activeTab === "business" ? (
+            <div className="mt-4 space-y-3.5">
+              {/* Sponsored Ads Pricing */}
+              <div className="rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3.5">
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-neutral-950">
+                    <Megaphone className="h-3.5 w-3.5 text-[#E5A00D]" />
+                    <span>Sponsored Ads Pricing</span>
+                  </span>
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black text-[#9A6700]">
+                    Reach campuses
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  {SPONSORED_AD_CAMPAIGN_IDS.map((id) => {
+                    const plan = SPONSORED_AD_CAMPAIGNS[id];
+                    const isPopular = id === "PROMO_7_DAYS";
+                    return (
+                      <div
+                        key={id}
+                        className={`flex items-center justify-between gap-1 rounded-xl border px-2.5 py-2 text-[11px] ${
+                          isPopular
+                            ? "border-[#FCBC0C] bg-amber-50/80"
+                            : "border-neutral-200/80 bg-white"
+                        } ${id === "PROMO_30_DAYS" ? "col-span-2" : ""}`}
+                      >
+                        <span className="font-bold capitalize text-neutral-700">
+                          {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
+                          {isPopular ? " · Popular" : ""}
+                        </span>
+                        <span className="font-black text-neutral-950">
+                          ₦{plan.amount.toLocaleString("en-NG")}
+                        </span>
+                      </div>
+                    );
+                  })}
+                  <div className="col-span-2 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/60 px-2.5 py-2 text-[11px]">
+                    <span className="font-bold text-neutral-800">
+                      Sponsored Event Ad (7 days · auto-deleted)
+                    </span>
+                    <span className="shrink-0 font-black text-neutral-950">
+                      ₦{SPONSORED_EVENT_PRICE_NGN.toLocaleString("en-NG")}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Campus Business Profile Subscriptions */}
+              <div className="rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3.5">
+                <div className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold text-neutral-950">
+                  <Store className="h-3.5 w-3.5 text-[#E5A00D]" />
+                  <span>Campus Business Profile Plans</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["basic", "premium"] as const).map((tierKey) => {
+                    const biz = CAMPUS_BUSINESS_PLANS[tierKey];
+                    return (
+                      <div
+                        key={tierKey}
+                        className={`rounded-xl border p-2.5 ${
+                          tierKey === "premium"
+                            ? "border-neutral-950 bg-neutral-950 text-white"
+                            : "border-neutral-200 bg-white text-neutral-950"
+                        }`}
+                      >
+                        <p
+                          className={`text-[10px] font-black uppercase tracking-wider ${
+                            tierKey === "premium"
+                              ? "text-[#FCBC0C]"
+                              : "text-neutral-500"
+                          }`}
+                        >
+                          {biz.name}
+                        </p>
+                        <p className="mt-1 text-sm font-black">
+                          ₦{biz.amount.toLocaleString("en-NG")}
+                          <span
+                            className={`text-[10px] font-semibold ${
+                              tierKey === "premium"
+                                ? "text-neutral-400"
+                                : "text-neutral-500"
+                            }`}
+                          >
+                            /mo
+                          </span>
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Direct CTAs */}
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/discover?view=ads"
+                  onClick={handleDismiss}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-3 py-2.5 text-xs font-black text-neutral-950 transition hover:bg-[#eab00a]"
+                >
+                  <span>Run Ads</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link
+                  href="/discover"
+                  onClick={handleDismiss}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-3 py-2.5 text-xs font-extrabold text-white transition hover:bg-neutral-800"
+                >
+                  <span>List Business</span>
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <>
           {/* Logged-in User Profile Card */}
           <div className="mt-4 flex items-center gap-3 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3">
             <UserAvatar
@@ -399,6 +554,8 @@ export default function NewFeatureShareProfilePopup() {
             >
               {feedbackError}
             </p>
+          )}
+            </>
           )}
 
           <button
