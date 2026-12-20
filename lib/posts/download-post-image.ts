@@ -76,41 +76,30 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+function isPageDarkMode(): boolean {
+  return (
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark")
+  );
+}
+
 /**
- * Draws the "Jomvera." wordmark ("Jom" in yellow-gold, "vera." in black)
- * with "jomvera.com" directly underneath, right-aligned and vertically centered.
+ * Draws "jomvera.com" right-aligned at the bottom-right of the downloaded post.
+ * Black on white background (light mode), white on black background (dark mode).
  */
-function drawJomveraWordmarkRight(
+function drawJomveraDomainRight(
   ctx: CanvasRenderingContext2D,
   rightX: number,
   centerY: number,
-  fontSize: number
+  fontSize: number,
+  isDark: boolean
 ) {
   ctx.save();
-  ctx.font = `900 ${fontSize}px ${SYSTEM_FONT}`;
+  ctx.font = `800 ${fontSize}px ${SYSTEM_FONT}`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "right";
-
-  const wordmarkY = centerY - Math.round(fontSize * 0.24);
-
-  // Second span: "vera." in crisp Black
-  const veraWidth = ctx.measureText("vera.").width;
-  ctx.fillStyle = "#09090B";
-  ctx.fillText("vera.", rightX, wordmarkY);
-
-  // First span: "Jom" in Yellow Gold
-  ctx.fillStyle = "#E5A00D";
-  ctx.fillText("Jom", rightX - veraWidth, wordmarkY);
-
-  // Domain directly underneath
-  const domainFontSize = Math.max(11, Math.round(fontSize * 0.44));
-  ctx.font = `700 ${domainFontSize}px ${SYSTEM_FONT}`;
-  ctx.fillStyle = "#6B7280";
-  ctx.fillText(
-    "jomvera.com",
-    rightX,
-    wordmarkY + Math.round(fontSize * 0.72)
-  );
+  ctx.fillStyle = isDark ? "#FFFFFF" : "#09090B";
+  ctx.fillText("jomvera.com", rightX, centerY);
   ctx.restore();
 }
 
@@ -261,6 +250,7 @@ function drawFooterWatermarkRow(
     scale: number;
     post: SocialPost;
     avatar: HTMLImageElement | null;
+    isDark: boolean;
   }
 ) {
   const {
@@ -271,10 +261,11 @@ function drawFooterWatermarkRow(
     scale,
     post,
     avatar,
+    isDark,
   } = options;
   const centerY = rowTopY + rowHeight / 2;
 
-  // Left side: Creator avatar + Display name + @username attribution
+  // Left side: Creator avatar + Display name + @username attribution (no campus name)
   const avatarRadius = Math.round(24 * scale);
   const avatarCx = padX + avatarRadius;
   drawAvatarCircle(
@@ -293,7 +284,7 @@ function drawFooterWatermarkRow(
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.font = `800 ${nameFontSize}px ${SYSTEM_FONT}`;
-  ctx.fillStyle = "#111827";
+  ctx.fillStyle = isDark ? "#FFFFFF" : "#111827";
   const maxCreatorWidth = Math.round(canvasWidth * 0.48);
   let displayName = post.authorName || `@${post.authorHandle}`;
   while (
@@ -305,17 +296,15 @@ function drawFooterWatermarkRow(
   ctx.fillText(displayName, textStartX, centerY - Math.round(4 * scale));
 
   ctx.font = `600 ${handleFontSize}px ${SYSTEM_FONT}`;
-  ctx.fillStyle = "#6B7280";
-  const attributionLine = post.authorCampus
-    ? `@${post.authorHandle} · ${post.authorCampus}`
-    : `@${post.authorHandle}`;
-  ctx.fillText(attributionLine, textStartX, centerY + Math.round(21 * scale));
+  ctx.fillStyle = isDark ? "#A1A1AA" : "#6B7280";
+  ctx.fillText(`@${post.authorHandle}`, textStartX, centerY + Math.round(21 * scale));
 
-  // Right side: "Jom" yellow-gold + "vera." black wordmark with "jomvera.com" below
-  const wordmarkSize = Math.round(31 * scale);
+  // Right side: "jomvera.com" (black on white background, white on black background)
+  const domainSize = Math.round(22 * scale);
   const brandTextRightX = canvasWidth - padX;
+  const domainBottomY = rowTopY + rowHeight - Math.round(26 * scale);
 
-  drawJomveraWordmarkRight(ctx, brandTextRightX, centerY, wordmarkSize);
+  drawJomveraDomainRight(ctx, brandTextRightX, domainBottomY, domainSize, isDark);
 }
 
 function triggerCanvasDownload(
@@ -415,8 +404,10 @@ async function generateImagePostCanvas(
     throw new Error("Canvas rendering is not supported in this browser.");
   }
 
-  // Clean white footer backdrop
-  ctx.fillStyle = "#FFFFFF";
+  const isDark = isPageDarkMode();
+
+  // Match page theme: black footer in dark mode, white footer in light mode
+  ctx.fillStyle = isDark ? "#09090B" : "#FFFFFF";
   ctx.fillRect(0, 0, targetWidth, totalHeight);
 
   // Draw original photo at full width preserving natural aspect ratio (never cropped)
@@ -425,7 +416,7 @@ async function generateImagePostCanvas(
   ctx.drawImage(photo, 0, 0, targetWidth, targetImageHeight);
 
   // Subtle top hairline separating photo from branded footer
-  ctx.fillStyle = "#E5E7EB";
+  ctx.fillStyle = isDark ? "#27272A" : "#E5E7EB";
   ctx.fillRect(0, targetImageHeight, targetWidth, Math.max(1, Math.round(2 * scale)));
 
   // Render caption lines if present
@@ -435,12 +426,12 @@ async function generateImagePostCanvas(
     ctx.textBaseline = "alphabetic";
     let textY = targetImageHeight + Math.round(26 * scale) + captionFontSize;
     for (const line of captionLines) {
-      drawStyledLine(ctx, line, padX, textY, "#1F2937");
+      drawStyledLine(ctx, line, padX, textY, isDark ? "#E4E4E7" : "#1F2937");
       textY += captionLineHeight;
     }
 
     // Divider between caption and attribution footer
-    ctx.fillStyle = "#F3F4F6";
+    ctx.fillStyle = isDark ? "#27272A" : "#F3F4F6";
     ctx.fillRect(
       padX,
       targetImageHeight + captionBlockHeight - Math.round(2 * scale),
@@ -457,6 +448,7 @@ async function generateImagePostCanvas(
     scale,
     post,
     avatar,
+    isDark,
   });
 
   return canvas;
@@ -508,10 +500,17 @@ async function generateTextPostCanvas(
     throw new Error("Canvas rendering is not supported in this browser.");
   }
 
-  // Subtle warm studio background
+  const isDark = isPageDarkMode();
+
+  // Match page theme: black background in dark mode, warm white in light mode
   const bgGradient = ctx.createLinearGradient(0, 0, width, height);
-  bgGradient.addColorStop(0, "#FAFAF8");
-  bgGradient.addColorStop(1, "#F3F1EA");
+  if (isDark) {
+    bgGradient.addColorStop(0, "#09090B");
+    bgGradient.addColorStop(1, "#0E0E12");
+  } else {
+    bgGradient.addColorStop(0, "#FAFAF8");
+    bgGradient.addColorStop(1, "#F3F1EA");
+  }
   ctx.fillStyle = bgGradient;
   ctx.fillRect(0, 0, width, height);
 
@@ -524,7 +523,7 @@ async function generateTextPostCanvas(
     height * 0.12,
     420
   );
-  glow.addColorStop(0, "rgba(252, 188, 12, 0.14)");
+  glow.addColorStop(0, isDark ? "rgba(252, 188, 12, 0.08)" : "rgba(252, 188, 12, 0.14)");
   glow.addColorStop(1, "rgba(252, 188, 12, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
@@ -533,18 +532,18 @@ async function generateTextPostCanvas(
   const cardX = outerPad;
   const cardY = Math.round((height - cardHeight) / 2);
 
-  // Elevated white card
+  // Elevated card
   ctx.save();
-  ctx.shadowColor = "rgba(17, 24, 39, 0.08)";
+  ctx.shadowColor = isDark ? "rgba(0, 0, 0, 0.55)" : "rgba(17, 24, 39, 0.08)";
   ctx.shadowBlur = 40;
   ctx.shadowOffsetY = 16;
   drawRoundedRect(ctx, cardX, cardY, cardWidth, cardHeight, 44);
-  ctx.fillStyle = "#FFFFFF";
+  ctx.fillStyle = isDark ? "#121216" : "#FFFFFF";
   ctx.fill();
   ctx.restore();
 
   drawRoundedRect(ctx, cardX, cardY, cardWidth, cardHeight, 44);
-  ctx.strokeStyle = "#E5E7EB";
+  ctx.strokeStyle = isDark ? "#27272A" : "#E5E7EB";
   ctx.lineWidth = 2;
   ctx.stroke();
 
@@ -556,7 +555,7 @@ async function generateTextPostCanvas(
   ctx.fillRect(cardX, cardY, cardWidth, 12);
   ctx.restore();
 
-  // Creator Header
+  // Creator Header (no campus name)
   const avatarRadius = 38;
   const avatarCx = cardX + cardPadX + avatarRadius;
   const avatarCy = cardY + 86;
@@ -573,15 +572,12 @@ async function generateTextPostCanvas(
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.font = `800 32px ${SYSTEM_FONT}`;
-  ctx.fillStyle = "#111827";
+  ctx.fillStyle = isDark ? "#FFFFFF" : "#111827";
   ctx.fillText(post.authorName || `@${post.authorHandle}`, creatorTextX, avatarCy - 4);
 
   ctx.font = `600 23px ${SYSTEM_FONT}`;
-  ctx.fillStyle = "#6B7280";
-  const subMeta = post.authorCampus
-    ? `@${post.authorHandle} · ${post.authorCampus}`
-    : `@${post.authorHandle}`;
-  ctx.fillText(subMeta, creatorTextX, avatarCy + 28);
+  ctx.fillStyle = isDark ? "#A1A1AA" : "#6B7280";
+  ctx.fillText(`@${post.authorHandle}`, creatorTextX, avatarCy + 28);
 
   // Post body text
   ctx.font = `600 ${bodyFontSize}px ${SYSTEM_FONT}`;
@@ -591,22 +587,22 @@ async function generateTextPostCanvas(
       lineY += Math.round(bodyLineHeight * 0.6);
       continue;
     }
-    drawStyledLine(ctx, line, cardX + cardPadX, lineY, "#111827");
+    drawStyledLine(ctx, line, cardX + cardPadX, lineY, isDark ? "#F4F4F5" : "#111827");
     lineY += bodyLineHeight;
   }
 
   // Footer hairline divider
   const footerTopY = cardY + cardHeight - footerHeight;
-  ctx.fillStyle = "#F3F4F6";
+  ctx.fillStyle = isDark ? "#27272A" : "#F3F4F6";
   ctx.fillRect(cardX + cardPadX, footerTopY, cardWidth - cardPadX * 2, 2);
 
-  // "Jom" yellow-gold + "vera." black footer watermark with "jomvera.com" below
+  // Attribution left + "jomvera.com" bottom-right (black on light, white on dark)
   const footerCenterY = footerTopY + footerHeight / 2;
 
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.font = `700 21px ${SYSTEM_FONT}`;
-  ctx.fillStyle = "#6B7280";
+  ctx.fillStyle = isDark ? "#A1A1AA" : "#6B7280";
   ctx.fillText(
     `@${post.authorHandle} · ${post.timestampLabel}`,
     cardX + cardPadX,
@@ -615,7 +611,7 @@ async function generateTextPostCanvas(
 
   const rightEdge = cardX + cardWidth - cardPadX;
 
-  drawJomveraWordmarkRight(ctx, rightEdge, footerCenterY, 34);
+  drawJomveraDomainRight(ctx, rightEdge, footerCenterY, 24, isDark);
 
   return canvas;
 }
