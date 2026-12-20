@@ -37,10 +37,8 @@ const HERO_COPY = [
   "Discover more ",
   "and Connect",
   "One place for culture, careers and growth.",
-  "Built for students, business owners and content creators across campus.",
-  "Whether you share memes, grow a campus audience or want to earn, Jomvera helps you reach more people and access life-changing opportunities.",
-  "Share what matters, meet people across campus communities, and discover scholarships, work opportunities, grants and creator earnings—all in one place.",
-  "“Discover more and Connect.”",
+  "Built for students, creators, and campus businesses.",
+  "Share moments, grow your audience, and access verified scholarships, jobs, grants, and creator earnings — all in one place.",
   "Explore Opportunities",
   "Explore Discover",
 ] as const;
@@ -147,27 +145,23 @@ export default function LandingPageClient() {
                 {HERO_COPY[4]}
               </p>
 
-              <p className="mt-3 max-w-2xl text-base leading-relaxed text-neutral-600 sm:text-lg">
-                {HERO_COPY[5]}
-              </p>
-
               {/* Hero CTAs */}
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <a
                   href="#opportunities"
-                  aria-label={HERO_COPY[7]}
+                  aria-label={HERO_COPY[5]}
                   className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-neutral-800"
                 >
-                  {HERO_COPY[7]}
+                  {HERO_COPY[5]}
                   <ArrowRight className="h-4 w-4 text-[#F5B800]" />
                 </a>
                 <Link
                   href="/discover"
-                  aria-label={HERO_COPY[8]}
+                  aria-label={HERO_COPY[6]}
                   className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-6 py-3.5 text-sm font-bold text-neutral-900 transition hover:border-neutral-950 hover:bg-neutral-50"
                 >
                   <Smile className="h-4 w-4 text-[#C98E00]" />
-                  {HERO_COPY[8]}
+                  {HERO_COPY[6]}
                 </Link>
                 <PwaInstallButton />
               </div>
