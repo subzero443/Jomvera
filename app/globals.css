@@ -918,57 +918,33 @@ html.dark .jomvera-auth-submit svg {
   color: #09090b !important;
 }
 
-/* Interactive Micro-Interactions (Like, Comment, Repost, Download, Save, Share) */
+/* Post Action Buttons (Like, Comment, Repost, Views, Save, Share) — clean, no hover/click background theme */
 .jomvera-action-btn {
   position: relative;
   border: 1px solid transparent;
-  transition:
-    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  background-color: transparent !important;
+  box-shadow: none !important;
+  transition: color 160ms ease;
 }
 
 .jomvera-action-btn svg {
-  transition:
-    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    color 200ms ease,
-    fill 200ms ease;
+  transition: color 160ms ease, fill 160ms ease;
 }
 
-.jomvera-action-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  background-color: rgba(245, 184, 0, 0.14) !important;
-  border-color: rgba(245, 184, 0, 0.3) !important;
-  color: #b87e00 !important;
-  box-shadow: 0 4px 14px -4px rgba(245, 184, 0, 0.32);
+.jomvera-action-btn:hover:not(:disabled),
+.jomvera-action-btn:active:not(:disabled),
+.jomvera-action-btn:focus-visible:not(:disabled),
+html.dark .jomvera-action-btn:hover:not(:disabled),
+html.dark .jomvera-action-btn:active:not(:disabled),
+html.dark .jomvera-action-btn:focus-visible:not(:disabled) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
 }
 
-.jomvera-action-btn:hover:not(:disabled) svg {
-  color: #b87e00 !important;
-  transform: scale(1.12);
-}
-
-.jomvera-action-btn:active:not(:disabled) {
-  transform: scale(0.95);
-}
-
-html.dark .jomvera-action-btn:hover:not(:disabled) {
-  background-color: rgba(252, 188, 12, 0.18) !important;
-  border-color: rgba(252, 188, 12, 0.38) !important;
-  color: #ffd23f !important;
-  box-shadow: 0 4px 18px -4px rgba(252, 188, 12, 0.34);
-}
-
-html.dark .jomvera-action-btn:hover:not(:disabled) svg {
-  color: #ffd23f !important;
-}
-
-/* 1. Like Button — Crimson / Rose Pulse */
+/* 1. Like Button — active color only, no background pill */
 .jomvera-btn-like.is-active {
-  background-color: rgba(244, 63, 94, 0.12) !important;
-  border-color: rgba(244, 63, 94, 0.24) !important;
   color: #e11d48 !important;
 }
 
@@ -977,21 +953,7 @@ html.dark .jomvera-action-btn:hover:not(:disabled) svg {
   fill: #f43f5e;
 }
 
-.jomvera-btn-like:hover:not(:disabled) {
-  background-color: rgba(244, 63, 94, 0.14) !important;
-  border-color: rgba(244, 63, 94, 0.32) !important;
-  color: #e11d48 !important;
-  box-shadow: 0 6px 16px -5px rgba(244, 63, 94, 0.38);
-}
-
-.jomvera-btn-like:hover:not(:disabled) svg {
-  color: #e11d48 !important;
-  transform: scale(1.2) rotate(-6deg);
-}
-
 html.dark .jomvera-btn-like.is-active {
-  background-color: rgba(244, 63, 94, 0.18) !important;
-  border-color: rgba(251, 113, 133, 0.34) !important;
   color: #fb7185 !important;
 }
 
@@ -1000,21 +962,8 @@ html.dark .jomvera-btn-like.is-active svg {
   fill: #fb7185;
 }
 
-html.dark .jomvera-btn-like:hover:not(:disabled) {
-  background-color: rgba(244, 63, 94, 0.22) !important;
-  border-color: rgba(251, 113, 133, 0.45) !important;
-  color: #fda4af !important;
-  box-shadow: 0 6px 20px -5px rgba(244, 63, 94, 0.48);
-}
-
-html.dark .jomvera-btn-like:hover:not(:disabled) svg {
-  color: #fda4af !important;
-}
-
-/* 2. Comment Button — Crisp Sky Blue Lift */
+/* 2. Comment Button — active color only, no background pill */
 .jomvera-btn-comment.is-active {
-  background-color: rgba(14, 165, 233, 0.12) !important;
-  border-color: rgba(14, 165, 233, 0.26) !important;
   color: #0284c7 !important;
 }
 
@@ -1022,21 +971,7 @@ html.dark .jomvera-btn-like:hover:not(:disabled) svg {
   color: #0284c7 !important;
 }
 
-.jomvera-btn-comment:hover:not(:disabled) {
-  background-color: rgba(14, 165, 233, 0.14) !important;
-  border-color: rgba(14, 165, 233, 0.32) !important;
-  color: #0284c7 !important;
-  box-shadow: 0 6px 16px -5px rgba(14, 165, 233, 0.34);
-}
-
-.jomvera-btn-comment:hover:not(:disabled) svg {
-  color: #0284c7 !important;
-  transform: scale(1.16) translateY(-1px);
-}
-
 html.dark .jomvera-btn-comment.is-active {
-  background-color: rgba(56, 189, 248, 0.18) !important;
-  border-color: rgba(56, 189, 248, 0.34) !important;
   color: #38bdf8 !important;
 }
 
@@ -1044,21 +979,8 @@ html.dark .jomvera-btn-comment.is-active svg {
   color: #38bdf8 !important;
 }
 
-html.dark .jomvera-btn-comment:hover:not(:disabled) {
-  background-color: rgba(56, 189, 248, 0.22) !important;
-  border-color: rgba(56, 189, 248, 0.44) !important;
-  color: #7dd3fc !important;
-  box-shadow: 0 6px 20px -5px rgba(56, 189, 248, 0.44);
-}
-
-html.dark .jomvera-btn-comment:hover:not(:disabled) svg {
-  color: #7dd3fc !important;
-}
-
-/* 3. Repost Button — Emerald Spin Glow */
+/* 3. Repost Button — active color only, no background pill */
 .jomvera-btn-repost.is-active {
-  background-color: rgba(16, 185, 129, 0.12) !important;
-  border-color: rgba(16, 185, 129, 0.28) !important;
   color: #059669 !important;
 }
 
@@ -1066,21 +988,7 @@ html.dark .jomvera-btn-comment:hover:not(:disabled) svg {
   color: #059669 !important;
 }
 
-.jomvera-btn-repost:hover:not(:disabled) {
-  background-color: rgba(16, 185, 129, 0.14) !important;
-  border-color: rgba(16, 185, 129, 0.34) !important;
-  color: #059669 !important;
-  box-shadow: 0 6px 16px -5px rgba(16, 185, 129, 0.36);
-}
-
-.jomvera-btn-repost:hover:not(:disabled) svg {
-  color: #059669 !important;
-  transform: rotate(180deg) scale(1.14);
-}
-
 html.dark .jomvera-btn-repost.is-active {
-  background-color: rgba(16, 185, 129, 0.18) !important;
-  border-color: rgba(52, 211, 153, 0.36) !important;
   color: #34d399 !important;
 }
 
@@ -1088,21 +996,8 @@ html.dark .jomvera-btn-repost.is-active svg {
   color: #34d399 !important;
 }
 
-html.dark .jomvera-btn-repost:hover:not(:disabled) {
-  background-color: rgba(16, 185, 129, 0.22) !important;
-  border-color: rgba(52, 211, 153, 0.45) !important;
-  color: #6ee7b7 !important;
-  box-shadow: 0 6px 20px -5px rgba(16, 185, 129, 0.44);
-}
-
-html.dark .jomvera-btn-repost:hover:not(:disabled) svg {
-  color: #6ee7b7 !important;
-}
-
-/* 4. Download Button — Crisp Indigo Arrow Drop */
+/* 4. Download Button — active color only, no background pill */
 .jomvera-btn-download.is-active {
-  background-color: rgba(16, 185, 129, 0.14) !important;
-  border-color: rgba(16, 185, 129, 0.32) !important;
   color: #059669 !important;
 }
 
@@ -1110,21 +1005,7 @@ html.dark .jomvera-btn-repost:hover:not(:disabled) svg {
   color: #059669 !important;
 }
 
-.jomvera-btn-download:hover:not(:disabled) {
-  background-color: rgba(99, 102, 241, 0.12) !important;
-  border-color: rgba(99, 102, 241, 0.32) !important;
-  color: #4f46e5 !important;
-  box-shadow: 0 6px 16px -5px rgba(99, 102, 241, 0.34);
-}
-
-.jomvera-btn-download:hover:not(:disabled) svg {
-  color: #4f46e5 !important;
-  transform: translateY(2px) scale(1.1);
-}
-
 html.dark .jomvera-btn-download.is-active {
-  background-color: rgba(16, 185, 129, 0.2) !important;
-  border-color: rgba(52, 211, 153, 0.38) !important;
   color: #34d399 !important;
 }
 
@@ -1132,21 +1013,8 @@ html.dark .jomvera-btn-download.is-active svg {
   color: #34d399 !important;
 }
 
-html.dark .jomvera-btn-download:hover:not(:disabled) {
-  background-color: rgba(129, 140, 248, 0.2) !important;
-  border-color: rgba(129, 140, 248, 0.44) !important;
-  color: #a5b4fc !important;
-  box-shadow: 0 6px 20px -5px rgba(99, 102, 241, 0.44);
-}
-
-html.dark .jomvera-btn-download:hover:not(:disabled) svg {
-  color: #a5b4fc !important;
-}
-
-/* 5. Save / Bookmark Button — Signature Jomvera Gold Glow */
+/* 5. Save / Bookmark Button — active color only, no background pill */
 .jomvera-btn-save.is-active {
-  background-color: rgba(245, 184, 0, 0.16) !important;
-  border-color: rgba(245, 184, 0, 0.36) !important;
   color: #b47b00 !important;
 }
 
@@ -1155,62 +1023,13 @@ html.dark .jomvera-btn-download:hover:not(:disabled) svg {
   fill: #f5b800;
 }
 
-.jomvera-btn-save:hover:not(:disabled) {
-  background-color: rgba(245, 184, 0, 0.18) !important;
-  border-color: rgba(245, 184, 0, 0.44) !important;
-  color: #a36d00 !important;
-  box-shadow: 0 6px 18px -5px rgba(245, 184, 0, 0.46);
-}
-
-.jomvera-btn-save:hover:not(:disabled) svg {
-  color: #c98e00 !important;
-  transform: scale(1.18) translateY(-1px);
-}
-
 html.dark .jomvera-btn-save.is-active {
-  background-color: rgba(252, 188, 12, 0.2) !important;
-  border-color: rgba(252, 188, 12, 0.44) !important;
   color: #ffd23f !important;
 }
 
 html.dark .jomvera-btn-save.is-active svg {
   color: #ffd23f !important;
   fill: #fcbc0c;
-}
-
-html.dark .jomvera-btn-save:hover:not(:disabled) {
-  background-color: rgba(252, 188, 12, 0.24) !important;
-  border-color: rgba(252, 188, 12, 0.54) !important;
-  color: #ffe066 !important;
-  box-shadow: 0 6px 22px -5px rgba(252, 188, 12, 0.48);
-}
-
-html.dark .jomvera-btn-save:hover:not(:disabled) svg {
-  color: #ffe066 !important;
-}
-
-/* 6. Share Button — Subtle Slate / Gold Lift */
-.jomvera-btn-share:hover:not(:disabled) {
-  background-color: rgba(24, 24, 27, 0.08) !important;
-  border-color: rgba(24, 24, 27, 0.18) !important;
-  color: #09090b !important;
-  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.16);
-}
-
-.jomvera-btn-share:hover:not(:disabled) svg {
-  color: #09090b !important;
-  transform: scale(1.14) rotate(-8deg);
-}
-
-html.dark .jomvera-btn-share:hover:not(:disabled) {
-  background-color: rgba(255, 255, 255, 0.12) !important;
-  border-color: rgba(255, 255, 255, 0.24) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 16px -4px rgba(255, 255, 255, 0.16);
-}
-
-html.dark .jomvera-btn-share:hover:not(:disabled) svg {
-  color: #ffffff !important;
 }
 
 /* Redesigned Comment Section, Cards & Composer Micro-Interactions */

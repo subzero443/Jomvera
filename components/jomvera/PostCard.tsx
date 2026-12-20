@@ -1016,7 +1016,7 @@ export default function PostCard({
               onClick={() => router.push(postPermalinkPath)}
               aria-label={`${viewsCount} ${viewsCount === 1 ? "view" : "views"}`}
               title={`${viewsCount.toLocaleString()} ${viewsCount === 1 ? "view" : "views"}`}
-              className="jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-1 py-1.5 text-neutral-500 transition hover:bg-amber-50 hover:text-[#A36D00] sm:flex-initial sm:gap-1.5 sm:px-2.5"
+              className="jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-1 py-1.5 text-neutral-500 sm:flex-initial sm:gap-1.5 sm:px-2.5"
             >
               <Eye className="h-4 w-4 shrink-0" />
               <span className="tabular-nums text-[11px] font-bold">
