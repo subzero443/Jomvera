@@ -36,6 +36,7 @@ function RegisterForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [enteringAccount, setEnteringAccount] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -51,6 +52,13 @@ function RegisterForm() {
 
     if (password !== confirmPassword) {
       setErrorMsg("Passwords do not match. Please re-enter your password.");
+      return;
+    }
+
+    if (!agreedToTerms) {
+      setErrorMsg(
+        "Please tick the box to agree to our Terms and Conditions before registering."
+      );
       return;
     }
 
@@ -306,6 +314,33 @@ function RegisterForm() {
               </p>
             )}
           </div>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl px-1 py-0.5 text-xs text-neutral-600">
+            <input
+              id="registration-agree-terms"
+              type="checkbox"
+              required
+              checked={agreedToTerms}
+              onChange={(e) => {
+                setAgreedToTerms(e.target.checked);
+                if (e.target.checked && errorMsg.includes("Terms and Conditions")) {
+                  setErrorMsg("");
+                }
+              }}
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-neutral-300 accent-[#F5B800]"
+            />
+            <span className="leading-snug">
+              I agree to our{" "}
+              <Link
+                href="/terms"
+                onClick={(e) => e.stopPropagation()}
+                className="font-extrabold text-neutral-950 underline decoration-[#F5B800] underline-offset-2 hover:text-[#CA8A04]"
+              >
+                Terms and Conditions
+              </Link>
+              .
+            </span>
+          </label>
 
           <button
             type="submit"
