@@ -50,7 +50,14 @@ import {
 
 const MAX_CAPTION_LENGTH = 1000;
 
-const SELECTABLE_CAMPUSES = ["FUTA", "OAU", "UNILAG", "UI", "UNIBEN"] as const;
+const SELECTABLE_CAMPUSES = [
+  "ALL",
+  "FUTA",
+  "OAU",
+  "UNILAG",
+  "UI",
+  "UNIBEN",
+] as const;
 
 const SUGGESTED_HASHTAGS = [
   "Jomvera",
@@ -810,11 +817,15 @@ export default function HomeComposeDialog({
                             type="button"
                             aria-pressed={isSelected}
                             onClick={() => {
-                              setSelectedCampuses((prev) =>
-                                prev.includes(campusCode)
-                                  ? prev.filter((item) => item !== campusCode)
-                                  : [...prev, campusCode]
-                              );
+                              setSelectedCampuses((prev) => {
+                                if (campusCode === "ALL") {
+                                  return prev.includes("ALL") ? [] : ["ALL"];
+                                }
+                                const withoutAll = prev.filter((item) => item !== "ALL");
+                                return withoutAll.includes(campusCode)
+                                  ? withoutAll.filter((item) => item !== campusCode)
+                                  : [...withoutAll, campusCode];
+                              });
                             }}
                             className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${
                               isSelected
@@ -822,7 +833,7 @@ export default function HomeComposeDialog({
                                 : "border-amber-200 bg-white text-neutral-700 hover:border-neutral-950"
                             }`}
                           >
-                            <span>{campusCode}</span>
+                            <span>{campusCode === "ALL" ? "All" : campusCode}</span>
                             {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                           </button>
                         );

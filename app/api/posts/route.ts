@@ -684,6 +684,7 @@ export async function POST(request: NextRequest) {
     }
 
     const ALLOWED_CAMPUS_CODES = new Set([
+      "ALL",
       "FUTA",
       "OAU",
       "UNILAG",
