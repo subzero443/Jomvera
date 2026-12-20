@@ -77,7 +77,8 @@ function drawRoundedRect(
 }
 
 /**
- * Draws the two-tone Yellow & Gold "Jomvera" wordmark right-aligned and vertically centered.
+ * Draws the "Jomvera." wordmark ("Jom" in yellow-gold, "vera." in black)
+ * with "jomvera.com" directly underneath, right-aligned and vertically centered.
  */
 function drawJomveraWordmarkRight(
   ctx: CanvasRenderingContext2D,
@@ -90,20 +91,26 @@ function drawJomveraWordmarkRight(
   ctx.textBaseline = "middle";
   ctx.textAlign = "right";
 
-  // Second span: "vera" in rich Gold
-  const veraWidth = ctx.measureText("vera").width;
-  ctx.shadowColor = "rgba(120, 72, 0, 0.16)";
-  ctx.shadowBlur = 2;
-  ctx.shadowOffsetY = 1;
-  ctx.fillStyle = "#C48300";
-  ctx.fillText("vera", rightX, centerY);
+  const wordmarkY = centerY - Math.round(fontSize * 0.24);
 
-  // First span: "Jom" in vibrant Yellow
-  ctx.shadowColor = "rgba(161, 98, 7, 0.28)";
-  ctx.shadowBlur = 2;
-  ctx.shadowOffsetY = 1;
-  ctx.fillStyle = "#FACC15";
-  ctx.fillText("Jom", rightX - veraWidth, centerY);
+  // Second span: "vera." in crisp Black
+  const veraWidth = ctx.measureText("vera.").width;
+  ctx.fillStyle = "#09090B";
+  ctx.fillText("vera.", rightX, wordmarkY);
+
+  // First span: "Jom" in Yellow Gold
+  ctx.fillStyle = "#E5A00D";
+  ctx.fillText("Jom", rightX - veraWidth, wordmarkY);
+
+  // Domain directly underneath
+  const domainFontSize = Math.max(11, Math.round(fontSize * 0.44));
+  ctx.font = `700 ${domainFontSize}px ${SYSTEM_FONT}`;
+  ctx.fillStyle = "#6B7280";
+  ctx.fillText(
+    "jomvera.com",
+    rightX,
+    wordmarkY + Math.round(fontSize * 0.72)
+  );
   ctx.restore();
 }
 
@@ -304,7 +311,7 @@ function drawFooterWatermarkRow(
     : `@${post.authorHandle}`;
   ctx.fillText(attributionLine, textStartX, centerY + Math.round(21 * scale));
 
-  // Right side: Yellow & Gold Jomvera wordmark (no domain URL)
+  // Right side: "Jom" yellow-gold + "vera." black wordmark with "jomvera.com" below
   const wordmarkSize = Math.round(31 * scale);
   const brandTextRightX = canvasWidth - padX;
 
@@ -593,7 +600,7 @@ async function generateTextPostCanvas(
   ctx.fillStyle = "#F3F4F6";
   ctx.fillRect(cardX + cardPadX, footerTopY, cardWidth - cardPadX * 2, 2);
 
-  // Yellow & Gold Jomvera footer watermark + attribution (no domain URL)
+  // "Jom" yellow-gold + "vera." black footer watermark with "jomvera.com" below
   const footerCenterY = footerTopY + footerHeight / 2;
 
   ctx.textAlign = "left";
