@@ -102,6 +102,9 @@ async function PostImageViewContent({
       caption={post.caption}
       images={images}
       initialIndex={initialIndex}
+      initialComments={post.comments || []}
+      initialCommentsCount={post.commentsCount || 0}
+      isAuthenticated={Boolean(result.viewer?.isAuthenticated)}
     />
   );
 }
