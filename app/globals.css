@@ -496,7 +496,12 @@ html.dark body {
 
 /* Canvas & Surfaces */
 html.dark [class~="bg-[#FAFAF8]"],
-html.dark [class~="bg-[#F3F2EE]"] {
+html.dark [class~="bg-[#F3F2EE]"],
+html.dark [class~="bg-[#F4F4F0]"],
+html.dark [class~="bg-[#F5F5F1]"],
+html.dark [class~="bg-[#F5F5F7]"],
+html.dark [class~="bg-[#F6F6F2]"],
+html.dark [class~="bg-[#F7F6F0]"] {
   background-color: #09090b !important;
 }
 
@@ -532,15 +537,17 @@ html.dark .jomvera-profile-header-card {
 }
 
 html.dark [class~="bg-neutral-50"],
-html.dark [class~="bg-neutral-50/80"] {
+html.dark [class*="bg-neutral-50/"] {
   background-color: #18181e !important;
 }
 
-html.dark [class~="bg-neutral-100"] {
+html.dark [class~="bg-neutral-100"],
+html.dark [class*="bg-neutral-100/"] {
   background-color: #1f1f27 !important;
 }
 
-html.dark [class~="bg-neutral-200"] {
+html.dark [class~="bg-neutral-200"],
+html.dark [class*="bg-neutral-200/"] {
   background-color: #2a2a34 !important;
 }
 
@@ -560,7 +567,8 @@ html.dark [class~="bg-amber-50"],
 html.dark [class*="bg-amber-50/"],
 html.dark [class~="bg-amber-100"],
 html.dark [class~="bg-yellow-50"],
-html.dark [class*="bg-yellow-50/"] {
+html.dark [class*="bg-yellow-50/"],
+html.dark [class~="bg-[#FEF9E7]"] {
   background-color: #191815 !important;
 }
 
