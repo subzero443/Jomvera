@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
     let paymentsQuery = admin
       .from("payments")
       .select(
-        "id, user_id, amount, currency, status, purpose, reference, channel, paid_at, created_at"
+        "id, user_id, amount, currency, status, purpose, reference, channel, paid_at, created_at, paystack_response"
       )
       .order("created_at", { ascending: false })
       .limit(5000);
@@ -129,20 +129,28 @@ export async function GET(request: NextRequest) {
 
     const users = usersResult.data || [];
 
-    const payments = (paymentsResult.data || []).map((payment) => {
-      const payer = profileMap.get(payment.user_id);
-      return {
-        ...payment,
-        user: payer
-          ? {
-              id: payer.id,
-              full_name: payer.full_name,
-              handle: payer.handle,
-              email: payer.email,
-            }
-          : null,
-      };
-    });
+    const isTestPayment = (payment: { paystack_response?: unknown }): boolean => {
+      const resp = payment.paystack_response;
+      if (!resp || typeof resp !== "object") return false;
+      return (resp as { domain?: unknown }).domain === "test";
+    };
+
+    const payments = (paymentsResult.data || [])
+      .filter((payment) => !isTestPayment(payment))
+      .map(({ paystack_response: _raw, ...payment }) => {
+        const payer = profileMap.get(payment.user_id);
+        return {
+          ...payment,
+          user: payer
+            ? {
+                id: payer.id,
+                full_name: payer.full_name,
+                handle: payer.handle,
+                email: payer.email,
+              }
+            : null,
+        };
+      });
 
     const subscriptions = (subscriptionsResult.data || []).map((sub) => {
       const subscriber = profileMap.get(sub.user_id);
