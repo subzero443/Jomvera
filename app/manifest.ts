@@ -3,10 +3,10 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Jomvera — Campus Community",
+    name: "Jomvera — Discover more and Connect",
     short_name: "Jomvera",
     description:
-      "Campus culture, creator communities, scholarships, work and opportunities.",
+      "Discover more and connect with campus culture, creator communities, scholarships, work and opportunities.",
     start_url: "/",
     scope: "/",
     display: "standalone",

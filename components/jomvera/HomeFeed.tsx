@@ -1537,7 +1537,7 @@ export default function HomeFeedPage() {
           </div>
         </div>
       ) : (
-        <div>
+        <div className="space-y-3 bg-[#F3F2EE] p-2.5 sm:space-y-3.5 sm:p-3.5">
           {paginatedPosts.map((post) => {
             const handleLower = post.authorHandle.toLowerCase();
             const isOwnPost = handleLower === currentUsername.toLowerCase();
@@ -1579,7 +1579,7 @@ export default function HomeFeedPage() {
           })}
 
           {/* Explicit Pagination Control */}
-          <div className="border-b border-neutral-200 bg-white px-4 py-6 text-center">
+          <div className="rounded-3xl border border-neutral-200/80 bg-white px-4 py-5 text-center shadow-2xs">
             {hasMore ? (
               <button
                 type="button"

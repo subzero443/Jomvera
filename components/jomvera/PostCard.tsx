@@ -560,49 +560,60 @@ export default function PostCard({
   return (
     <article
       ref={cardRef}
-      className={`border-b border-neutral-200/80 px-3.5 py-2.5 transition sm:px-5 sm:py-3 ${
+      className={`group relative overflow-hidden rounded-3xl border shadow-[0_6px_24px_-16px_rgba(10,10,13,0.18)] transition duration-200 ${
         post.isSponsored
-          ? "jomvera-sponsored-post bg-amber-50/30 hover:bg-amber-50/50"
-          : "bg-white hover:bg-neutral-50/40"
+          ? "jomvera-sponsored-post border-amber-300/90 bg-gradient-to-b from-amber-50/75 via-white to-white hover:border-[#FCBC0C] hover:shadow-[0_12px_32px_-16px_rgba(252,188,12,0.45)]"
+          : "border-neutral-200/90 bg-white hover:border-amber-300/80 hover:shadow-[0_14px_34px_-18px_rgba(10,10,13,0.22)]"
       }`}
     >
-      {post.isSponsored && (
-        <div className="jomvera-sponsored-banner mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px]">
-          <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-950">
-            <span className="rounded-full bg-[#FCBC0C] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
-              Sponsored
-            </span>
-            <Megaphone className="h-3.5 w-3.5 text-[#E5A00D]" />
-          </span>
-          {post.sponsorMeta && post.sponsorMeta.targetCampuses.length > 0 && (
-            <span className="max-w-full truncate font-semibold text-amber-800">
-              {post.sponsorMeta.targetCampuses.join(", ")}
-            </span>
-          )}
-        </div>
-      )}
-      <div className="flex gap-3">
-        <Link
-          href={`/${encodeURIComponent(post.authorHandle)}/profile`}
-          className="shrink-0"
-        >
-          <UserAvatar
-            src={post.authorAvatar}
-            name={post.authorName}
-            handle={post.authorHandle}
-            shape={post.authorBadge === "Business" ? "business" : "circle"}
-            className="h-11 w-11"
-          />
-        </Link>
+      {/* Signature Jomvera Top Accent Bar */}
+      <div
+        aria-hidden="true"
+        className={`h-1 w-full ${
+          post.isSponsored
+            ? "bg-gradient-to-r from-[#FEF08A] via-[#FCBC0C] to-[#E5A00D]"
+            : "bg-gradient-to-r from-neutral-950 via-neutral-800 to-[#FCBC0C]/90 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+        }`}
+      />
 
-        <div className="min-w-0 flex-1">
-          {/* Header Row */}
-          <div className="flex items-center justify-between gap-2">
+      <div className="p-3.5 sm:p-4">
+        {post.isSponsored && (
+          <div className="jomvera-sponsored-banner mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/90 bg-amber-50/90 px-3 py-1.5 text-[11px]">
+            <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-950">
+              <span className="rounded-full bg-[#FCBC0C] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
+                Sponsored
+              </span>
+              <Megaphone className="h-3.5 w-3.5 text-[#E5A00D]" />
+            </span>
+            {post.sponsorMeta && post.sponsorMeta.targetCampuses.length > 0 && (
+              <span className="max-w-full truncate font-semibold text-amber-800">
+                {post.sponsorMeta.targetCampuses.join(", ")}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Full-Width Editorial Header Bar (distinct from X/FB/IG) */}
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Link
+              href={`/${encodeURIComponent(post.authorHandle)}/profile`}
+              className="shrink-0 rounded-full ring-2 ring-[#FCBC0C]/35 transition hover:ring-[#FCBC0C]"
+            >
+              <UserAvatar
+                src={post.authorAvatar}
+                name={post.authorName}
+                handle={post.authorHandle}
+                shape={post.authorBadge === "Business" ? "business" : "circle"}
+                className="h-10 w-10"
+              />
+            </Link>
+
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1">
                 <Link
                   href={`/${encodeURIComponent(post.authorHandle)}/profile`}
-                  className="truncate text-sm font-extrabold text-neutral-950 hover:underline"
+                  className="truncate text-[13.5px] font-black tracking-[-0.01em] text-neutral-950 hover:underline"
                 >
                   {post.authorName}
                 </Link>
@@ -612,29 +623,29 @@ export default function PostCard({
                     variant={
                       post.authorBadge === "Business" ? "business" : "creator"
                     }
-                    className="h-[18px] w-[18px]"
+                    className="h-[17px] w-[17px]"
                   />
                 )}
-
-                <span className="text-xs text-neutral-400">
-                  @{post.authorHandle} ·{" "}
-                  <Link
-                    href={postPermalinkPath}
-                    className="hover:text-neutral-700 hover:underline"
-                  >
-                    {post.timestampLabel}
-                  </Link>
-                </span>
               </div>
 
-              {post.audience === "followers" && (
-                <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-600">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold text-neutral-500">
+                <span className="truncate">@{post.authorHandle}</span>
+                {post.audience === "followers" && (
+                  <span className="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[9.5px] font-extrabold text-neutral-600">
                     Followers only
                   </span>
-                </div>
-              )}
+                )}
+              </div>
             </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              href={postPermalinkPath}
+              className="rounded-full border border-neutral-200/80 bg-[#FAFAF8] px-2.5 py-1 text-[10.5px] font-bold text-neutral-500 transition hover:border-amber-300 hover:bg-amber-50 hover:text-neutral-900"
+            >
+              {post.timestampLabel}
+            </Link>
 
             {/* More-Options Menu */}
             <div className="relative">
@@ -642,7 +653,7 @@ export default function PostCard({
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-label="More options"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-neutral-200/70 bg-[#FAFAF8] text-neutral-500 transition hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-900"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </button>
@@ -738,12 +749,13 @@ export default function PostCard({
               )}
             </div>
           </div>
+        </div>
 
-          {/* Caption with clickable hashtags & mentions (clicking opens Video Player for video posts) */}
+          {/* Full-Width Caption with clickable hashtags & mentions */}
           {post.caption && (
             <p
               onClick={canOpenVideoPlayer ? openVideoPlayerPage : undefined}
-              className={`mt-0.5 whitespace-pre-line text-sm leading-snug text-neutral-900 ${
+              className={`mt-2.5 whitespace-pre-line text-[14.5px] leading-[1.52] text-neutral-900 ${
                 canOpenVideoPlayer ? "cursor-pointer" : ""
               }`}
             >
@@ -947,8 +959,8 @@ export default function PostCard({
             )
           )}
 
-          {/* Action Bar: Like, Comment, Repost, Download, Save, Share */}
-          <div className="mt-3 flex max-w-2xl items-center justify-between gap-0.5 text-xs font-semibold text-neutral-500 sm:gap-1.5">
+          {/* Jomvera Floating Pill Action Dock */}
+          <div className="mt-3 flex w-full items-center justify-between gap-0.5 rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] px-1.5 py-1 text-xs font-semibold text-neutral-600 sm:gap-1 sm:px-2.5">
             <button
               type="button"
               aria-pressed={isLiked}
@@ -1055,12 +1067,10 @@ export default function PostCard({
               {downloadError}
             </p>
           )}
-        </div>
-      </div>
 
-      {/* Redesigned Inline Comments Drawer — full-width on mobile, aligned with post column on desktop */}
+      {/* Redesigned Inline Comments Drawer — full-width inside the Jomvera card */}
       {commentsOpen && (
-        <div className="jomvera-comments-panel mt-3.5 overflow-hidden rounded-2xl border border-neutral-200/90 bg-[#FAFAF8] shadow-[0_8px_24px_-16px_rgba(0,0,0,0.14)] sm:ml-14">
+        <div className="jomvera-comments-panel mt-3 overflow-hidden rounded-2xl border border-neutral-200/90 bg-[#FAFAF8] shadow-[0_8px_24px_-16px_rgba(0,0,0,0.14)]">
           {/* Comment Section Header */}
           <div className="flex items-center justify-between gap-2 border-b border-neutral-200/75 px-3.5 py-2.5 sm:px-4">
             <div className="flex items-center gap-2">
@@ -1195,6 +1205,7 @@ export default function PostCard({
           </form>
         </div>
       )}
+      </div>
 
       <SharePostModal
         post={post}

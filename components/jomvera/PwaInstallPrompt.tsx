@@ -168,7 +168,7 @@ export function PwaInstallButton({
       onClick={() =>
         window.dispatchEvent(new CustomEvent("jomvera:trigger-pwa-install"))
       }
-      aria-label="Install Jomvera App"
+      aria-label="Install Jomvera — Discover more and Connect"
       className={
         className ||
         "inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-neutral-950 bg-[#FCBC0C] px-6 py-3.5 text-sm font-extrabold text-neutral-950 shadow-md transition hover:-translate-y-0.5 hover:bg-[#eab00a] disabled:opacity-60"
@@ -279,7 +279,7 @@ export default function PwaInstallPrompt() {
       {bannerVisible && !isInstalled && !guideOpen && (
         <aside
           role="dialog"
-          aria-label="Install Jomvera App"
+          aria-label="Install Jomvera — Discover more and Connect"
           className="fixed bottom-4 left-3 right-3 z-[85] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-amber-200/90 bg-white/95 p-3.5 shadow-[0_20px_50px_-12px_rgba(10,10,15,0.28)] backdrop-blur-xl sm:bottom-5 sm:left-auto sm:right-5 sm:mx-0 sm:w-[24rem]"
         >
           <div className="flex min-w-0 items-center gap-3">
@@ -346,13 +346,13 @@ export default function PwaInstallPrompt() {
                   />
                   <div>
                     <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#A36D00]">
-                      Install Jomvera PWA
+                      Install Jomvera
                     </p>
                     <h3
                       id="jomvera-pwa-guide-title"
                       className="text-lg font-black tracking-tight text-neutral-950"
                     >
-                      Add Jomvera to Your Device
+                      Discover more and Connect
                     </h3>
                   </div>
                 </div>
