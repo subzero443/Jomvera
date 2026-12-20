@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   },
   description:
     "Join Jomvera for campus culture, creator content, short videos, scholarships, remote internships, campus businesses, and meaningful student connections.",
-  applicationName: "Jomvera",
+  applicationName: "Jomvera — Discover more and Connect",
   keywords: [
     "Jomvera",
     "campus social network",
@@ -90,7 +90,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Jomvera",
+    title: "Jomvera — Discover more and Connect",
     statusBarStyle: "default",
   },
 };
