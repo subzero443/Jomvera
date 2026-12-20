@@ -262,7 +262,27 @@ Businesses pay Jomvera to promote their products, services, events, and brands d
            enabled = excluded.enabled,
            updated_at = now();
        ```
-- Likes, comments, reposts, follows, and mentions create persistent notification rows through database triggers. The notification page reads and marks those rows through authenticated API routes. This is in-app notification processing; web push delivery and a separate background worker are not configured.
+- Likes, comments, reposts, follows, and mentions create persistent notification rows through database triggers. The notification page reads and marks those rows through authenticated API routes, while `LiveRealtimeNotifications.tsx` delivers live in-app toasts and Web Push alerts across iPhone PWA, iPad PWA, Android, and Desktop.
+
+### Real-Time Notification Sound & Scheduled Nigerian Pidgin Push Greetings
+
+- **iPhone-Style Alert Chime (`lib/notifications/notification-sound.ts`):**
+  - Synthesizes a crisp tri-tone bell chime (`E5 → G#5 → B5`) using the Web Audio API — no external MP3 files required and works offline in the PWA.
+  - Unlocks audio automatically on the user's first interaction and plays on every real-time activity, message, or feed notification.
+  - Preview anytime via the **Play Sound** button under **Settings → Notifications**.
+  - Service worker (`public/sw.js`) sets `silent: false` explicitly so OS push notifications play sound on delivery (including when offline users turn their mobile data back on).
+- **Daily Ordered Nigerian Pidgin Push Notifications (`app/api/cron/engagement-push/route.ts` & `vercel.json`):**
+  - Scheduled via Vercel Cron with a **12-hour TTL** so users whose data is off receive the alert as soon as they reconnect.
+  - Rotates in exact order every day (**Nigeria Time / WAT = UTC+1**):
+
+| Time (WAT) | UTC Schedule | Focus | Message | Destination |
+| :--- | :--- | :--- | :--- | :--- |
+| **9:00 AM** | `0 8 * * *` | Morning Vibes | *"Good morning o! ☀️ Oya wake up, come dey active on Jomvera — campus gist don start already!"* | `/home` |
+| **2:00 PM** | `0 13 * * *` | Business Sponsored Ads | *"Get business? Make people sabi you! 📣 Oya run Sponsored Ads on Jomvera from ₦2,000 (1 day) — carry your business enter everywhere for campus!"* | `/discover` |
+| **7:00 PM** | `0 18 * * *` | Creator Pro Subscription | *"Oya turn Creator Pro! ⭐ Get your Yellow badge, more followers & start to dey earn on Jomvera with Creator Pro (₦3,500/mo). Oya subscribe!"* | `/subscriptions` |
+| **10:00 PM** | `0 21 * * *` | Night Vibes | *"Before you sleep o! 🌙 Data don on? One last scroll on Jomvera no go kill anybody — oya enter come catch last gist!"* | `/home` |
+
+  - Manual testing (requires `CRON_SECRET` bearer token or an authenticated superadmin session): `GET /api/cron/engagement-push?slot=9am|2pm|7pm|10pm`.
 
 ## Automated Supabase Schema Sync (`pnpm run db:push`)
 
