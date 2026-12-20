@@ -111,9 +111,8 @@ export default function AdminAmbassadorsPanel() {
             </h2>
             <p className="mt-1 text-xs text-neutral-600">
               Approve or reject applicants, email them updates, and download the
-              official printable PDF appointment letter (with Jomvera&apos;s
-              italic <em>J</em> signature on the left and a blank signature line
-              on the right).
+              official printable PDF appointment letter (Nunito font, blank
+              signature lines on both sides for signing).
             </p>
           </div>
           <button
@@ -251,7 +250,7 @@ export default function AdminAmbassadorsPanel() {
                   {app.status === "approved" && (
                     <button
                       type="button"
-                      onClick={() => exportAmbassadorLetterPdf(app)}
+                      onClick={() => void exportAmbassadorLetterPdf(app)}
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2 text-xs font-black text-neutral-950 transition hover:bg-[#e5aa06]"
                     >
                       <Download className="h-3.5 w-3.5" />
