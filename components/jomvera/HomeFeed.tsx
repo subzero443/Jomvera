@@ -12,6 +12,7 @@ import Link from "next/link";
 import AppShell from "@/components/jomvera/AppShell";
 import HomeComposeDialog from "@/components/jomvera/HomeComposeDialog";
 import PostCard from "@/components/jomvera/PostCard";
+import UserAvatar from "@/components/jomvera/UserAvatar";
 import SuggestedCampusPanel from "@/components/jomvera/SuggestedCampusPanel";
 import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import type { ActivePublicProfile } from "@/app/api/profiles/route";
@@ -254,6 +255,14 @@ export default function HomeFeedPage() {
   const [following, setFollowing] = useState<string[]>(() =>
     socialStore.getFollowing()
   );
+  const [followingProfiles, setFollowingProfiles] = useState<
+    Array<{
+      handle: string;
+      fullName: string;
+      avatarUrl?: string;
+      isVerified: boolean;
+    }>
+  >([]);
   const [settings, setSettings] = useState(() => socialStore.getSettings());
   const [unreadCount] = useState(
     () => socialStore.getNotifications().filter((n) => !n.isRead).length
@@ -521,6 +530,46 @@ export default function HomeFeedPage() {
         socialStore.saveSettings(updatedSettings);
         setSettings(updatedSettings);
         setSignedInProfileSynced(true);
+
+        // Sync real accepted Following list from Supabase so Following tab always reflects live follows
+        const resolvedHandle = String(
+          result.profile.handle || updatedSettings.currentUsername || ""
+        )
+          .trim()
+          .toLowerCase();
+        if (resolvedHandle && resolvedHandle !== "member") {
+          const followRes = await fetch(
+            `/api/profiles/${encodeURIComponent(resolvedHandle)}/connections?type=following`,
+            { cache: "no-store" }
+          ).catch(() => null);
+          if (followRes && followRes.ok && active) {
+            const followJson = await followRes.json().catch(() => null);
+            const list = Array.isArray(followJson?.users)
+              ? followJson.users
+              : [];
+            const mapped = list
+              .map((u: Record<string, unknown>) => ({
+                handle: String(u.handle || u.username || "")
+                  .trim()
+                  .toLowerCase(),
+                fullName: String(
+                  u.full_name || u.displayName || u.handle || u.username || ""
+                ).trim(),
+                avatarUrl:
+                  typeof (u.avatar_url || u.avatarUrl) === "string"
+                    ? String(u.avatar_url || u.avatarUrl)
+                    : undefined,
+                isVerified: Boolean(u.is_verified || u.isVerified),
+              }))
+              .filter((p: { handle: string }) => Boolean(p.handle));
+            const remoteHandles = mapped.map(
+              (p: { handle: string }) => p.handle
+            );
+            setFollowingProfiles(mapped);
+            setFollowing(remoteHandles);
+            socialStore.saveFollowing(remoteHandles);
+          }
+        }
       } catch {
         // Ignore transient profile sync errors on home feed
       }
@@ -568,20 +617,22 @@ export default function HomeFeedPage() {
       if (hiddenIds.includes(post.id)) return false;
       if (settings.blockedUsernames.includes(post.authorHandle)) return false;
 
+      const followingLowerSet = new Set(
+        following.map((h) => h.trim().toLowerCase())
+      );
+      const authorLower = post.authorHandle.trim().toLowerCase();
+
       // Never expose private account posts to unauthorized viewers
       if (
         post.isPrivateAuthor &&
-        post.authorHandle !== currentUsername &&
-        !following.includes(post.authorHandle)
+        authorLower !== currentUsername.toLowerCase() &&
+        !followingLowerSet.has(authorLower)
       ) {
         return false;
       }
 
       if (feedTab === "following") {
-        if (
-          !following.includes(post.authorHandle) &&
-          post.authorHandle !== currentUsername
-        ) {
+        if (!followingLowerSet.has(authorLower)) {
           return false;
         }
       }
@@ -1348,6 +1399,39 @@ export default function HomeFeedPage() {
             </div>
           </div>
         )}
+
+      {/* People You Follow Strip (shown inside the Following tab) */}
+      {feedTab === "following" && followingProfiles.length > 0 && (
+        <div className="border-b border-neutral-200/80 bg-white px-3 py-3 sm:px-5">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">
+              Following ({followingProfiles.length})
+            </p>
+            <span className="text-[11px] font-semibold text-neutral-400">
+              Latest posts below
+            </span>
+          </div>
+          <div className="flex gap-3 overflow-x-auto pb-1">
+            {followingProfiles.map((person) => (
+              <Link
+                key={person.handle}
+                href={`/${encodeURIComponent(person.handle)}/profile`}
+                className="flex w-16 shrink-0 flex-col items-center gap-1 text-center transition hover:opacity-85"
+              >
+                <UserAvatar
+                  src={person.avatarUrl}
+                  name={person.fullName || person.handle}
+                  handle={person.handle}
+                  className="h-12 w-12 ring-2 ring-[#FCBC0C]/60"
+                />
+                <span className="w-full truncate text-[10.5px] font-bold text-neutral-800">
+                  {person.fullName.split(" ")[0] || person.handle}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Feed Stream */}
       {paginatedPosts.length === 0 ? (
