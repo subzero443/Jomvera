@@ -757,21 +757,33 @@ export default function PostCard({
           {post.media.length > 0 && (
             <div className="mt-2 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-950">
               {post.contentType === "image" && (
-                <PostMediaImage
-                  src={post.media[0].url}
-                  alt={post.media[0].alt || "Post media"}
-                  className="max-h-96 w-full object-cover"
-                />
+                <Link
+                  href={`${postPermalinkPath}/image?i=0`}
+                  aria-label={`View image by ${post.authorName}`}
+                  className="block cursor-pointer"
+                >
+                  <PostMediaImage
+                    src={post.media[0].url}
+                    alt={post.media[0].alt || "Post media"}
+                    className="max-h-96 w-full object-cover"
+                  />
+                </Link>
               )}
 
               {post.contentType === "carousel" && (
                 <div className="relative">
-                  <PostMediaImage
-                    src={post.media[carouselIdx]?.url || post.media[0].url}
-                    alt={post.media[carouselIdx]?.alt || "Carousel slide"}
-                    className="max-h-96 w-full object-cover"
-                  />
-                  <span className="absolute right-3 top-3 rounded-full bg-neutral-950/75 px-2.5 py-1 text-[11px] font-bold text-white">
+                  <Link
+                    href={`${postPermalinkPath}/image?i=${carouselIdx}`}
+                    aria-label={`View image ${carouselIdx + 1} of ${post.media.length} by ${post.authorName}`}
+                    className="block cursor-pointer"
+                  >
+                    <PostMediaImage
+                      src={post.media[carouselIdx]?.url || post.media[0].url}
+                      alt={post.media[carouselIdx]?.alt || "Carousel slide"}
+                      className="max-h-96 w-full object-cover"
+                    />
+                  </Link>
+                  <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-neutral-950/75 px-2.5 py-1 text-[11px] font-bold tabular-nums text-white">
                     {carouselIdx + 1} / {post.media.length}
                   </span>
 
@@ -779,11 +791,12 @@ export default function PostCard({
                     <>
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setCarouselIdx((prev) =>
                             prev === 0 ? post.media.length - 1 : prev - 1
-                          )
-                        }
+                          );
+                        }}
                         aria-label="Previous image"
                         className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full bg-neutral-950/70 p-1.5 text-white hover:bg-neutral-950"
                       >
@@ -791,11 +804,12 @@ export default function PostCard({
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setCarouselIdx((prev) =>
                             prev === post.media.length - 1 ? 0 : prev + 1
-                          )
-                        }
+                          );
+                        }}
                         aria-label="Next image"
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full bg-neutral-950/70 p-1.5 text-white hover:bg-neutral-950"
                       >
