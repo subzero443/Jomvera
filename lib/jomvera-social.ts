@@ -67,6 +67,7 @@ export interface SocialPost {
   commentsCount: number;
   repostsCount: number;
   sharesCount: number;
+  viewsCount?: number;
   createdAtIso: string;
   timestampLabel: string;
   deletedAt?: string | null;

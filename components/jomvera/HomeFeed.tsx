@@ -72,6 +72,7 @@ type FeedPostRow = {
   comments_count: number;
   reposts_count: number;
   shares_count: number;
+  views_count?: number;
   created_at: string;
   deleted_at: string | null;
   expires_at?: string | null;
@@ -206,6 +207,7 @@ function mapFeedPost(row: FeedPostRow): SocialPost {
     commentsCount: row.comments_count || 0,
     repostsCount: row.reposts_count || 0,
     sharesCount: row.shares_count || 0,
+    viewsCount: Number(row.views_count || 0),
     createdAtIso: row.created_at,
     timestampLabel,
     deletedAt: row.deleted_at,

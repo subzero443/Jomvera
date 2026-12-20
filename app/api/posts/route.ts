@@ -212,7 +212,7 @@ export async function GET(request: NextRequest) {
     let postsQuery = postReader
       .from("posts")
       .select(
-        "id, author_id, pillar, content_type, content, media_url, media_type, media_items, hashtags, mentions, likes_count, comments_count, reposts_count, shares_count, is_sponsored, sponsor_meta, target_campus, storage_provider, storage_path, expires_at, expired_at, deletion_status, deleted_at, created_at, author:profiles!posts_author_id_fkey(full_name, handle, avatar_url, is_verified, subscription_tier, campus, is_private)",
+        "id, author_id, pillar, content_type, content, media_url, media_type, media_items, hashtags, mentions, likes_count, comments_count, reposts_count, shares_count, views_count, is_sponsored, sponsor_meta, target_campus, storage_provider, storage_path, expires_at, expired_at, deletion_status, deleted_at, created_at, author:profiles!posts_author_id_fkey(full_name, handle, avatar_url, is_verified, subscription_tier, campus, is_private)",
         { count: "exact" }
       )
       .is("deleted_at", null)

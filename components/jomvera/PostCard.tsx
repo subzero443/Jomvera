@@ -34,6 +34,7 @@ import {
   Share2,
   MoreHorizontal,
   ChevronLeft,
+  Eye,
   SmilePlus,
   ChevronRight,
   Flag,
@@ -269,12 +270,87 @@ export default function PostCard({
   };
   const [shareOpen, setShareOpen] = useState(false);
   const [localSharesDelta, setLocalSharesDelta] = useState(0);
+  const [viewsCount, setViewsCount] = useState<number>(() =>
+    Math.max(0, Number(post.viewsCount || 0))
+  );
+  const viewTrackedRef = React.useRef(false);
   const [downloading, setDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [downloadError, setDownloadError] = useState("");
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const cardRef = React.useRef<HTMLElement>(null);
   const impressionTrackedRef = React.useRef(false);
+
+  // Track a single view per browser session when the post card becomes visible
+  React.useEffect(() => {
+    if (viewTrackedRef.current || post.isSponsored) return;
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        post.id
+      )
+    ) {
+      return;
+    }
+    const node = cardRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+
+    const storageKey = "jomvera_viewed_posts_v1";
+    const readViewedSet = (): Set<string> => {
+      try {
+        const raw = window.sessionStorage.getItem(storageKey);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch {
+        return new Set();
+      }
+    };
+
+    if (readViewedSet().has(post.id)) {
+      viewTrackedRef.current = true;
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        if (viewTrackedRef.current) return;
+        viewTrackedRef.current = true;
+        observer.disconnect();
+
+        try {
+          const set = readViewedSet();
+          set.add(post.id);
+          window.sessionStorage.setItem(
+            storageKey,
+            JSON.stringify(Array.from(set).slice(-300))
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
+
+        void fetch(`/api/posts/${encodeURIComponent(post.id)}/interactions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "view" }),
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data: { viewsCount?: number } | null) => {
+            if (data && typeof data.viewsCount === "number") {
+              setViewsCount(data.viewsCount);
+            } else {
+              setViewsCount((prev) => prev + 1);
+            }
+          })
+          .catch(() => {
+            // Non-blocking view telemetry
+          });
+      },
+      { threshold: 0.45 }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [post.id, post.isSponsored]);
   const [videoMuted, setVideoMuted] = useState(true);
   const [videoCurrentTime, setVideoCurrentTime] = useState(0);
   const [videoDuration, setVideoDuration] = useState(
@@ -521,7 +597,7 @@ export default function PostCard({
 
         <div className="min-w-0 flex-1">
           {/* Header Row */}
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <Link
@@ -566,7 +642,7 @@ export default function PostCard({
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-label="More options"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </button>
@@ -667,7 +743,7 @@ export default function PostCard({
           {post.caption && (
             <p
               onClick={canOpenVideoPlayer ? openVideoPlayerPage : undefined}
-              className={`mt-1 whitespace-pre-line text-sm leading-relaxed text-neutral-900 ${
+              className={`mt-0.5 whitespace-pre-line text-sm leading-snug text-neutral-900 ${
                 canOpenVideoPlayer ? "cursor-pointer" : ""
               }`}
             >
@@ -925,35 +1001,19 @@ export default function PostCard({
 
             <button
               type="button"
-              onClick={() => void handleDownloadPost()}
-              disabled={downloading}
-              aria-label={
-                isImagePost
-                  ? "Download branded image"
-                  : "Download branded post card"
-              }
-              title={
-                isImagePost
-                  ? "Download with Jomvera watermark"
-                  : "Download as branded Jomvera card"
-              }
-              className={`jomvera-action-btn jomvera-btn-download inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-1 py-1.5 sm:flex-initial sm:gap-1.5 sm:px-2.5 ${
-                downloaded ? "is-active" : ""
-              } disabled:opacity-50`}
+              onClick={() => router.push(postPermalinkPath)}
+              aria-label={`${viewsCount} ${viewsCount === 1 ? "view" : "views"}`}
+              title={`${viewsCount.toLocaleString()} ${viewsCount === 1 ? "view" : "views"}`}
+              className="jomvera-action-btn inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-1 py-1.5 text-neutral-500 transition hover:bg-amber-50 hover:text-[#A36D00] sm:flex-initial sm:gap-1.5 sm:px-2.5"
             >
-              {downloading ? (
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-              ) : downloaded ? (
-                <Check className="h-4 w-4 shrink-0" />
-              ) : (
-                <Download className="h-4 w-4 shrink-0" />
-              )}
-              <span className="hidden md:inline">
-                {downloading
-                  ? "Saving..."
-                  : downloaded
-                    ? "Downloaded"
-                    : "Download"}
+              <Eye className="h-4 w-4 shrink-0" />
+              <span className="tabular-nums text-[11px] font-bold">
+                {viewsCount >= 1000
+                  ? `${(viewsCount / 1000).toFixed(viewsCount >= 10000 ? 0 : 1)}K`
+                  : viewsCount}{" "}
+                <span className="hidden sm:inline">
+                  {viewsCount === 1 ? "View" : "Views"}
+                </span>
               </span>
             </button>
 

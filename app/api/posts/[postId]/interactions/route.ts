@@ -81,6 +81,38 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
 
 export async function POST(request: NextRequest, { params }: RouteContext) {
   try {
+    const { postId } = await params;
+    const body = await request.json();
+    const action = body.action;
+
+    // Public-safe view tracking (once per session per post on client)
+    if (action === "view") {
+      if (!UUID_REGEX.test(postId)) {
+        return NextResponse.json(
+          { error: "Invalid post id." },
+          { status: 400 }
+        );
+      }
+      const admin = createAdminClient();
+      const { data: current } = await admin
+        .from("posts")
+        .select("id, views_count")
+        .eq("id", postId)
+        .maybeSingle();
+
+      if (!current) {
+        return NextResponse.json({ error: "Post not found." }, { status: 404 });
+      }
+
+      const nextViews = Number(current.views_count || 0) + 1;
+      await admin
+        .from("posts")
+        .update({ views_count: nextViews })
+        .eq("id", postId);
+
+      return NextResponse.json({ success: true, viewsCount: nextViews });
+    }
+
     const supabase = await createClient();
     const {
       data: { user },
@@ -90,10 +122,6 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-
-    const { postId } = await params;
-    const body = await request.json();
-    const action = body.action;
 
     const admin = createAdminClient();
     const { data: postRow } = await admin
