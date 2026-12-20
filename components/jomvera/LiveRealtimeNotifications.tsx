@@ -3,6 +3,10 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import {
+  playJomveraNotificationSound,
+  unlockJomveraNotificationSound,
+} from "@/lib/notifications/notification-sound";
 import { Bell, BellRing, MessageCircle, Sparkles, X } from "lucide-react";
 
 const PUSH_DISMISSED_KEY = "jomvera_live_alerts_dismissed_v1";
@@ -174,6 +178,7 @@ function LiveRealtimeNotificationsInner() {
       }
 
       setLiveToast(item);
+      playJomveraNotificationSound();
       if (toastTimerRef.current) {
         window.clearTimeout(toastTimerRef.current);
       }
@@ -652,6 +657,31 @@ function LiveRealtimeNotificationsInner() {
       }
     };
   }, [isAdminRoute, triggerLiveAlert]);
+
+  useEffect(() => {
+    const unlock = () => unlockJomveraNotificationSound();
+    const handleTestSound = () => {
+      unlockJomveraNotificationSound();
+      triggerLiveAlert({
+        id: `test-sound-${Date.now()}`,
+        title: "Evening vibes! 🌆",
+        body: "Data don on? Oya come dey active on Jomvera — notification sound is working!",
+        url: "/home",
+        kind: "activity",
+      });
+    };
+    window.addEventListener("pointerdown", unlock, { passive: true });
+    window.addEventListener("keydown", unlock, { passive: true });
+    window.addEventListener("jomvera:test-notification-sound", handleTestSound);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      window.removeEventListener(
+        "jomvera:test-notification-sound",
+        handleTestSound
+      );
+    };
+  }, [triggerLiveAlert]);
 
   if (isAdminRoute) return null;
 

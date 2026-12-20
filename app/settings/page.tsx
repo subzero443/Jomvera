@@ -1230,6 +1230,27 @@ export default function SettingsPage() {
               </div>
             ))}
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-4 py-3">
+            <div>
+              <p className="text-xs font-extrabold text-neutral-950">
+                iPhone-Style Alert Chime
+              </p>
+              <p className="text-[11px] font-medium text-neutral-600">
+                Plays automatically on live activity &amp; scheduled daily vibes (9 AM, 2 PM, 7 PM, 10 PM WAT).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent("jomvera:test-notification-sound")
+                )
+              }
+              className="cursor-pointer rounded-full bg-[#FCBC0C] px-4 py-2 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#e5aa06] active:scale-95"
+            >
+              Test Sound
+            </button>
+          </div>
         </section>
 
         {/* 6. Password & Security */}
