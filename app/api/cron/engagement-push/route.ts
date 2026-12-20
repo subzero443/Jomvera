@@ -7,26 +7,30 @@ type EngagementSlot = "9am" | "2pm" | "7pm" | "10pm";
 
 const PIDGIN_MESSAGES: Record<
   EngagementSlot,
-  { title: string; body: string; url: string }
+  { order: number; title: string; body: string; url: string }
 > = {
   "9am": {
+    order: 1,
     title: "Good morning o! ☀️",
     body: "Oya wake up, come dey active on Jomvera — campus gist don start already!",
     url: "/home",
   },
   "2pm": {
-    title: "Afternoon break! 🍛",
-    body: "No chop alone o! Oya enter Jomvera come see wetin dey sup for street right now!",
-    url: "/home",
+    order: 2,
+    title: "Get business? Make people sabi you! 📣",
+    body: "Oya run Sponsored Ads on Jomvera from ₦2,000 (1 day) — carry your business enter everywhere for campus!",
+    url: "/discover",
   },
   "7pm": {
-    title: "Evening vibes! 🌆",
-    body: "Data don on? Oya come dey active on Jomvera, trending posts & gist dey wait you!",
-    url: "/home",
+    order: 3,
+    title: "Oya turn Creator Pro! ⭐",
+    body: "Get your Yellow badge, more followers & start to dey earn on Jomvera with Creator Pro (₦3,500/mo). Oya subscribe!",
+    url: "/subscriptions",
   },
   "10pm": {
+    order: 4,
     title: "Before you sleep o! 🌙",
-    body: "One last scroll on Jomvera no go kill anybody — oya enter come catch last gist!",
+    body: "Data don on? One last scroll on Jomvera no go kill anybody — oya enter come catch last gist!",
     url: "/home",
   },
 };
