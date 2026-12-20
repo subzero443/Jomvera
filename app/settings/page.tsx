@@ -1248,7 +1248,7 @@ export default function SettingsPage() {
               }
               className="cursor-pointer rounded-full bg-[#FCBC0C] px-4 py-2 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#e5aa06] active:scale-95"
             >
-              Test Sound
+              Play Sound
             </button>
           </div>
         </section>
