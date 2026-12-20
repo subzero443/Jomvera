@@ -495,7 +495,8 @@ html.dark body {
 }
 
 /* Canvas & Surfaces */
-html.dark [class~="bg-[#FAFAF8]"] {
+html.dark [class~="bg-[#FAFAF8]"],
+html.dark [class~="bg-[#F3F2EE]"] {
   background-color: #09090b !important;
 }
 
@@ -546,6 +547,12 @@ html.dark [class~="bg-neutral-200"] {
 html.dark [class~="bg-neutral-950"] {
   background-color: #1d1d24 !important;
   border-color: #30303b !important;
+}
+
+/* Sponsored post cards in dark mode — override light gradient stops */
+html.dark .jomvera-sponsored-post {
+  background-image: linear-gradient(180deg, #1b1810 0%, #121216 42%, #121216 100%) !important;
+  border-color: rgba(252, 188, 12, 0.35) !important;
 }
 
 /* Warm Gold Accents (covers all opacity variants like bg-amber-50/25, /40, /70, /80, /90) */
