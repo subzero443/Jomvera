@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CommentThreadItem from "@/components/jomvera/CommentThreadItem";
+import UserAvatar from "@/components/jomvera/UserAvatar";
+import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import type { PostCommentItem } from "@/lib/jomvera-social";
 import {
   ChevronLeft,
@@ -23,6 +25,8 @@ interface PostImageViewerProps {
   postId: string;
   authorName: string;
   authorHandle: string;
+  authorAvatar?: string;
+  authorBadge?: "Verified" | "Business" | "Creator Pro" | null;
   caption?: string;
   images: ViewerImageItem[];
   initialIndex?: number;
@@ -35,6 +39,8 @@ export default function PostImageViewer({
   postId,
   authorName,
   authorHandle,
+  authorAvatar = "",
+  authorBadge = null,
   caption,
   images,
   initialIndex = 0,
@@ -194,18 +200,6 @@ export default function PostImageViewer({
               <ChevronLeft className="-ml-0.5 h-5 w-5 stroke-[2.6]" />
               <span className="hidden sm:inline">Back</span>
             </button>
-
-            <Link
-              href={`/${encodeURIComponent(authorHandle)}/profile`}
-              className="min-w-0 truncate"
-            >
-              <p className="truncate text-xs font-extrabold leading-tight text-white sm:text-sm">
-                {authorName}
-              </p>
-              <p className="truncate text-[11px] font-semibold text-white/60">
-                @{authorHandle}
-              </p>
-            </Link>
           </div>
 
           {/* Upper-Right Image Count Badge */}
@@ -253,64 +247,100 @@ export default function PostImageViewer({
             </button>
           </>
         )}
-      </main>
+        {/* Floating Bottom-Right Comment Button (exact VideoPlayerView style) */}
+        <div className="absolute bottom-4 right-3 z-20 flex flex-col items-center gap-3 sm:bottom-6 sm:right-5">
+          <button
+            type="button"
+            onClick={() => setCommentsOpen(true)}
+            aria-label="Open comments"
+            title="Comments"
+            className="group flex cursor-pointer flex-col items-center gap-1 active:scale-95"
+          >
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] backdrop-blur-2xl transition-all duration-200 group-hover:scale-110 group-hover:-translate-y-0.5 group-hover:border-sky-400/70 group-hover:bg-sky-500/30 group-hover:text-sky-200 sm:h-11 sm:w-11">
+              <MessageCircle className="h-5 w-5" />
+            </span>
+            <span className="text-[11px] font-extrabold tabular-nums text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
+              {displayCount}
+            </span>
+          </button>
+        </div>
 
-      {/* Bottom Transparent Glass Bar: Thumbnails · Caption · Replies Trigger */}
-      <footer className="border-t border-white/12 bg-neutral-900/65 px-4 pb-4 pt-3 backdrop-blur-2xl sm:px-6">
-        <div className="mx-auto flex max-w-3xl flex-col items-center gap-2.5">
-          {total > 1 && (
-            <div className="flex max-w-full items-center gap-2 overflow-x-auto pb-1">
-              {images.map((img, idx) => (
-                <button
-                  key={`${img.url}-${idx}`}
-                  type="button"
-                  onClick={() => setCurrentIndex(idx)}
-                  aria-label={`View image ${idx + 1} of ${total}`}
-                  className={`relative h-11 w-11 shrink-0 cursor-pointer overflow-hidden rounded-lg transition ${
-                    idx === currentIndex
-                      ? "ring-2 ring-[#FCBC0C] opacity-100 scale-105"
-                      : "opacity-55 hover:opacity-85"
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={img.url}
-                    alt={img.alt || `Thumbnail ${idx + 1}`}
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              ))}
+        {/* Bottom-Left Author Avatar, Name, Verified Tick, @handle & Frosted Caption (exact VideoPlayerView style) */}
+        <div className="pointer-events-none absolute bottom-4 left-3 right-20 z-20 sm:bottom-6 sm:left-5 sm:right-24">
+          <div className="pointer-events-auto max-w-lg space-y-2">
+            <div className="flex items-center gap-2.5">
+              <Link
+                href={`/${encodeURIComponent(authorHandle)}/profile`}
+                className="shrink-0"
+              >
+                <UserAvatar
+                  src={authorAvatar}
+                  name={authorName}
+                  handle={authorHandle}
+                  shape={authorBadge === "Business" ? "business" : "circle"}
+                  className="h-9 w-9 ring-2 ring-white/40"
+                  textClassName="text-xs"
+                />
+              </Link>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <Link
+                    href={`/${encodeURIComponent(authorHandle)}/profile`}
+                    className="truncate text-sm font-black tracking-tight text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] hover:text-neutral-200"
+                  >
+                    {authorName}
+                  </Link>
+                  {authorBadge && (
+                    <VerifiedTick
+                      variant={
+                        authorBadge === "Business" ? "business" : "creator"
+                      }
+                      className="h-4 w-4 shrink-0 drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)]"
+                    />
+                  )}
+                </div>
+                <p className="truncate text-xs font-bold text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
+                  @{authorHandle}
+                </p>
+              </div>
             </div>
-          )}
 
-          {caption && (
-            <p className="line-clamp-2 max-w-xl text-center text-xs leading-relaxed text-white/85 sm:text-sm">
-              {caption}
-            </p>
-          )}
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setCommentsOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-extrabold text-white backdrop-blur-xl transition hover:border-white/35 hover:bg-white/20 active:scale-95"
-            >
-              <MessageCircle className="h-4 w-4 text-sky-300" />
-              <span>Replies</span>
-              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-black tabular-nums">
-                {displayCount}
-              </span>
-            </button>
-
-            <Link
-              href={postPath}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-800/75 px-4 py-2 text-xs font-bold text-white/85 backdrop-blur-xl transition hover:bg-white hover:text-neutral-950"
-            >
-              <span>Open Post</span>
-            </Link>
+            {caption && (
+              <p className="max-h-16 overflow-y-auto whitespace-pre-line rounded-2xl border border-white/10 bg-neutral-900/24 px-3.5 py-2 text-xs leading-relaxed text-white/95 backdrop-blur-md sm:text-[13px]">
+                {caption}
+              </p>
+            )}
           </div>
         </div>
-      </footer>
+      </main>
+
+      {/* Bottom Thumbnail Strip (shown only for multi-image carousels) */}
+      {total > 1 && (
+        <footer className="border-t border-white/12 bg-neutral-900/65 px-4 py-2.5 backdrop-blur-2xl sm:px-6">
+          <div className="mx-auto flex max-w-3xl items-center justify-center gap-2 overflow-x-auto pb-0.5">
+            {images.map((img, idx) => (
+              <button
+                key={`${img.url}-${idx}`}
+                type="button"
+                onClick={() => setCurrentIndex(idx)}
+                aria-label={`View image ${idx + 1} of ${total}`}
+                className={`relative h-11 w-11 shrink-0 cursor-pointer overflow-hidden rounded-lg transition ${
+                  idx === currentIndex
+                    ? "ring-2 ring-[#FCBC0C] opacity-100 scale-105"
+                    : "opacity-55 hover:opacity-85"
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={img.url}
+                  alt={img.alt || `Thumbnail ${idx + 1}`}
+                  className="h-full w-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        </footer>
+      )}
 
       {/* Transparent Glass Comments / Replies Drawer (matches VideoPlayerView) */}
       {commentsOpen && (

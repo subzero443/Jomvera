@@ -99,6 +99,8 @@ async function PostImageViewContent({
       postId={post.id}
       authorName={post.authorName}
       authorHandle={post.authorHandle}
+      authorAvatar={post.authorAvatar}
+      authorBadge={post.authorBadge || null}
       caption={post.caption}
       images={images}
       initialIndex={initialIndex}
