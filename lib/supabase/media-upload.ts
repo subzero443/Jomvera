@@ -75,6 +75,84 @@ export async function uploadMediaFile(
     }
   }
 
+  // Direct-to-Supabase signed upload for MP4 videos (bypasses Vercel's ~4.5 MB body limit so full 30 MB videos succeed)
+  if (isVideo) {
+    const signRes = await fetch("/api/media/upload/signed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fileName: file.name || "video.mp4",
+        contentType: file.type,
+        sizeBytes: file.size,
+        storagePath,
+        durationSeconds: options.durationSeconds,
+      }),
+    });
+
+    const signData = (await signRes.json().catch(() => ({}))) as {
+      signedUrl?: string;
+      publicUrl?: string;
+      storagePath?: string;
+      provider?: MediaProviderName;
+      sizeBytes?: number;
+      contentType?: string;
+      durationSeconds?: number;
+      error?: string;
+    };
+
+    if (!signRes.ok || !signData.signedUrl || !signData.publicUrl) {
+      throw new Error(
+        signData.error ||
+          `Unable to prepare video upload (status ${signRes.status}).`
+      );
+    }
+
+    const signedUrl = signData.signedUrl;
+    const publicUrl = signData.publicUrl;
+    const resolvedPath = signData.storagePath || storagePath;
+
+    return new Promise<UploadedMediaResponse>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", signedUrl, true);
+      xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          onProgress(event.loaded, event.total);
+        }
+      };
+
+      xhr.onerror = () => {
+        reject(
+          new Error("Network error while uploading video to Supabase Storage.")
+        );
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress(file.size, file.size);
+          resolve({
+            url: publicUrl,
+            storagePath: resolvedPath,
+            provider: signData.provider || "supabase",
+            sizeBytes: signData.sizeBytes || file.size,
+            contentType: signData.contentType || file.type || "video/mp4",
+            durationSeconds:
+              signData.durationSeconds ?? options.durationSeconds,
+          });
+        } else {
+          reject(
+            new Error(
+              `Video upload to storage failed with status ${xhr.status}.`
+            )
+          );
+        }
+      };
+
+      xhr.send(file);
+    });
+  }
+
   const formData = new FormData();
   formData.append("file", file);
   formData.append("storagePath", storagePath);
