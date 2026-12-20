@@ -398,7 +398,7 @@ async function tryCompressMp4InBrowser(
 }
 
 /**
- * Validates MP4 (H.264), duration <= 30s, file size <= 15MB,
+ * Validates MP4 (H.264), duration <= 30s, file size <= 30MB,
  * generates a lightweight video thumbnail, and compresses when practical.
  */
 export async function inspectAndPrepareVideoFile(
@@ -415,7 +415,7 @@ export async function inspectAndPrepareVideoFile(
     );
   }
 
-  // Reject massively oversized files immediately (> 45 MB cannot practically fit 15 MB)
+  // Reject massively oversized files immediately (> 90 MB cannot practically fit 30 MB)
   if (file.size > MEDIA_CONFIG.video.maxSizeBytes * 3) {
     throw new Error(
       `Video is ${formatFileSize(file.size)}. Maximum allowed video size is ${MEDIA_CONFIG.video.maxSizeMB} MB.`
@@ -464,7 +464,7 @@ export async function inspectAndPrepareVideoFile(
     if (finalFile.size > MEDIA_CONFIG.video.maxSizeBytes) {
       if (thumb?.previewUrl) URL.revokeObjectURL(thumb.previewUrl);
       throw new Error(
-        `Video is ${formatFileSize(finalFile.size)}. Maximum allowed video size is ${MEDIA_CONFIG.video.maxSizeMB} MB. Trim or compress it below 15 MB and try again.`
+        `Video is ${formatFileSize(finalFile.size)}. Maximum allowed video size is ${MEDIA_CONFIG.video.maxSizeMB} MB. Trim or compress it below ${MEDIA_CONFIG.video.maxSizeMB} MB and try again.`
       );
     }
 

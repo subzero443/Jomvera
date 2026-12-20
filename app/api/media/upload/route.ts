@@ -16,7 +16,7 @@ function isSafeOwnedPath(userId: string, rawPath: string): boolean {
  * Enforces server-side:
  *  - Auth (only registered signed-in users)
  *  - Image MIME + 5 MB cap
- *  - MP4 (H.264) MIME + binary container/codec check + 15 MB cap + 30s duration cap
+ *  - MP4 (H.264) MIME + binary container/codec check + 30 MB cap + 30s duration cap
  *  - 1 GB storage capacity guard via MediaStorageProvider
  */
 export async function POST(request: NextRequest) {

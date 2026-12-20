@@ -1200,7 +1200,7 @@ export default function HomeComposeDialog({
               type="button"
               disabled={publishing || preparingMedia}
               onClick={() => videoInputRef.current?.click()}
-              title="Add MP4 video (max 15 MB · 30s)"
+              title="Add MP4 video (max 30 MB · 30s)"
               aria-label="Add video"
               className={`group inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-extrabold transition-all duration-150 active:scale-95 cursor-pointer disabled:opacity-40 ${
                 hasVideo

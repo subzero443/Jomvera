@@ -72,9 +72,9 @@ export const MEDIA_CONFIG = {
   },
   video: {
     enabled: true,
-    /** Temporary cap to protect our 1 GB Supabase Storage capacity. */
-    maxSizeMB: 15,
-    maxSizeBytes: 15 * 1024 * 1024,
+    /** Cap for video uploads stored in Supabase Storage (30 MB). */
+    maxSizeMB: 30,
+    maxSizeBytes: 30 * 1024 * 1024,
     maxDurationSeconds: 30,
     acceptedMimeTypes: ["video/mp4"] as readonly string[],
     acceptedCodecsLabel: "MP4 (H.264)",
@@ -111,8 +111,8 @@ export const MEDIA_CONFIG = {
   sponsoredAds: {
     imageMaxSizeMB: 5,
     imageMaxSizeBytes: 5 * 1024 * 1024,
-    videoMaxSizeMB: 25,
-    videoMaxSizeBytes: 25 * 1024 * 1024,
+    videoMaxSizeMB: 30,
+    videoMaxSizeBytes: 30 * 1024 * 1024,
     acceptedImageMimeTypes: [
       "image/jpeg",
       "image/png",
