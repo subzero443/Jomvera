@@ -13,6 +13,9 @@ import { useSearchParams } from "next/navigation";
 import AppShell from "@/components/jomvera/AppShell";
 import UserAvatar from "@/components/jomvera/UserAvatar";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
+import CommentStickerPicker, {
+  parseCommentStickers,
+} from "@/components/jomvera/CommentStickerPicker";
 import { socialStore } from "@/lib/jomvera-store";
 import {
   decryptChatMessage,
@@ -38,6 +41,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Sticker,
   Store,
   UserCheck,
   UserPlus,
@@ -214,6 +218,10 @@ function MessagesContent() {
   // iPhone-style Photo / Video attachment state
   const mediaInputRef = useRef<HTMLInputElement | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [stickerPickerOpen, setStickerPickerOpen] = useState(false);
+  const [pendingStickerUrl, setPendingStickerUrl] = useState<string | null>(
+    null
+  );
   const [pendingMedia, setPendingMedia] = useState<{
     url: string;
     type: "image" | "video";
@@ -712,14 +720,21 @@ function MessagesContent() {
       return;
     }
 
-    const plainText = draft.trim();
+    const trimmedDraft = draft.trim();
+    const stickerPart = pendingStickerUrl
+      ? `[sticker:${pendingStickerUrl}]`
+      : "";
+    const plainText = [trimmedDraft, stickerPart].filter(Boolean).join("\n");
     if (!plainText && !pendingMedia) return;
 
     const attachment = pendingMedia;
+    const attachedSticker = pendingStickerUrl;
     setSending(true);
     setErrorMsg("");
     setDraft("");
     setPendingMedia(null);
+    setPendingStickerUrl(null);
+    setStickerPickerOpen(false);
 
     try {
       const encrypted = plainText
@@ -739,7 +754,8 @@ function MessagesContent() {
       });
       const data = await res.json();
       if (!res.ok || !data.message) {
-        setDraft(plainText);
+        setDraft(trimmedDraft);
+        if (attachedSticker) setPendingStickerUrl(attachedSticker);
         if (attachment) setPendingMedia(attachment);
         throw new Error(data.error || "Unable to send message.");
       }
@@ -781,7 +797,9 @@ function MessagesContent() {
   const isOfficialSelected = selectedChat === OFFICIAL_JOMVERA_CHAT_ID;
   const canSend =
     followState.isMutualFollow &&
-    (draft.trim().length > 0 || Boolean(pendingMedia)) &&
+    (draft.trim().length > 0 ||
+      Boolean(pendingMedia) ||
+      Boolean(pendingStickerUrl)) &&
     !sending &&
     !uploadingMedia &&
     !unauthenticated;
@@ -1023,7 +1041,19 @@ function MessagesContent() {
                                 )}
                               </span>
                             )}
-                            <span className="truncate">{conv.lastMessage}</span>
+                            <span className="truncate">
+                              {(() => {
+                                const parsed = parseCommentStickers(
+                                  conv.lastMessage || ""
+                                );
+                                if (parsed.stickerUrls.length === 0) {
+                                  return conv.lastMessage;
+                                }
+                                return parsed.text
+                                  ? `${parsed.text} · Sticker`
+                                  : "Sticker";
+                              })()}
+                            </span>
                           </p>
                           {waitingForMe ? (
                             <span className="shrink-0 rounded-full bg-[#FCBC0C] px-2 py-0.5 text-[9px] font-black uppercase text-neutral-950">
@@ -1442,10 +1472,12 @@ function MessagesContent() {
                         messages.map((msg, idx) => {
                           const displayBody =
                             msg.decryptedContent ?? msg.content;
+                          const { text: bodyText, stickerUrls } =
+                            parseCommentStickers(displayBody || "");
                           const hideAutoLabel =
                             Boolean(msg.mediaUrl) &&
-                            (displayBody === "📷 Photo" ||
-                              displayBody === "🎥 Video");
+                            (bodyText === "📷 Photo" ||
+                              bodyText === "🎥 Video");
 
                           const currentDateKey = getDateKey(msg.createdAt);
                           const prevDateKey =
@@ -1506,9 +1538,35 @@ function MessagesContent() {
                                   )}
 
                                   <div className="px-3.5 py-2.5">
-                                    {!hideAutoLabel && displayBody && (
+                                    {stickerUrls.length > 0 && (
+                                      <div
+                                        className={`flex flex-wrap gap-2 ${
+                                          !hideAutoLabel && bodyText
+                                            ? "mb-1.5"
+                                            : ""
+                                        }`}
+                                      >
+                                        {stickerUrls.map((stickerUrl) => (
+                                          <a
+                                            key={stickerUrl}
+                                            href={stickerUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="block"
+                                          >
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img
+                                              src={stickerUrl}
+                                              alt="Chat sticker"
+                                              className="max-h-36 max-w-36 rounded-xl object-contain"
+                                            />
+                                          </a>
+                                        ))}
+                                      </div>
+                                    )}
+                                    {!hideAutoLabel && bodyText && (
                                       <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.45] tracking-[-0.01em]">
-                                        {displayBody}
+                                        {bodyText}
                                       </p>
                                     )}
                                     <div
@@ -1585,6 +1643,37 @@ function MessagesContent() {
                       </div>
                     )}
 
+                    <CommentStickerPicker
+                      compact
+                      isOpen={stickerPickerOpen}
+                      onClose={() => setStickerPickerOpen(false)}
+                      onStickerUploaded={(url) => {
+                        setPendingStickerUrl(url);
+                      }}
+                    />
+
+                    {pendingStickerUrl && (
+                      <div className="mb-2 inline-flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50/90 px-2.5 py-1.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={pendingStickerUrl}
+                          alt="Sticker preview"
+                          className="h-10 w-10 rounded-lg object-contain"
+                        />
+                        <span className="text-[11px] font-extrabold text-neutral-900">
+                          Sticker attached
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPendingStickerUrl(null)}
+                          aria-label="Remove attached sticker"
+                          className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-white text-neutral-500 transition hover:bg-neutral-200 hover:text-neutral-900"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )}
+
                     <input
                       ref={mediaInputRef}
                       type="file"
@@ -1611,6 +1700,22 @@ function MessagesContent() {
                         ) : (
                           <ImagePlus className="h-4 w-4" />
                         )}
+                      </button>
+
+                      {/* Gold Yellow Stickers Upload Button */}
+                      <button
+                        type="button"
+                        disabled={sending || unauthenticated}
+                        onClick={() => setStickerPickerOpen((prev) => !prev)}
+                        aria-label="Upload sticker"
+                        title="Send sticker (.WEBP / PNG / GIF)"
+                        className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition active:scale-95 disabled:opacity-50 ${
+                          stickerPickerOpen || pendingStickerUrl
+                            ? "border-[#C98E00] bg-[#FCBC0C] text-neutral-950 ring-2 ring-[#FCBC0C]/40"
+                            : "border-[#EAB308] bg-[#FCBC0C] text-neutral-950 hover:bg-[#e5aa06]"
+                        }`}
+                      >
+                        <Sticker className="h-4 w-4" />
                       </button>
 
                       {/* iPhone Pill Input with Embedded Enter / Send Button Inside */}

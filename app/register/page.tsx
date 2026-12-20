@@ -33,7 +33,9 @@ function RegisterForm() {
   const [phone, setPhone] = useState("");
   const [campus, setCampus] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [enteringAccount, setEnteringAccount] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -46,6 +48,12 @@ function RegisterForm() {
     e.preventDefault();
     setErrorMsg("");
     setSuccessMsg("");
+
+    if (password !== confirmPassword) {
+      setErrorMsg("Passwords do not match. Please re-enter your password.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -249,6 +257,54 @@ function RegisterForm() {
                 )}
               </button>
             </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="registration-confirm-password"
+              className="block text-xs font-bold text-neutral-700 mb-1.5"
+            >
+              Confirm Password
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
+              <input
+                id="registration-confirm-password"
+                type={showConfirmPassword ? "text" : "password"}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter your password"
+                className={`jomvera-auth-input w-full rounded-xl border bg-neutral-50 pl-10 pr-11 py-3 text-sm text-neutral-900 outline-none focus:bg-white transition ${
+                  confirmPassword.length > 0 && password !== confirmPassword
+                    ? "border-rose-400 focus:border-rose-600"
+                    : "border-neutral-200 focus:border-neutral-950"
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                aria-label={
+                  showConfirmPassword
+                    ? "Hide confirm password"
+                    : "Show confirm password"
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-neutral-400 hover:text-neutral-700"
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+            {confirmPassword.length > 0 && password !== confirmPassword && (
+              <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                Passwords do not match.
+              </p>
+            )}
           </div>
 
           <button
