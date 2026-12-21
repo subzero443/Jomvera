@@ -2,11 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "pnpm install",
-  "buildCommand": "pnpm run build",
-  "crons": [
-    {
-      "path": "/api/cron/engagement-push?mode=hourly",
-      "schedule": "0 * * * *"
-    }
-  ]
+  "buildCommand": "pnpm run build"
 }
