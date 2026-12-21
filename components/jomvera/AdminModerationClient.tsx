@@ -3224,15 +3224,38 @@ export default function AdminModerationClient({
             onClick={(e) => e.stopPropagation()}
             className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xl"
           >
-            {/* Cover Banner */}
-            <div className="relative h-28 bg-neutral-950">
+            {/* Cover Banner — full clarity with View Cover link */}
+            <div className="relative h-40 bg-neutral-900 sm:h-48">
+              {inspectedUser.banner_url ? (
+                <a
+                  href={inspectedUser.banner_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Open full cover photo"
+                  className="block h-full w-full"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={inspectedUser.banner_url}
+                    alt="User cover photo"
+                    className="h-full w-full object-cover"
+                  />
+                </a>
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-xs font-bold text-neutral-500">
+                  No cover photo uploaded
+                </div>
+              )}
               {inspectedUser.banner_url && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={inspectedUser.banner_url}
-                  alt="User banner"
-                  className="h-full w-full object-cover opacity-80"
-                />
+                <a
+                  href={inspectedUser.banner_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="absolute bottom-2.5 right-3 inline-flex items-center gap-1 rounded-full bg-neutral-950/75 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-xs transition hover:bg-neutral-950"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  <span>Full Cover</span>
+                </a>
               )}
               <button
                 type="button"
@@ -3245,13 +3268,30 @@ export default function AdminModerationClient({
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-6">
-              <div className="-mt-9 flex items-end justify-between gap-3">
-                <UserAvatar
-                  src={inspectedUser.avatar_url}
-                  name={inspectedUser.full_name || "User"}
-                  handle={inspectedUser.handle || "user"}
-                  className="h-18 w-18 ring-4 ring-white"
-                />
+              <div className="-mt-12 flex items-end justify-between gap-3">
+                {inspectedUser.avatar_url ? (
+                  <a
+                    href={inspectedUser.avatar_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Open full profile photo"
+                    className="relative z-10 rounded-full transition hover:opacity-95"
+                  >
+                    <UserAvatar
+                      src={inspectedUser.avatar_url}
+                      name={inspectedUser.full_name || "User"}
+                      handle={inspectedUser.handle || "user"}
+                      className="h-24 w-24 ring-4 ring-white shadow-lg"
+                    />
+                  </a>
+                ) : (
+                  <UserAvatar
+                    src={inspectedUser.avatar_url}
+                    name={inspectedUser.full_name || "User"}
+                    handle={inspectedUser.handle || "user"}
+                    className="relative z-10 h-24 w-24 ring-4 ring-white shadow-lg"
+                  />
+                )}
                 {inspectedUser.handle && (
                   <Link
                     href={`/${encodeURIComponent(inspectedUser.handle)}/profile`}

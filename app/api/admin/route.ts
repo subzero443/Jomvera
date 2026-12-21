@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminSessionClient } from "@/lib/supabase/admin-session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -283,14 +284,67 @@ export async function GET() {
       };
     });
 
+    const pairKeySecret =
+      process.env.CHAT_E2EE_SECRET ||
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      "jomvera-e2ee-fallback-key";
+
+    const decryptForAdmin = (
+      payload: string | null | undefined,
+      senderId: string,
+      recipientId: string
+    ): string => {
+      if (!payload || typeof payload !== "string") return "";
+      if (!payload.startsWith("enc:v1:")) return payload;
+      try {
+        const parts = payload.slice("enc:v1:".length).split(":");
+        if (parts.length !== 2) return payload;
+        const fromBase64Url = (input: string) => {
+          const padded = input.replace(/-/g, "+").replace(/_/g, "/");
+          const mod = padded.length % 4;
+          return Buffer.from(
+            mod === 0 ? padded : padded + "=".repeat(4 - mod),
+            "base64"
+          );
+        };
+        const iv = fromBase64Url(parts[0]);
+        const combined = fromBase64Url(parts[1]);
+        if (combined.length < 16) return payload;
+        const authTag = combined.subarray(combined.length - 16);
+        const ciphertext = combined.subarray(0, combined.length - 16);
+        const pairIds = [senderId, recipientId].sort().join(":");
+        const key = crypto
+          .createHmac("sha256", pairKeySecret)
+          .update(`jomvera:e2ee:v1:${pairIds}`)
+          .digest();
+        const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+        decipher.setAuthTag(authTag);
+        const decrypted = Buffer.concat([
+          decipher.update(ciphertext),
+          decipher.final(),
+        ]);
+        return decrypted.toString("utf8");
+      } catch {
+        return payload;
+      }
+    };
+
     const rawMessages = directMessagesResult.error
       ? []
       : directMessagesResult.data || [];
     const enrichedDirectMessages = rawMessages.map((msg) => {
       const sender = userById.get(msg.sender_id);
       const recipient = userById.get(msg.recipient_id);
+      const readableContent = decryptForAdmin(
+        msg.content,
+        msg.sender_id,
+        msg.recipient_id
+      );
       return {
         ...msg,
+        content: readableContent,
+        is_encrypted: false,
         sender: sender
           ? {
               id: sender.id,
