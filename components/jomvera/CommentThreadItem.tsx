@@ -5,7 +5,8 @@ import Link from "next/link";
 import UserAvatar from "@/components/jomvera/UserAvatar";
 import { PostCommentItem } from "@/lib/jomvera-social";
 import { parseCommentStickers } from "@/components/jomvera/CommentStickerPicker";
-import { Heart, MessageCircle, Send } from "lucide-react";
+import { socialStore } from "@/lib/jomvera-store";
+import { Heart, MessageCircle, Pencil, Send } from "lucide-react";
 
 const COMMENT_LIKES_KEY = "jomvera_comment_likes_v1";
 const UUID_REGEX =
@@ -104,6 +105,70 @@ export default function CommentThreadItem({
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [replySubmitting, setReplySubmitting] = useState(false);
+  const [displayedContent, setDisplayedContent] = useState(comment.content);
+  const [editing, setEditing] = useState(false);
+  const [editDraft, setEditDraft] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState("");
+
+  const currentHandle =
+    typeof window !== "undefined"
+      ? (socialStore.getSettings().currentUsername || "").trim().toLowerCase()
+      : "";
+  const isOwnComment =
+    Boolean(currentHandle) &&
+    currentHandle === (comment.authorHandle || "").trim().toLowerCase();
+
+  const handleOpenEdit = () => {
+    const parsed = parseCommentStickers(displayedContent);
+    setEditDraft(parsed.text);
+    setEditError("");
+    setEditing(true);
+    setReplyOpen(false);
+  };
+
+  const handleSaveEdit = async () => {
+    if (editSaving) return;
+    const parsed = parseCommentStickers(displayedContent);
+    const trimmed = editDraft.trim();
+    const stickerSuffix = parsed.stickerUrls
+      .map((u) => `[sticker:${u}]`)
+      .join("\n");
+    const nextContent = [trimmed, stickerSuffix].filter(Boolean).join("\n");
+    if (!nextContent) {
+      setEditError("Comment text cannot be empty.");
+      return;
+    }
+
+    setEditSaving(true);
+    setEditError("");
+    try {
+      if (UUID_REGEX.test(postId) && UUID_REGEX.test(comment.id)) {
+        const res = await fetch(
+          `/api/posts/${encodeURIComponent(postId)}/interactions`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              commentId: comment.id,
+              content: nextContent,
+            }),
+          }
+        );
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) {
+          setEditError(data.error || "Unable to edit comment.");
+          return;
+        }
+      }
+      setDisplayedContent(nextContent);
+      setEditing(false);
+    } catch {
+      setEditError("Unable to edit comment. Please try again.");
+    } finally {
+      setEditSaving(false);
+    }
+  };
 
   const displayReplies = (comment.repliesCount ?? 0) + repliesDelta;
 
@@ -211,16 +276,58 @@ export default function CommentThreadItem({
               </span>
             </div>
 
-            <p
-              className={`mt-1 whitespace-pre-line break-words text-[13px] leading-relaxed ${
-                variant === "dark" ? "text-neutral-100" : "text-neutral-800"
-              }`}
-            >
-              {renderCommentContent(comment.content)}
-            </p>
+            {editing ? (
+              <div className="mt-1.5 space-y-1.5">
+                <input
+                  type="text"
+                  value={editDraft}
+                  onChange={(e) => setEditDraft(e.target.value)}
+                  maxLength={1000}
+                  className={`w-full rounded-xl border px-3 py-1.5 text-xs outline-none ${
+                    variant === "dark"
+                      ? "border-white/20 bg-white/10 text-white focus:border-[#FCBC0C]"
+                      : "border-neutral-300 bg-[#FAFAF8] text-neutral-950 focus:border-neutral-950"
+                  }`}
+                />
+                {editError && (
+                  <p role="alert" className="text-[10.5px] font-bold text-rose-500">
+                    {editError}
+                  </p>
+                )}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={editSaving}
+                    onClick={() => void handleSaveEdit()}
+                    className="cursor-pointer rounded-full bg-[#FCBC0C] px-3 py-1 text-[10.5px] font-black text-neutral-950 disabled:opacity-60"
+                  >
+                    {editSaving ? "Saving..." : "Save"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={editSaving}
+                    onClick={() => {
+                      setEditing(false);
+                      setEditError("");
+                    }}
+                    className="cursor-pointer rounded-full border border-neutral-300 px-3 py-1 text-[10.5px] font-bold text-neutral-500 hover:text-neutral-900"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p
+                className={`mt-1 whitespace-pre-line break-words text-[13px] leading-relaxed ${
+                  variant === "dark" ? "text-neutral-100" : "text-neutral-800"
+                }`}
+              >
+                {renderCommentContent(displayedContent)}
+              </p>
+            )}
 
-            {/* Reply Button Under Comment */}
-            <div className="mt-1.5 flex items-center">
+            {/* Reply & Edit Buttons Under Comment */}
+            <div className="mt-1.5 flex items-center gap-1">
               <button
                 type="button"
                 onClick={handleOpenReply}
@@ -239,6 +346,22 @@ export default function CommentThreadItem({
                   {displayReplies > 0 ? `Reply (${displayReplies})` : "Reply"}
                 </span>
               </button>
+
+              {isOwnComment && !editing && (
+                <button
+                  type="button"
+                  onClick={handleOpenEdit}
+                  aria-label="Edit comment"
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold transition ${
+                    variant === "dark"
+                      ? "text-neutral-300 hover:text-[#FCBC0C]"
+                      : "text-neutral-500 hover:text-[#A36D00]"
+                  }`}
+                >
+                  <Pencil className="h-3 w-3 shrink-0" />
+                  <span>Edit</span>
+                </button>
+              )}
             </div>
           </div>
 

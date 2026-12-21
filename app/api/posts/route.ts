@@ -783,6 +783,86 @@ export async function POST(request: NextRequest) {
   }
 }
 
+export async function PATCH(request: NextRequest) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = (await request.json().catch(() => null)) as {
+      id?: string;
+      content?: string;
+    } | null;
+
+    const postId = String(body?.id || "").trim();
+    const content = String(body?.content || "").trim();
+
+    if (!postId) {
+      return NextResponse.json(
+        { error: "Post id is required." },
+        { status: 400 }
+      );
+    }
+
+    if (content.length > 2000) {
+      return NextResponse.json(
+        { error: "Post text cannot exceed 2,000 characters." },
+        { status: 400 }
+      );
+    }
+
+    const hashtags = Array.from(
+      new Set(
+        (content.match(/#[a-zA-Z0-9_]+/g) || []).map((t) =>
+          t.slice(1).toLowerCase()
+        )
+      )
+    ).slice(0, 15);
+    const mentions = Array.from(
+      new Set(
+        (content.match(/@[a-zA-Z0-9_]+/g) || []).map((m) =>
+          m.slice(1).toLowerCase()
+        )
+      )
+    ).slice(0, 15);
+
+    const { data: updated, error } = await supabase
+      .from("posts")
+      .update({
+        content,
+        hashtags,
+        mentions,
+      })
+      .eq("id", postId)
+      .eq("author_id", user.id)
+      .is("deleted_at", null)
+      .select("id, content, hashtags, mentions")
+      .maybeSingle();
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    if (!updated) {
+      return NextResponse.json(
+        { error: "Post not found or you do not have permission to edit it." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ success: true, post: updated });
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to update post";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
 export async function DELETE(request: NextRequest) {
   try {
     const supabase = await createClient();

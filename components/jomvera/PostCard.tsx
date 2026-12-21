@@ -43,6 +43,7 @@ import {
   UserCheck,
   Trash2,
   Send,
+  Pencil,
   Play,
   Megaphone,
   ArrowUpRight,
@@ -197,6 +198,41 @@ export default function PostCard({
   const [commentInput, setCommentInput] = useState("");
   const [commentStickerOpen, setCommentStickerOpen] = useState(false);
   const [pendingCommentStickerUrl, setPendingCommentStickerUrl] = useState<string | null>(null);
+  const [displayedCaption, setDisplayedCaption] = useState(post.caption || "");
+  const [editingPost, setEditingPost] = useState(false);
+  const [editPostDraft, setEditPostDraft] = useState(post.caption || "");
+  const [savingPostEdit, setSavingPostEdit] = useState(false);
+  const [editPostError, setEditPostError] = useState("");
+
+  React.useEffect(() => {
+    setDisplayedCaption(post.caption || "");
+    if (!editingPost) setEditPostDraft(post.caption || "");
+  }, [post.caption, editingPost]);
+
+  const handleSavePostEdit = async () => {
+    if (savingPostEdit) return;
+    const trimmed = editPostDraft.trim();
+    setSavingPostEdit(true);
+    setEditPostError("");
+    try {
+      const res = await fetch("/api/posts", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: post.id, content: trimmed }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setEditPostError(data.error || "Unable to update post.");
+        return;
+      }
+      setDisplayedCaption(trimmed);
+      setEditingPost(false);
+    } catch {
+      setEditPostError("Unable to update post. Please try again.");
+    } finally {
+      setSavingPostEdit(false);
+    }
+  };
   const [mentionPickerOpen, setMentionPickerOpen] = useState(false);
   const [mentionQuery, setMentionQuery] = useState("");
   const [mentionProfiles, setMentionProfiles] = useState<
@@ -775,6 +811,22 @@ export default function PostCard({
                     <span>Report content</span>
                   </button>
 
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditPostDraft(displayedCaption);
+                        setEditPostError("");
+                        setEditingPost(true);
+                        setMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-neutral-800 hover:bg-neutral-100"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>Edit post</span>
+                    </button>
+                  )}
+
                   {isOwner && onDeletePost && (
                     <button
                       type="button"
@@ -799,16 +851,56 @@ export default function PostCard({
           </div>
         </div>
 
-          {/* Full-Width Caption with clickable hashtags & mentions */}
-          {post.caption && (
-            <p
-              onClick={canOpenVideoPlayer ? openVideoPlayerPage : undefined}
-              className={`mt-2.5 whitespace-pre-line text-[14.5px] leading-[1.52] text-neutral-900 ${
-                canOpenVideoPlayer ? "cursor-pointer" : ""
-              }`}
-            >
-              {renderRichCaption(post.caption)}
-            </p>
+          {/* Full-Width Caption with inline edit for post owner */}
+          {editingPost ? (
+            <div className="mt-2.5 space-y-2 rounded-2xl border border-amber-300/80 bg-[#FAFAF8] p-3">
+              <textarea
+                rows={3}
+                value={editPostDraft}
+                onChange={(e) => setEditPostDraft(e.target.value)}
+                maxLength={2000}
+                placeholder="Update your post..."
+                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-950 outline-none focus:border-neutral-950"
+              />
+              {editPostError && (
+                <p role="alert" className="text-[11px] font-bold text-rose-600">
+                  {editPostError}
+                </p>
+              )}
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={savingPostEdit}
+                  onClick={() => {
+                    setEditingPost(false);
+                    setEditPostDraft(displayedCaption);
+                    setEditPostError("");
+                  }}
+                  className="cursor-pointer rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-neutral-700 hover:bg-neutral-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={savingPostEdit}
+                  onClick={() => void handleSavePostEdit()}
+                  className="cursor-pointer rounded-full bg-[#FCBC0C] px-4 py-1.5 text-xs font-black text-neutral-950 hover:bg-[#e5aa06] disabled:opacity-60"
+                >
+                  {savingPostEdit ? "Saving..." : "Save"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            displayedCaption && (
+              <p
+                onClick={canOpenVideoPlayer ? openVideoPlayerPage : undefined}
+                className={`mt-2.5 whitespace-pre-line text-[14.5px] leading-[1.52] text-neutral-900 ${
+                  canOpenVideoPlayer ? "cursor-pointer" : ""
+                }`}
+              >
+                {renderRichCaption(displayedCaption)}
+              </p>
+            )
           )}
 
           {/* Media: Image / Photo Carousel / Short Video / Long Video */}

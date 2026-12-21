@@ -357,3 +357,78 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
+
+/**
+ * PATCH /api/posts/[postId]/interactions
+ * Allows the authenticated owner of a comment or reply to edit its text.
+ */
+export async function PATCH(request: NextRequest, { params }: RouteContext) {
+  try {
+    const { postId } = await params;
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = (await request.json().catch(() => null)) as {
+      commentId?: string;
+      content?: string;
+    } | null;
+
+    const commentId = String(body?.commentId || "").trim();
+    const content = String(body?.content || "").trim();
+
+    if (!UUID_REGEX.test(postId) || !UUID_REGEX.test(commentId)) {
+      return NextResponse.json(
+        { error: "Valid post and comment ids are required." },
+        { status: 400 }
+      );
+    }
+
+    if (!content) {
+      return NextResponse.json(
+        { error: "Comment text cannot be empty." },
+        { status: 400 }
+      );
+    }
+
+    if (content.length > 1200) {
+      return NextResponse.json(
+        { error: "Comment cannot exceed 1,200 characters." },
+        { status: 400 }
+      );
+    }
+
+    const admin = createAdminClient();
+    const { data: updated, error } = await admin
+      .from("post_comments")
+      .update({ content })
+      .eq("id", commentId)
+      .eq("post_id", postId)
+      .eq("author_id", user.id)
+      .select("id, content")
+      .maybeSingle();
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    if (!updated) {
+      return NextResponse.json(
+        { error: "Comment not found or you do not have permission to edit it." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ success: true, comment: updated });
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Unable to update comment.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
