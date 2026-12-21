@@ -1140,19 +1140,17 @@ function VideoSlideCard({
                 className="group flex cursor-pointer flex-col items-center gap-1 active:scale-95"
               >
                 <span
-                  className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-2xl transition-all duration-200 sm:h-11 sm:w-11 ${
-                    isLiked
-                      ? "border-rose-400/75 bg-rose-500/35 text-rose-100 shadow-[0_8px_24px_rgba(244,63,94,0.45)] group-hover:scale-110 group-hover:-translate-y-0.5 group-hover:bg-rose-500/45"
-                      : "border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] group-hover:scale-110 group-hover:-translate-y-0.5 group-hover:border-rose-400/70 group-hover:bg-rose-500/30 group-hover:text-rose-200 group-hover:shadow-[0_10px_26px_rgba(244,63,94,0.45)]"
+                  className={`inline-flex h-9 w-9 items-center justify-center transition ${
+                    isLiked ? "text-rose-400" : "text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
                   }`}
                 >
                   <Heart
-                    className={`h-5 w-5 transition-transform duration-200 group-hover:scale-115 group-hover:-rotate-6 ${
-                      isLiked ? "fill-rose-400 text-rose-200" : ""
+                    className={`h-6 w-6 ${
+                      isLiked ? "fill-rose-400 text-rose-400" : ""
                     }`}
                   />
                 </span>
-                <span className="text-[11px] font-extrabold tabular-nums text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] transition-colors group-hover:text-rose-200">
+                <span className="text-[11px] font-extrabold tabular-nums text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                   {slidePost.likesCount}
                 </span>
               </button>
@@ -1165,10 +1163,10 @@ function VideoSlideCard({
                 title="Comments"
                 className="group flex cursor-pointer flex-col items-center gap-1 active:scale-95"
               >
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] backdrop-blur-2xl transition-all duration-200 group-hover:scale-110 group-hover:-translate-y-0.5 group-hover:border-sky-400/70 group-hover:bg-sky-500/30 group-hover:text-sky-200 group-hover:shadow-[0_10px_26px_rgba(14,165,233,0.45)] sm:h-11 sm:w-11">
-                  <MessageCircle className="h-5 w-5 transition-transform duration-200 group-hover:scale-110 group-hover:-translate-y-0.5" />
+                <span className="inline-flex h-9 w-9 items-center justify-center text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] transition">
+                  <MessageCircle className="h-6 w-6" />
                 </span>
-                <span className="text-[11px] font-extrabold tabular-nums text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] transition-colors group-hover:text-sky-200">
+                <span className="text-[11px] font-extrabold tabular-nums text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                   {commentsDisplayCount}
                 </span>
               </button>
@@ -1195,15 +1193,13 @@ function VideoSlideCard({
                 className="group flex cursor-pointer flex-col items-center gap-1 active:scale-95"
               >
                 <span
-                  className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-2xl transition-all duration-200 sm:h-11 sm:w-11 ${
-                    isReposted
-                      ? "border-emerald-400/75 bg-emerald-500/32 text-emerald-100 shadow-[0_8px_24px_rgba(16,185,129,0.42)] group-hover:scale-110 group-hover:-translate-y-0.5 group-hover:bg-emerald-500/42"
-                      : "border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] group-hover:scale-110 group-hover:-translate-y-0.5 group-hover:border-emerald-400/70 group-hover:bg-emerald-500/28 group-hover:text-emerald-200 group-hover:shadow-[0_10px_26px_rgba(16,185,129,0.45)]"
+                  className={`inline-flex h-9 w-9 items-center justify-center transition ${
+                    isReposted ? "text-emerald-400" : "text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
                   }`}
                 >
-                  <Repeat2 className="h-5 w-5 transition-transform duration-300 group-hover:rotate-180 group-hover:scale-110" />
+                  <Repeat2 className="h-6 w-6" />
                 </span>
-                <span className="text-[11px] font-extrabold tabular-nums text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] transition-colors group-hover:text-emerald-200">
+                <span className="text-[11px] font-extrabold tabular-nums text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                   {slidePost.repostsCount}
                 </span>
               </button>
@@ -1218,19 +1214,17 @@ function VideoSlideCard({
                 className="group flex cursor-pointer flex-col items-center gap-1 active:scale-95"
               >
                 <span
-                  className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-2xl transition-all duration-200 sm:h-11 sm:w-11 ${
-                    isSaved
-                      ? "border-[#FCBC0C]/80 bg-[#FCBC0C]/30 text-[#FFE066] shadow-[0_8px_24px_rgba(252,188,12,0.45)] group-hover:scale-110 group-hover:-translate-y-0.5 group-hover:bg-[#FCBC0C]/40"
-                      : "border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] group-hover:scale-110 group-hover:-translate-y-0.5 group-hover:border-[#FCBC0C]/75 group-hover:bg-[#FCBC0C]/26 group-hover:text-[#FFE066] group-hover:shadow-[0_10px_26px_rgba(252,188,12,0.45)]"
+                  className={`inline-flex h-9 w-9 items-center justify-center transition ${
+                    isSaved ? "text-[#FCBC0C]" : "text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
                   }`}
                 >
                   <Bookmark
-                    className={`h-5 w-5 transition-transform duration-200 group-hover:scale-115 group-hover:-translate-y-0.5 ${
-                      isSaved ? "fill-[#FCBC0C] text-[#FFE066]" : ""
+                    className={`h-6 w-6 ${
+                      isSaved ? "fill-[#FCBC0C] text-[#FCBC0C]" : ""
                     }`}
                   />
                 </span>
-                <span className="text-[10px] font-extrabold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] transition-colors group-hover:text-[#FFE066]">
+                <span className="text-[10px] font-extrabold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                   {isSaved ? "Saved" : "Save"}
                 </span>
               </button>
@@ -1364,13 +1358,13 @@ function VideoSlideCard({
                   aria-haspopup="menu"
                   aria-label="More options: download, save, copy link, share"
                   title="Download, Save, Copy Link & Share"
-                  className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-2xl transition-all duration-200 active:scale-95 sm:h-11 sm:w-11 ${
+                  className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center transition active:scale-95 ${
                     moreMenuOpen
-                      ? "border-white bg-white/95 text-neutral-950 shadow-md"
-                      : "border-white/20 bg-neutral-900/58 text-white shadow-[0_8px_22px_rgba(0,0,0,0.32)] hover:scale-110 hover:border-white/45 hover:bg-neutral-800/80"
+                      ? "text-[#FCBC0C]"
+                      : "text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
                   }`}
                 >
-                  <MoreHorizontal className="h-5 w-5" />
+                  <MoreHorizontal className="h-6 w-6" />
                 </button>
               </div>
             </div>

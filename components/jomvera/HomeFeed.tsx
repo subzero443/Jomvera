@@ -1334,10 +1334,10 @@ export default function HomeFeedPage() {
         currentUsername={currentUsername}
         onPostPublished={handlePostPublished}
       />
-      {/* Sticky Feed / Following Tabs + Responsive Search Button */}
+      {/* Sticky Feed / Following / Videos Tabs + Responsive Search Button */}
       <div className="sticky top-12 z-20 border-b border-neutral-200 bg-white/95 backdrop-blur-md lg:top-0">
         <div className="flex items-center">
-          <div className="grid flex-1 grid-cols-2 text-center">
+          <div className="grid flex-1 grid-cols-3 text-center">
             <button
               type="button"
               onClick={() => {
@@ -1366,6 +1366,12 @@ export default function HomeFeedPage() {
             >
               Following
             </button>
+            <Link
+              href="/videos"
+              className="border-b-2 border-transparent py-3.5 text-[15px] font-black tracking-tight text-neutral-600 transition hover:text-neutral-950"
+            >
+              Videos
+            </Link>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 pr-3 sm:gap-2 sm:pr-4">

@@ -20,6 +20,7 @@ import {
   ArrowLeft,
   Award,
   BarChart3,
+  Film,
 } from "lucide-react";
 import {
   CREATOR_PAYOUTS_COMING_SOON_NOTICE,
@@ -427,6 +428,7 @@ function AppShellInner({
   };
 
   const secondaryNav = [
+    { label: "Videos", section: "videos", href: "/videos", icon: Film },
     {
       label: "Creator Studio",
       section: "creator-studio",
