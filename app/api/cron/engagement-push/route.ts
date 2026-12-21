@@ -154,6 +154,30 @@ async function runEngagementPush(request: NextRequest) {
     const dateKey = now.toISOString().slice(0, 10);
     const hourKey = String(now.getUTCHours()).padStart(2, "0");
 
+    // Single staggered message mode (?msg=1|2|3) — used by :00, :30, and :50 hourly crons
+    const msgParam = (request.nextUrl.searchParams.get("msg") || "").trim();
+    if (msgParam === "1" || msgParam === "2" || msgParam === "3") {
+      const idx = Number(msgParam) - 1;
+      const copy = HOURLY_THREE_MESSAGES[idx];
+      const result = await sendPushBroadcast(
+        {
+          title: copy.title,
+          body: copy.body,
+          url: copy.url,
+          tag: `jomvera-hourly-${dateKey}-${hourKey}-m${copy.order}`,
+        },
+        { limit: 500 }
+      );
+      return NextResponse.json({
+        success: true,
+        mode: "single",
+        msg: copy.order,
+        title: copy.title,
+        body: copy.body,
+        ...result,
+      });
+    }
+
     // If a specific slot is requested (?slot=9am|2pm|7pm|10pm), send just that slot
     if (
       slotParam === "9am" ||
