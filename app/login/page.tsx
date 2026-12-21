@@ -120,6 +120,7 @@ function LoginForm() {
         );
         window.sessionStorage.removeItem("jomvera_campus_prompt_dismissed");
         window.sessionStorage.removeItem("jomvera_whatsapp_prompt_dismissed");
+        window.sessionStorage.removeItem("jomvera_dob_prompt_dismissed");
       } catch {
         // Ignore storage restrictions
       }

@@ -328,6 +328,41 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
+    if ("date_of_birth" in body) {
+      if (body.date_of_birth === null || body.date_of_birth === "") {
+        updates.date_of_birth = null;
+      } else if (typeof body.date_of_birth !== "string") {
+        return NextResponse.json(
+          { error: "Date of birth must be a valid date string." },
+          { status: 400, headers: PRIVATE_HEADERS }
+        );
+      } else {
+        const trimmed = body.date_of_birth.trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+          return NextResponse.json(
+            { error: "Enter a valid date of birth (YYYY-MM-DD)." },
+            { status: 400, headers: PRIVATE_HEADERS }
+          );
+        }
+        const parsed = new Date(`${trimmed}T00:00:00Z`);
+        const today = new Date();
+        const ageYears =
+          (today.getTime() - parsed.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+        if (
+          Number.isNaN(parsed.getTime()) ||
+          parsed.toISOString().slice(0, 10) !== trimmed ||
+          ageYears < 13 ||
+          ageYears > 120
+        ) {
+          return NextResponse.json(
+            { error: "Enter a valid date of birth (must be at least 13 years old)." },
+            { status: 400, headers: PRIVATE_HEADERS }
+          );
+        }
+        updates.date_of_birth = trimmed;
+      }
+    }
+
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
         { error: "Nothing to update." },
@@ -340,7 +375,7 @@ export async function PATCH(request: NextRequest) {
       .update(updates)
       .eq("id", user.id)
       .select(
-        "full_name, handle, phone, bio, campus, website_url, is_private, avatar_url, banner_url, business_category"
+        "full_name, handle, phone, date_of_birth, bio, campus, website_url, is_private, avatar_url, banner_url, business_category"
       )
       .single();
 
@@ -361,7 +396,8 @@ export async function PATCH(request: NextRequest) {
     if (
       typeof updates.handle === "string" ||
       typeof updates.full_name === "string" ||
-      typeof updates.phone === "string"
+      typeof updates.phone === "string" ||
+      typeof updates.date_of_birth === "string"
     ) {
       try {
         const metaUpdates: Record<string, string> = {};
@@ -373,6 +409,9 @@ export async function PATCH(request: NextRequest) {
         }
         if (typeof updates.phone === "string") {
           metaUpdates.phone = updates.phone;
+        }
+        if (typeof updates.date_of_birth === "string") {
+          metaUpdates.date_of_birth = updates.date_of_birth;
         }
         await supabase.auth.updateUser({ data: metaUpdates });
       } catch {

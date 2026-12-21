@@ -22,6 +22,7 @@ export interface UserSettingsState {
   displayName: string;
   email: string;
   phone?: string;
+  dateOfBirth?: string;
   isVerified: boolean;
   subscriptionTier?: SubscriptionTier;
   businessCategory?: string;
@@ -205,6 +206,7 @@ export interface AuthenticatedProfile {
   handle: string | null;
   email: string | null;
   phone?: string | null;
+  date_of_birth?: string | null;
   is_verified: boolean | null;
   subscription_tier?: SubscriptionTier | null;
   business_category?: string | null;
@@ -236,6 +238,12 @@ export function mergeAuthenticatedProfile(
         : isDifferentAccount
           ? ""
           : settings.phone || "",
+    dateOfBirth:
+      profile.date_of_birth !== undefined
+        ? profile.date_of_birth || ""
+        : isDifferentAccount
+          ? ""
+          : settings.dateOfBirth || "",
     isVerified: Boolean(profile.is_verified),
     subscriptionTier:
       profile.subscription_tier !== undefined &&

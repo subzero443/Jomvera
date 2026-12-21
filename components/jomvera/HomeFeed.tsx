@@ -36,6 +36,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  Cake,
 } from "lucide-react";
 
 const REPORT_REASONS = [
@@ -50,6 +51,7 @@ const VERIFIED_CREATOR_BANNER_DISMISSED_KEY =
   "jomvera_verified_creator_banner_dismissed";
 const CAMPUS_PROMPT_DISMISSED_KEY = "jomvera_campus_prompt_dismissed";
 const WHATSAPP_PROMPT_DISMISSED_KEY = "jomvera_whatsapp_prompt_dismissed";
+const DOB_PROMPT_DISMISSED_KEY = "jomvera_dob_prompt_dismissed";
 const CAMPUS_PROMPT_OPTIONS = [
   "FUTA",
   "OAU",
@@ -285,6 +287,10 @@ export default function HomeFeedPage() {
   const [whatsappInput, setWhatsappInput] = useState("");
   const [savingWhatsapp, setSavingWhatsapp] = useState(false);
   const [whatsappError, setWhatsappError] = useState("");
+  const [dobPromptDismissed, setDobPromptDismissed] = useState(false);
+  const [dobInput, setDobInput] = useState("");
+  const [savingDob, setSavingDob] = useState(false);
+  const [dobError, setDobError] = useState("");
 
   useEffect(() => {
     try {
@@ -299,6 +305,9 @@ export default function HomeFeedPage() {
       }
       if (window.sessionStorage.getItem(WHATSAPP_PROMPT_DISMISSED_KEY) === "1") {
         setWhatsappPromptDismissed(true);
+      }
+      if (window.sessionStorage.getItem(DOB_PROMPT_DISMISSED_KEY) === "1") {
+        setDobPromptDismissed(true);
       }
     } catch {
       // Ignore storage restrictions
@@ -344,6 +353,63 @@ export default function HomeFeedPage() {
       window.sessionStorage.setItem(WHATSAPP_PROMPT_DISMISSED_KEY, "1");
     } catch {
       // Ignore storage restrictions
+    }
+  };
+
+  const handleDismissDobPrompt = () => {
+    setDobPromptDismissed(true);
+    try {
+      window.sessionStorage.setItem(DOB_PROMPT_DISMISSED_KEY, "1");
+    } catch {
+      // Ignore storage restrictions
+    }
+  };
+
+  const handleSaveDobFromPrompt = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingDob) return;
+    const trimmed = dobInput.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      setDobError("Please select a valid date of birth.");
+      return;
+    }
+    setDobError("");
+    setSavingDob(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date_of_birth: trimmed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDobError(
+          data?.error || "Unable to save your date of birth right now."
+        );
+        return;
+      }
+      const savedDob =
+        typeof data?.date_of_birth === "string" ? data.date_of_birth : trimmed;
+      const nextSettings = { ...settings, dateOfBirth: savedDob };
+      setSettings(nextSettings);
+      socialStore.saveSettings(nextSettings);
+      window.dispatchEvent(
+        new CustomEvent("jomvera:profile-updated", {
+          detail: { date_of_birth: savedDob },
+        })
+      );
+      setDobPromptDismissed(true);
+      try {
+        window.sessionStorage.setItem(DOB_PROMPT_DISMISSED_KEY, "1");
+      } catch {
+        // Ignore storage restrictions
+      }
+      setPublishedToast("Date of birth saved to your Settings!");
+      window.setTimeout(() => setPublishedToast(null), 3500);
+    } catch {
+      setDobError("Unable to save your date of birth. Please try again.");
+    } finally {
+      setSavingDob(false);
     }
   };
 
@@ -1714,6 +1780,122 @@ export default function HomeFeedPage() {
                   <button
                     type="button"
                     onClick={handleDismissWhatsappPrompt}
+                    className="cursor-pointer rounded-full border border-neutral-200 px-4 py-2.5 text-xs font-bold text-neutral-600 transition hover:border-neutral-400 hover:text-neutral-900"
+                  >
+                    Later
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+      {/* Add Date of Birth Pop-Up Card (for new & existing users without a saved DOB) */}
+      {signedInProfileSynced &&
+        Boolean(settings.phone?.trim() || whatsappPromptDismissed) &&
+        !settings.dateOfBirth?.trim() &&
+        !dobPromptDismissed && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/60 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dob-prompt-title"
+          >
+            <div
+              className="w-full max-w-md rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FCBC0C]/20 text-neutral-950">
+                    <Cake className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">
+                      Complete Your Profile
+                    </p>
+                    <h3
+                      id="dob-prompt-title"
+                      className="text-base font-extrabold text-neutral-950"
+                    >
+                      Add Your Date of Birth
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDismissDobPrompt}
+                  aria-label="Close date of birth prompt"
+                  className="rounded-full bg-neutral-100 p-1.5 text-neutral-500 transition hover:bg-neutral-200 hover:text-neutral-900"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <p className="mt-3 text-xs leading-relaxed text-neutral-600">
+                Add your date of birth so it&apos;s saved securely in your{" "}
+                <span className="font-bold text-neutral-900">Settings</span>.
+              </p>
+
+              <div className="mt-3 flex items-start gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2.5 text-[11px] font-semibold text-emerald-900">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                <span>
+                  Strictly private — your date of birth will never appear on
+                  your public profile page. Only visible in your Settings.
+                </span>
+              </div>
+
+              <form
+                onSubmit={(e) => void handleSaveDobFromPrompt(e)}
+                className="mt-4 space-y-3"
+              >
+                <div>
+                  <label
+                    htmlFor="dob-prompt-input"
+                    className="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider text-neutral-700"
+                  >
+                    Date of Birth
+                  </label>
+                  <input
+                    id="dob-prompt-input"
+                    type="date"
+                    required
+                    value={dobInput}
+                    onChange={(e) => {
+                      setDobInput(e.target.value);
+                      if (dobError) setDobError("");
+                    }}
+                    className="w-full rounded-xl border border-neutral-300 bg-[#FAFAF8] px-3.5 py-2.5 text-sm font-semibold text-neutral-950 outline-none transition focus:border-neutral-950 focus:bg-white"
+                  />
+                </div>
+
+                {dobError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800"
+                  >
+                    {dobError}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={savingDob}
+                    className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FCBC0C] px-5 py-2.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#e8ac09] disabled:opacity-60"
+                  >
+                    {savingDob ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <span>Save Date of Birth</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDismissDobPrompt}
                     className="cursor-pointer rounded-full border border-neutral-200 px-4 py-2.5 text-xs font-bold text-neutral-600 transition hover:border-neutral-400 hover:text-neutral-900"
                   >
                     Later

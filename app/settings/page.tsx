@@ -357,6 +357,7 @@ export default function SettingsPage() {
           full_name: settings.displayName.trim() || "Jomvera Member",
           bio: settings.bio,
           phone: settings.phone || "",
+          date_of_birth: settings.dateOfBirth || "",
           campus: settings.campus,
           website_url: settings.website,
           is_private: settings.isPrivate,
@@ -978,6 +979,28 @@ export default function SettingsPage() {
               />
               <p className="mt-1 text-[11px] font-medium text-neutral-500">
                 Only visible in your Settings — never displayed on your public profile.
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="settings-dob"
+                className="mb-1.5 block text-xs font-bold text-neutral-700"
+              >
+                Date of Birth{" "}
+                <span className="font-semibold text-neutral-400">(Private)</span>
+              </label>
+              <input
+                id="settings-dob"
+                type="date"
+                value={settings.dateOfBirth || ""}
+                onChange={(e) =>
+                  setSettings({ ...settings, dateOfBirth: e.target.value })
+                }
+                className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-sm outline-none transition focus:border-neutral-950 focus:bg-white"
+              />
+              <p className="mt-1 text-[11px] font-medium text-neutral-500">
+                Saved privately in your Settings — never displayed on your public profile.
               </p>
             </div>
           </div>

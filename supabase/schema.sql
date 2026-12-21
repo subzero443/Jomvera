@@ -3152,3 +3152,9 @@ create policy "Anyone can submit ambassador application"
   on public.ambassador_applications
   for insert
   with check (true);
+
+-- ============================================================================
+-- PRIVATE DATE OF BIRTH ON PROFILES (Visible only in Settings)
+-- ============================================================================
+alter table public.profiles
+  add column if not exists date_of_birth date;
