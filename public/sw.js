@@ -40,6 +40,7 @@ self.addEventListener("push", (event) => {
       icon: payload.icon,
       badge: payload.badge,
       tag: payload.tag || "jomvera-live",
+      timestamp: Date.now(),
       silent: false,
       renotify: true,
       vibrate: [120, 60, 120],

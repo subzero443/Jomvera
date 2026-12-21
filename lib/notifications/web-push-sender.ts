@@ -91,7 +91,13 @@ async function deliverToSubscriptions(
             },
           },
           serialized,
-          { TTL: 60 * 60 * 12 }
+          {
+            TTL: 60 * 60 * 12,
+            urgency: "high",
+            headers: {
+              Urgency: "high",
+            },
+          }
         );
         sent += 1;
       } catch (err: unknown) {
