@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -1169,7 +1169,7 @@ export default function SettingsPage() {
             description={
               BUSINESS_SUBSCRIPTION_ENABLED
                 ? "Compare Creator Pro and Business Profile plans, manage renewal, and check verification."
-                : "Subscribe to Jomvera Creator Pro (₦3,500/month), launch Sponsored Ads, and check verification."
+                : "Subscribe to Jomvera Creator Pro (₦1,500/month), launch Sponsored Ads, and check verification."
             }
           />
           <Link

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -313,7 +313,7 @@ export default function CreatorRankDashboardPage() {
                 Creator Studio is available on every Jomvera account and unlocks
                 automatically as soon as you subscribe to{" "}
                 <strong className="text-[#FEF08A]">
-                  Jomvera Creator Pro (₦3,500/month)
+                  Jomvera Creator Pro (₦1,500/month)
                 </strong>{" "}
                 and receive your Light Yellow verified badge.
               </p>
@@ -360,7 +360,7 @@ export default function CreatorRankDashboardPage() {
                   className="inline-flex items-center gap-2 rounded-full bg-[#FCBC0C] px-6 py-3 text-xs font-black text-neutral-950 shadow-[0_8px_24px_rgba(252,188,12,0.35)] transition hover:bg-[#eab00a] sm:text-sm"
                 >
                   <BadgeCheck className="h-4 w-4" />
-                  <span>Subscribe &amp; Get Verified · ₦3,500/mo</span>
+                  <span>Subscribe &amp; Get Verified · ₦1,500/mo</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

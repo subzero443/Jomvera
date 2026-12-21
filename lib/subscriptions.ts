@@ -5,7 +5,7 @@ import type {
 
 /**
  * Active revenue streams right now:
- * 1. Jomvera Creator Pro (₦3,500/month)
+ * 1. Jomvera Creator Pro (₦1,500/month)
  * 2. Jomvera Sponsored Ads (1 / 3 / 7 / 14 / 30-day promotions)
  *
  * Business / Company / Organisation profile subscriptions are built and ready,

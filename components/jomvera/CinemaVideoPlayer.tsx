@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, {
   useCallback,
@@ -2374,7 +2374,7 @@ export default function VideoPlayerView({
                     <VerifiedTick variant="creator" className="h-4 w-4" />
                   </div>
                   <p className="text-[11px] font-bold text-neutral-300">
-                    Jomvera Creator Pro · ₦3,500/mo
+                    Jomvera Creator Pro · ₦1,500/mo
                   </p>
                 </div>
               </div>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, {
   Suspense,
@@ -1228,7 +1228,7 @@ function MessagesContent() {
                         {
                           icon: BadgeCheck,
                           title: "Jomvera Creator Pro (Yellow Badge)",
-                          desc: "Subscribe to Jomvera Creator Pro (₦3,500/month) to unlock your Yellow Verified badge and full Creator Studio analytics.",
+                          desc: "Subscribe to Jomvera Creator Pro (₦1,500/month) to unlock your Yellow Verified badge and full Creator Studio analytics.",
                           href: "/subscriptions",
                           cta: "Get Verified",
                         },

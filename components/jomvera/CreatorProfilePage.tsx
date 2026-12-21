@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, {
   useCallback,
@@ -1738,8 +1738,8 @@ function CreatorProfileContent({
                         ? "Manage your Creator Pro renewal or convert your account to a Business Profile."
                         : "Manage your Jomvera Creator Pro subscription and renewal."
                       : BUSINESS_SUBSCRIPTION_ENABLED
-                        ? "Get Creator Pro (₦3,500/mo) or turn this normal account into a Verified Business Profile (₦5,000/mo)."
-                        : "Get verified with the Yellow badge, get more followers, and become a creator on Jomvera with Creator Pro (₦3,500/mo)."}
+                        ? "Get Creator Pro (₦1,500/mo) or turn this normal account into a Verified Business Profile (₦5,000/mo)."
+                        : "Get verified with the Yellow badge, get more followers, and become a creator on Jomvera with Creator Pro (₦1,500/mo)."}
                 </p>
               </div>
               <div className="flex items-center gap-2">

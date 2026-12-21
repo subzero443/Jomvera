@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -869,7 +869,7 @@ export default function SubscriptionCenter() {
                 ) : (
                   <>
                     <VerifiedTick variant="creator" className="h-4 w-4" />
-                    <span>Subscribe &amp; Get Verified · ₦3,500/mo</span>
+                    <span>Subscribe &amp; Get Verified · ₦1,500/mo</span>
                   </>
                 )}
               </button>

@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "@/components/jomvera/Navbar";
@@ -62,7 +62,7 @@ export default function TermsOfServicePage() {
                 2. Creator Pro Subscriptions &amp; Monetisation
               </h2>
               <p className="mt-1.5">
-                Jomvera Creator Pro is billed at <strong>₦3,500/month</strong>{" "}
+                Jomvera Creator Pro is billed at <strong>₦1,500/month</strong>{" "}
                 via Paystack and unlocks the verified badge, Creator Studio
                 analytics, and priority campus discovery while active. Creator
                 Subscription Features &amp; Payouts are coming soon and require

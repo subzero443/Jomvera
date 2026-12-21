@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -43,7 +43,7 @@ const QUICK_TOPICS = [
     id: "billing",
     title: "Paystack, Subscriptions & Ads Help",
     description:
-      "Need help with Creator Pro (₦3,500), Campus Business Plans, or Sponsored Ads receipts?",
+      "Need help with Creator Pro (₦1,500), Campus Business Plans, or Sponsored Ads receipts?",
     subject: "Jomvera Billing & Paystack Support",
     body: "Hi Jomvera Billing Team,\n\nMy Jomvera @username:\nPaystack Reference (if any):\nPlan / Ad Campaign:\n\nIssue details:\n",
     icon: CreditCard,

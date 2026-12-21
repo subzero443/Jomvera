@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, {
   useCallback,
@@ -1512,7 +1512,7 @@ export default function HomeFeedPage() {
                 </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
                   Get verified with the Yellow badge, get more followers, and
-                  become a creator on Jomvera with Creator Pro (₦3,500/mo).
+                  become a creator on Jomvera with Creator Pro (₦1,500/mo).
                 </p>
               </div>
               <Link

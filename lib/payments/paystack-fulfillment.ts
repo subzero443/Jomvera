@@ -1,4 +1,4 @@
-import { createAdminClient } from "@/lib/supabase/admin";
+﻿import { createAdminClient } from "@/lib/supabase/admin";
 import {
   addMonthlyPeriod,
   isPaidSubscriptionTier,
@@ -587,7 +587,7 @@ export async function fulfillSubscriptionPayment(
     const subMessage =
       planTier === "BUSINESS"
         ? "Your Jomvera Business Profile subscription is now active with a verified blue business badge."
-        : `Your ${plan.name} (₦3,500/month) plan is now active! Your Light Yellow verified badge, priority campus audience reach, and Creator Studio analytics are unlocked.`;
+        : `Your ${plan.name} (₦1,500/month) plan is now active! Your Light Yellow verified badge, priority campus audience reach, and Creator Studio analytics are unlocked.`;
     await admin.from("notifications").insert([
       {
         user_id: payment.user_id,

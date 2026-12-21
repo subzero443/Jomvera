@@ -24,7 +24,7 @@ const PIDGIN_MESSAGES: Record<
   "7pm": {
     order: 3,
     title: "Oya turn Creator Pro! ⭐",
-    body: "Get your Yellow badge, more followers & start to dey earn on Jomvera with Creator Pro (₦3,500/mo). Oya subscribe!",
+    body: "Get your Yellow badge, more followers & start to dey earn on Jomvera with Creator Pro (₦1,500/mo). Oya subscribe!",
     url: "/subscriptions",
   },
   "10pm": {

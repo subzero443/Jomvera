@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -336,7 +336,7 @@ export default function LandingPageClient() {
                   <Video className="h-5 w-5" />
                 </div>
                 <span className="rounded-full bg-[#FCBC0C] px-3 py-1 text-xs font-black text-neutral-950">
-                  ₦3,500 / month
+                  ₦1,500 / month
                 </span>
               </div>
               <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#C68400]">
@@ -354,7 +354,7 @@ export default function LandingPageClient() {
               <ol className="mt-5 space-y-2.5">
                 {[
                   "Share original campus content & videos",
-                  "Upgrade to Creator Pro (₦3,500/month)",
+                  "Upgrade to Creator Pro (₦1,500/month)",
                   "Unlock Creator Studio analytics & paid collaborations",
                 ].map((step, index) => (
                   <li
@@ -488,7 +488,7 @@ export default function LandingPageClient() {
                   Reach student &amp; campus audiences with transparent pricing.
                 </p>
                 <p className="mt-0.5 font-sans text-xs font-bold text-neutral-300">
-                  Creator Pro ₦3,500/mo · Campus Business Basic ₦8,000/mo &amp;
+                  Creator Pro ₦1,500/mo · Campus Business Basic ₦8,000/mo &amp;
                   Premium ₦12,000/mo · Sponsored Ads ₦2,000–₦35,000 via Paystack.
                 </p>
               </div>

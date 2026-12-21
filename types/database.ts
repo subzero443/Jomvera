@@ -516,7 +516,7 @@ export const SUBSCRIPTION_PLANS: Record<
   },
   CREATOR_PRO: {
     name: "Jomvera Creator Pro",
-    amount: 3500,
+    amount: 1500,
     currency: "NGN",
     benefits:
       "Light yellow verified badge, priority campus audience reach, faster follower growth, full Creator Studio analytics, and early creator monetisation tracking.",

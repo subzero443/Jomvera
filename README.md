@@ -194,7 +194,7 @@ New members sign up with their email, full name, campus (e.g. FUTA, UNILAG, FUOY
 All payments are processed through **Paystack** in **NGN** via `/api/payments/paystack/initialize`, `/api/payments/paystack/verify`, and `/api/payments/paystack/webhook`.
 
 ### 1. Jomvera Creator Pro *(Active)*
-- **Price:** `₦3,500/month`
+- **Price:** `₦1,500/month`
 - **For:** Creators who want premium creator tools and benefits.
 - **Includes:** Verified yellow creator badge, Creator Studio content & monetisation analytics, and exclusive creator benefits.
 - Renews monthly through Paystack and activates profile verification immediately upon confirmed payment.
@@ -281,7 +281,7 @@ Businesses pay Jomvera to promote their products, services, events, and brands d
 | :--- | :--- | :--- | :--- | :--- |
 | **9:00 AM** | `0 8 * * *` | Morning Vibes | *"Good morning o! ☀️ Oya wake up, come dey active on Jomvera — campus gist don start already!"* | `/home` |
 | **2:00 PM** | `0 13 * * *` | Business Sponsored Ads | *"Get business? Make people sabi you! 📣 Oya run Sponsored Ads on Jomvera from ₦2,000 (1 day) — carry your business enter everywhere for campus!"* | `/discover` |
-| **7:00 PM** | `0 18 * * *` | Creator Pro Subscription | *"Oya turn Creator Pro! ⭐ Get your Yellow badge, more followers & start to dey earn on Jomvera with Creator Pro (₦3,500/mo). Oya subscribe!"* | `/subscriptions` |
+| **7:00 PM** | `0 18 * * *` | Creator Pro Subscription | *"Oya turn Creator Pro! ⭐ Get your Yellow badge, more followers & start to dey earn on Jomvera with Creator Pro (₦1,500/mo). Oya subscribe!"* | `/subscriptions` |
 | **10:00 PM** | `0 21 * * *` | Night Vibes | *"Before you sleep o! 🌙 Data don on? One last scroll on Jomvera no go kill anybody — oya enter come catch last gist!"* | `/home` |
 
   - Manual testing (requires `CRON_SECRET` bearer token or an authenticated superadmin session): `GET /api/cron/engagement-push?slot=9am|2pm|7pm|10pm`.

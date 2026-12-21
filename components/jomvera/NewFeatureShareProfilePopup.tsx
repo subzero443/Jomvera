@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -298,7 +298,7 @@ export default function NewFeatureShareProfilePopup() {
                   </span>
                 </div>
                 <p className="mt-3 text-3xl font-black tracking-tight text-white">
-                  ₦3,500
+                  ₦1,500
                   <span className="ml-1 text-xs font-semibold text-neutral-400">
                     / month
                   </span>
@@ -353,7 +353,7 @@ export default function NewFeatureShareProfilePopup() {
                   onClick={handleDismiss}
                   className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-3 text-xs font-black text-neutral-950 shadow-xs transition hover:bg-[#eab00a]"
                 >
-                  <span>Subscribe for ₦3,500/mo</span>
+                  <span>Subscribe for ₦1,500/mo</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
