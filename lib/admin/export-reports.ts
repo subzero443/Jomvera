@@ -436,7 +436,7 @@ function applyHeadersAndFootersToAllPages(
     doc.setFontSize(7.5);
     doc.setTextColor(113, 113, 122);
     doc.text(
-      "Jomvera  |  Confidential Administrative Report  |  jomvera.vercel.app",
+      "Jomvera  |  Confidential Administrative Report  |  jomvera.com",
       marginX,
       footerY
     );
