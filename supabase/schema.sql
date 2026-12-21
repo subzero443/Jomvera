@@ -3158,3 +3158,34 @@ create policy "Anyone can submit ambassador application"
 -- ============================================================================
 alter table public.profiles
   add column if not exists date_of_birth date;
+
+-- ============================================================================
+-- JOMVERA SAVED STICKERS PACK (Synced across all user devices)
+-- ============================================================================
+create table if not exists public.user_stickers (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  url text not null,
+  label text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_user_stickers_user_created
+  on public.user_stickers (user_id, created_at desc);
+
+alter table public.user_stickers enable row level security;
+
+drop policy if exists "Users can view own stickers" on public.user_stickers;
+create policy "Users can view own stickers"
+  on public.user_stickers for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert own stickers" on public.user_stickers;
+create policy "Users can insert own stickers"
+  on public.user_stickers for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete own stickers" on public.user_stickers;
+create policy "Users can delete own stickers"
+  on public.user_stickers for delete
+  using (auth.uid() = user_id);

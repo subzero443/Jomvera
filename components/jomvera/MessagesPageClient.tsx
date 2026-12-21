@@ -38,6 +38,7 @@ import {
   Lock,
   MessageCircle,
   RefreshCw,
+  Reply,
   Search,
   ShieldCheck,
   Sparkles,
@@ -49,6 +50,24 @@ import {
 } from "lucide-react";
 
 const OFFICIAL_JOMVERA_CHAT_ID = "__jomvera_official__";
+
+const REPLY_PREFIX_REGEX = /^\[\[reply:([^:\]]+):([^\]]*)\]\]\n?/;
+
+function parseChatReply(rawText: string): {
+  replySender: string | null;
+  replyPreview: string | null;
+  body: string;
+} {
+  const match = (rawText || "").match(REPLY_PREFIX_REGEX);
+  if (!match) {
+    return { replySender: null, replyPreview: null, body: rawText || "" };
+  }
+  return {
+    replySender: match[1] || null,
+    replyPreview: match[2] || "",
+    body: (rawText || "").slice(match[0].length),
+  };
+}
 
 interface ConversationItem {
   username: string;
@@ -222,6 +241,14 @@ function MessagesContent() {
   const [pendingStickerUrl, setPendingStickerUrl] = useState<string | null>(
     null
   );
+  const [replyingTo, setReplyingTo] = useState<{
+    id: string;
+    senderLabel: string;
+    previewText: string;
+  } | null>(null);
+  const [swipingMsgId, setSwipingMsgId] = useState<string | null>(null);
+  const [swipeOffsetX, setSwipeOffsetX] = useState(0);
+  const swipeStartRef = useRef<{ id: string; x: number; y: number } | null>(null);
   const [pendingMedia, setPendingMedia] = useState<{
     url: string;
     type: "image" | "video";
@@ -724,17 +751,26 @@ function MessagesContent() {
     const stickerPart = pendingStickerUrl
       ? `[sticker:${pendingStickerUrl}]`
       : "";
-    const plainText = [trimmedDraft, stickerPart].filter(Boolean).join("\n");
+    const contentCore = [trimmedDraft, stickerPart].filter(Boolean).join("\n");
+    const safeReplySender = replyingTo?.senderLabel.replace(/[:\]]/g, "") || "";
+    const safeReplyPreview =
+      replyingTo?.previewText.replace(/[\]\r\n]/g, " ").slice(0, 90) || "";
+    const replyHeader = replyingTo
+      ? `[[reply:${safeReplySender}:${safeReplyPreview}]]\n`
+      : "";
+    const plainText = contentCore ? `${replyHeader}${contentCore}` : "";
     if (!plainText && !pendingMedia) return;
 
     const attachment = pendingMedia;
     const attachedSticker = pendingStickerUrl;
+    const attachedReply = replyingTo;
     setSending(true);
     setErrorMsg("");
     setDraft("");
     setPendingMedia(null);
     setPendingStickerUrl(null);
     setStickerPickerOpen(false);
+    setReplyingTo(null);
 
     try {
       const encrypted = plainText
@@ -756,6 +792,7 @@ function MessagesContent() {
       if (!res.ok || !data.message) {
         setDraft(trimmedDraft);
         if (attachedSticker) setPendingStickerUrl(attachedSticker);
+        if (attachedReply) setReplyingTo(attachedReply);
         if (attachment) setPendingMedia(attachment);
         throw new Error(data.error || "Unable to send message.");
       }
@@ -1043,11 +1080,12 @@ function MessagesContent() {
                             )}
                             <span className="truncate">
                               {(() => {
-                                const parsed = parseCommentStickers(
+                                const afterReply = parseChatReply(
                                   conv.lastMessage || ""
-                                );
+                                ).body;
+                                const parsed = parseCommentStickers(afterReply);
                                 if (parsed.stickerUrls.length === 0) {
-                                  return conv.lastMessage;
+                                  return afterReply || conv.lastMessage;
                                 }
                                 return parsed.text
                                   ? `${parsed.text} · Sticker`
@@ -1472,12 +1510,31 @@ function MessagesContent() {
                         messages.map((msg, idx) => {
                           const displayBody =
                             msg.decryptedContent ?? msg.content;
+                          const {
+                            replySender,
+                            replyPreview,
+                            body: rawAfterReply,
+                          } = parseChatReply(displayBody || "");
                           const { text: bodyText, stickerUrls } =
-                            parseCommentStickers(displayBody || "");
+                            parseCommentStickers(rawAfterReply);
                           const hideAutoLabel =
                             Boolean(msg.mediaUrl) &&
                             (bodyText === "📷 Photo" ||
                               bodyText === "🎥 Video");
+
+                          const replySenderLabel = msg.fromMe
+                            ? "You"
+                            : activePeer?.displayName || `@${selectedChat}`;
+                          const replySnippet =
+                            bodyText ||
+                            (stickerUrls.length > 0
+                              ? "Sticker"
+                              : msg.mediaType === "video"
+                                ? "Video"
+                                : msg.mediaUrl
+                                  ? "Photo"
+                                  : "Message");
+                          const isSwipingThis = swipingMsgId === msg.id;
 
                           const currentDateKey = getDateKey(msg.createdAt);
                           const prevDateKey =
@@ -1499,17 +1556,98 @@ function MessagesContent() {
                                 </div>
                               )}
                               <div
-                                className={`flex ${
+                                onTouchStart={(e) => {
+                                  const t = e.touches[0];
+                                  if (!t) return;
+                                  swipeStartRef.current = {
+                                    id: msg.id,
+                                    x: t.clientX,
+                                    y: t.clientY,
+                                  };
+                                }}
+                                onTouchMove={(e) => {
+                                  const start = swipeStartRef.current;
+                                  const t = e.touches[0];
+                                  if (!start || start.id !== msg.id || !t) return;
+                                  const dx = t.clientX - start.x;
+                                  const dy = Math.abs(t.clientY - start.y);
+                                  if (dx > 8 && dy < 32) {
+                                    setSwipingMsgId(msg.id);
+                                    setSwipeOffsetX(Math.min(72, dx));
+                                  }
+                                }}
+                                onTouchEnd={() => {
+                                  if (
+                                    swipingMsgId === msg.id &&
+                                    swipeOffsetX >= 48
+                                  ) {
+                                    setReplyingTo({
+                                      id: msg.id,
+                                      senderLabel: replySenderLabel,
+                                      previewText: replySnippet,
+                                    });
+                                  }
+                                  swipeStartRef.current = null;
+                                  setSwipingMsgId(null);
+                                  setSwipeOffsetX(0);
+                                }}
+                                className={`group flex items-center gap-1.5 ${
                                   msg.fromMe ? "justify-end" : "justify-start"
                                 }`}
                               >
+                                {isSwipingThis && swipeOffsetX > 16 && (
+                                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FCBC0C]/25 text-neutral-900">
+                                    <Reply className="h-3.5 w-3.5" />
+                                  </span>
+                                )}
+                                {msg.fromMe && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setReplyingTo({
+                                        id: msg.id,
+                                        senderLabel: replySenderLabel,
+                                        previewText: replySnippet,
+                                      })
+                                    }
+                                    aria-label="Reply to message"
+                                    title="Reply"
+                                    className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition hover:bg-neutral-200/70 hover:text-neutral-900 group-hover:inline-flex"
+                                  >
+                                    <Reply className="h-3.5 w-3.5" />
+                                  </button>
+                                )}
                                 <div
+                                  style={
+                                    isSwipingThis
+                                      ? {
+                                          transform: `translateX(${swipeOffsetX}px)`,
+                                          transition: "none",
+                                        }
+                                      : { transition: "transform 160ms ease" }
+                                  }
                                   className={`max-w-[82%] overflow-hidden rounded-[22px] shadow-[0_2px_10px_rgba(10,10,13,0.06)] sm:max-w-[68%] ${
                                     msg.fromMe
                                       ? "rounded-br-[6px] bg-neutral-950 text-white"
                                       : "rounded-bl-[6px] border border-neutral-200/70 bg-white text-neutral-950"
                                   }`}
                                 >
+                                  {replySender && (
+                                    <div
+                                      className={`mx-2.5 mt-2 rounded-xl border-l-2 border-[#FCBC0C] px-2.5 py-1.5 text-[11px] ${
+                                        msg.fromMe
+                                          ? "bg-white/10 text-neutral-200"
+                                          : "bg-neutral-100 text-neutral-700"
+                                      }`}
+                                    >
+                                      <p className="font-extrabold text-[#FCBC0C]">
+                                        {replySender}
+                                      </p>
+                                      <p className="truncate opacity-85">
+                                        {replyPreview || "Message"}
+                                      </p>
+                                    </div>
+                                  )}
                                   {msg.mediaUrl && msg.mediaType === "image" && (
                                     <a
                                       href={msg.mediaUrl}
@@ -1569,32 +1707,43 @@ function MessagesContent() {
                                         {bodyText}
                                       </p>
                                     )}
-                                    <div
-                                      className={`mt-1 flex items-center gap-1 text-[10px] font-semibold ${
-                                        msg.fromMe
-                                          ? "justify-end text-neutral-400"
-                                          : "justify-end text-neutral-400"
-                                      }`}
-                                    >
-                                      <span>
-                                        {formatMessageTime(msg.createdAt)}
-                                      </span>
-                                      {msg.fromMe &&
-                                        (isSeenOrOnline ? (
-                                          <CheckCheck
-                                            aria-label="Seen or online"
-                                            className="h-3.5 w-3.5 text-[#FCBC0C]"
-                                          />
-                                        ) : (
-                                          <Check
-                                            aria-label="Sent"
-                                            className="h-3.5 w-3.5 text-neutral-400"
-                                          />
-                                        ))}
+                                      <div className="mt-1 flex items-center justify-end gap-1 text-[10px] font-semibold text-neutral-400">
+                                        <span>
+                                          {formatMessageTime(msg.createdAt)}
+                                        </span>
+                                        {msg.fromMe &&
+                                          (isSeenOrOnline ? (
+                                            <CheckCheck
+                                              aria-label="Seen or online"
+                                              className="h-3.5 w-3.5 text-[#FCBC0C]"
+                                            />
+                                          ) : (
+                                            <Check
+                                              aria-label="Sent"
+                                              className="h-3.5 w-3.5 text-neutral-400"
+                                            />
+                                          ))}
+                                      </div>
                                     </div>
                                   </div>
+                                  {!msg.fromMe && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setReplyingTo({
+                                          id: msg.id,
+                                          senderLabel: replySenderLabel,
+                                          previewText: replySnippet,
+                                        })
+                                      }
+                                      aria-label="Reply to message"
+                                      title="Reply"
+                                      className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition hover:bg-neutral-200/70 hover:text-neutral-900 group-hover:inline-flex"
+                                    >
+                                      <Reply className="h-3.5 w-3.5" />
+                                    </button>
+                                  )}
                                 </div>
-                              </div>
                             </React.Fragment>
                           );
                         })
@@ -1637,6 +1786,28 @@ function MessagesContent() {
                           onClick={() => setPendingMedia(null)}
                           aria-label="Remove attachment"
                           className="cursor-pointer rounded-full bg-white p-1.5 text-neutral-600 hover:text-rose-600"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Replying-To Banner (triggered by swiping a chat message right) */}
+                    {replyingTo && (
+                      <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl border border-amber-300/80 bg-amber-50/85 px-3 py-2">
+                        <div className="min-w-0 border-l-2 border-[#FCBC0C] pl-2.5">
+                          <p className="text-[10.5px] font-black text-[#A36D00]">
+                            Replying to {replyingTo.senderLabel}
+                          </p>
+                          <p className="truncate text-xs font-medium text-neutral-700">
+                            {replyingTo.previewText}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setReplyingTo(null)}
+                          aria-label="Cancel reply"
+                          className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-neutral-500 hover:text-neutral-900"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>

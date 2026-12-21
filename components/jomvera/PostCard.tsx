@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -197,6 +197,64 @@ export default function PostCard({
   const [commentInput, setCommentInput] = useState("");
   const [commentStickerOpen, setCommentStickerOpen] = useState(false);
   const [pendingCommentStickerUrl, setPendingCommentStickerUrl] = useState<string | null>(null);
+  const [mentionPickerOpen, setMentionPickerOpen] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState("");
+  const [mentionProfiles, setMentionProfiles] = useState<
+    Array<{ handle: string; fullName: string; avatarUrl?: string | null }>
+  >([]);
+  const mentionLoadedRef = useRef(false);
+
+  const loadMentionProfiles = useCallback(async () => {
+    if (mentionLoadedRef.current) return;
+    mentionLoadedRef.current = true;
+    try {
+      const res = await fetch("/api/profiles", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json().catch(() => ({}))) as {
+        profiles?: Array<{
+          handle?: string;
+          fullName?: string;
+          full_name?: string;
+          avatarUrl?: string | null;
+          avatar_url?: string | null;
+        }>;
+      };
+      const mapped = (data.profiles || [])
+        .filter((p) => Boolean(p.handle))
+        .map((p) => ({
+          handle: String(p.handle),
+          fullName: String(p.fullName || p.full_name || p.handle),
+          avatarUrl: p.avatarUrl || p.avatar_url || null,
+        }));
+      setMentionProfiles(mapped);
+    } catch {
+      mentionLoadedRef.current = false;
+    }
+  }, []);
+
+  const filteredMentionProfiles = useMemo(() => {
+    const q = mentionQuery.trim().toLowerCase();
+    const list = !q
+      ? mentionProfiles
+      : mentionProfiles.filter(
+          (p) =>
+            p.handle.toLowerCase().includes(q) ||
+            p.fullName.toLowerCase().includes(q)
+        );
+    return list.slice(0, 6);
+  }, [mentionProfiles, mentionQuery]);
+
+  const handleInsertMention = (handle: string) => {
+    setCommentInput((prev) => {
+      if (/(^|\s)@[a-zA-Z0-9_]*$/.test(prev)) {
+        return prev.replace(/(^|\s)@[a-zA-Z0-9_]*$/, `$1@${handle} `);
+      }
+      const needsSpace = prev.length > 0 && !/\s$/.test(prev);
+      return `${prev}${needsSpace ? " " : ""}@${handle} `;
+    });
+    setMentionPickerOpen(false);
+    setMentionQuery("");
+  };
   const [localSavedOverride, setLocalSavedOverride] = useState<boolean | null>(
     null
   );
@@ -1176,12 +1234,58 @@ export default function PostCard({
               </div>
             )}
 
-            <div className="jomvera-comment-composer flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white py-1 pl-2 pr-1 shadow-2xs">
+            {mentionPickerOpen && filteredMentionProfiles.length > 0 && (
+              <div className="mb-2 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-lg">
+                <div className="flex items-center justify-between border-b border-neutral-100 px-3 py-1.5">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">
+                    Tag someone in comment
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMentionPickerOpen(false)}
+                    aria-label="Close mention list"
+                    className="cursor-pointer rounded-full p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+                <div className="max-h-44 divide-y divide-neutral-100 overflow-y-auto">
+                  {filteredMentionProfiles.map((person) => (
+                    <button
+                      key={person.handle}
+                      type="button"
+                      onClick={() => handleInsertMention(person.handle)}
+                      className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left transition hover:bg-amber-50/80"
+                    >
+                      <UserAvatar
+                        src={person.avatarUrl || ""}
+                        name={person.fullName}
+                        handle={person.handle}
+                        className="h-7 w-7 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-extrabold text-neutral-950">
+                          {person.fullName}
+                        </p>
+                        <p className="truncate text-[10.5px] font-semibold text-neutral-500">
+                          @{person.handle}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="jomvera-comment-composer flex items-center gap-1 rounded-full border border-neutral-200 bg-white py-1 pl-2 pr-1 shadow-2xs">
               <button
                 type="button"
-                onClick={() => setCommentStickerOpen((prev) => !prev)}
-                aria-label="Add sticker or emoji"
-                title="Stickers & upload sticker"
+                onClick={() => {
+                  setMentionPickerOpen(false);
+                  setCommentStickerOpen((prev) => !prev);
+                }}
+                aria-label="Add sticker"
+                title="Jomvera Stickers & Create Sticker"
                 className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition ${
                   commentStickerOpen || pendingCommentStickerUrl
                     ? "bg-amber-100 text-[#A36D00]"
@@ -1190,11 +1294,40 @@ export default function PostCard({
               >
                 <SmilePlus className="h-4 w-4" />
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCommentStickerOpen(false);
+                  setMentionPickerOpen((prev) => !prev);
+                  void loadMentionProfiles();
+                }}
+                aria-label="Tag someone"
+                title="Tag / @mention a user"
+                className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs font-black transition ${
+                  mentionPickerOpen
+                    ? "bg-amber-100 text-[#A36D00]"
+                    : "text-neutral-500 hover:bg-amber-50 hover:text-[#C98E00]"
+                }`}
+              >
+                @
+              </button>
               <input
                 type="text"
                 value={commentInput}
-                onChange={(e) => setCommentInput(e.target.value)}
-                placeholder="Add a comment or sticker..."
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCommentInput(val);
+                  const match = val.match(/(?:^|\s)@([a-zA-Z0-9_]*)$/);
+                  if (match) {
+                    setMentionQuery(match[1] || "");
+                    setMentionPickerOpen(true);
+                    void loadMentionProfiles();
+                  } else if (mentionPickerOpen && !val.includes("@")) {
+                    setMentionPickerOpen(false);
+                    setMentionQuery("");
+                  }
+                }}
+                placeholder="Add a comment, @tag, or sticker..."
                 className="min-w-0 flex-1 bg-transparent py-1 text-xs text-neutral-900 placeholder:text-neutral-400 outline-none"
               />
               <button
