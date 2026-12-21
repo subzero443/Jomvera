@@ -5,24 +5,8 @@
   "buildCommand": "pnpm run build",
   "crons": [
     {
-      "path": "/api/cron/reengage-notifications",
-      "schedule": "0 10 * * *"
-    },
-    {
-      "path": "/api/cron/engagement-push?slot=9am",
-      "schedule": "0 8 * * *"
-    },
-    {
-      "path": "/api/cron/engagement-push?slot=2pm",
-      "schedule": "0 13 * * *"
-    },
-    {
-      "path": "/api/cron/engagement-push?slot=7pm",
-      "schedule": "0 18 * * *"
-    },
-    {
-      "path": "/api/cron/engagement-push?slot=10pm",
-      "schedule": "0 21 * * *"
+      "path": "/api/cron/engagement-push?mode=hourly",
+      "schedule": "0 * * * *"
     }
   ]
 }
