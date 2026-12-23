@@ -73,6 +73,9 @@ function DiscoverBusinessesInner({
     "businesses" | "events" | "ads"
   >(initialView);
   const [eventModalSignal, setEventModalSignal] = useState(0);
+  const [eventsCount, setEventsCount] = useState(
+    () => socialStore.getEvents().length
+  );
   const [settings] = useState(() => socialStore.getSettings());
   const [businesses, setBusinesses] = useState<BusinessProfile[]>(() =>
     socialStore.getBusinesses()
@@ -129,10 +132,24 @@ function DiscoverBusinessesInner({
     let active = true;
     const loadRemoteBusinessesAndEmail = async () => {
       try {
-        const [bizRes, meRes] = await Promise.all([
+        const [bizRes, meRes, evtsRes] = await Promise.all([
           fetch("/api/businesses", { cache: "no-store" }),
           fetch("/api/auth/me", { cache: "no-store" }),
+          fetch("/api/events", { cache: "no-store" }),
         ]);
+
+        if (active && evtsRes.ok) {
+          const evtsJson: { events?: Array<{ id: string }> } =
+            await evtsRes.json();
+          if (Array.isArray(evtsJson.events)) {
+            const fallback = socialStore.getEvents();
+            const liveIds = new Set(evtsJson.events.map((e) => e.id));
+            setEventsCount(
+              evtsJson.events.length +
+                fallback.filter((item) => !liveIds.has(item.id)).length
+            );
+          }
+        }
 
         if (active && bizRes.ok) {
           const bizJson: { businesses?: BusinessProfile[] } =
@@ -445,7 +462,7 @@ function DiscoverBusinessesInner({
               className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2.5 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#eab00a] sm:w-auto sm:py-2"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Promote Event · ₦10,000</span>
+              <span>Promote Event · ₦10,000/wk</span>
             </button>
 
             <button
@@ -496,7 +513,9 @@ function DiscoverBusinessesInner({
                   : "text-neutral-400"
               }`}
             />
-            <span className="max-w-full sm:truncate">Campus Events</span>
+            <span className="max-w-full sm:truncate">
+              Campus Events ({eventsCount})
+            </span>
           </button>
 
           <button
@@ -556,6 +575,7 @@ function DiscoverBusinessesInner({
             showSearchInput
             campusFilter={selectedCampus}
             openModalSignal={eventModalSignal}
+            onEventsCountChange={setEventsCount}
           />
         ) : (
           <>
