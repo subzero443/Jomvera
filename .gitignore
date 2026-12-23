@@ -45,3 +45,8 @@ next-env.d.ts
 GmailSMTP
 push_done.txt
 push_output.txt
+
+# local reports, screenshots & notes
+Docs/*.pdf
+Pics/
+Jomvera App Build.txt
