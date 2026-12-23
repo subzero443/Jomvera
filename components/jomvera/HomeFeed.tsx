@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import Link from "next/link";
 import AppShell from "@/components/jomvera/AppShell";
+import DiscoverBusinessesContent from "@/components/jomvera/DiscoverBusinessesContent";
 import HomeComposeDialog from "@/components/jomvera/HomeComposeDialog";
 import PostCard from "@/components/jomvera/PostCard";
 import UserAvatar from "@/components/jomvera/UserAvatar";
@@ -242,7 +243,9 @@ export default function HomeFeedPage() {
     getHydrationSnapshot,
     getServerHydrationSnapshot
   );
-  const [feedTab, setFeedTab] = useState<"foryou" | "following">("foryou");
+  const [feedTab, setFeedTab] = useState<"foryou" | "following" | "discover">(
+    "foryou"
+  );
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -1334,7 +1337,7 @@ export default function HomeFeedPage() {
         currentUsername={currentUsername}
         onPostPublished={handlePostPublished}
       />
-      {/* Sticky Feed / Following / Videos Tabs + Responsive Search Button */}
+      {/* Sticky Feed / Following / Discover Tabs + Responsive Search Button */}
       <div className="sticky top-12 z-20 border-b border-neutral-200 bg-white/95 backdrop-blur-md lg:top-0">
         <div className="flex items-center">
           <div className="grid flex-1 grid-cols-3 text-center">
@@ -1366,12 +1369,21 @@ export default function HomeFeedPage() {
             >
               Following
             </button>
-            <Link
-              href="/videos"
-              className="border-b-2 border-transparent py-3.5 text-[15px] font-black tracking-tight text-neutral-600 transition hover:text-neutral-950"
+            <button
+              type="button"
+              onClick={() => {
+                setFeedTab("discover");
+                setSearchOpen(false);
+                setSearchQuery("");
+              }}
+              className={`border-b-2 py-3.5 text-[15px] font-black tracking-tight transition ${
+                feedTab === "discover"
+                  ? "border-neutral-950 text-neutral-950"
+                  : "border-transparent text-neutral-600 hover:text-neutral-950"
+              }`}
             >
-              Videos
-            </Link>
+              Discover
+            </button>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 pr-3 sm:gap-2 sm:pr-4">
@@ -1424,7 +1436,7 @@ export default function HomeFeedPage() {
           </div>
         </div>
 
-        {searchOpen && (
+        {searchOpen && feedTab !== "discover" && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1459,6 +1471,10 @@ export default function HomeFeedPage() {
         )}
       </div>
 
+      {feedTab === "discover" ? (
+        <DiscoverBusinessesContent embedded />
+      ) : (
+        <>
       {/* Optional One-Tap Campus Prompt (for users with no campus saved yet, dismissible with X) */}
       {signedInProfileSynced &&
         !settings.campus?.trim() &&
@@ -1672,6 +1688,8 @@ export default function HomeFeedPage() {
             )}
           </div>
         </div>
+      )}
+        </>
       )}
 
       {/* Add WhatsApp Contact Pop-Up Card (for existing users without a saved phone) */}
