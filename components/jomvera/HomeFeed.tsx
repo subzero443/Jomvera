@@ -1288,18 +1288,20 @@ export default function HomeFeedPage() {
       currentUsername={currentUsername}
       rightRail={rightRail}
     >
-      <button
-        type="button"
-        onClick={() => setComposeOpen(true)}
-        aria-label="Create post"
-        title="Create post"
-        className="fixed bottom-24 right-4 z-20 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950 shadow-xl shadow-neutral-950/20 ring-2 ring-white/80 transition hover:scale-105 hover:bg-[#eab00a] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:right-6 sm:h-13 sm:w-auto sm:gap-2 sm:px-5 lg:bottom-8 lg:right-8"
-      >
-        <Plus aria-hidden="true" className="h-6 w-6 stroke-[2.6]" />
-        <span className="hidden text-sm font-black tracking-tight sm:inline">
-          Post
-        </span>
-      </button>
+      {feedTab !== "discover" && (
+        <button
+          type="button"
+          onClick={() => setComposeOpen(true)}
+          aria-label="Create post"
+          title="Create post"
+          className="fixed bottom-24 right-4 z-20 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950 shadow-xl shadow-neutral-950/20 ring-2 ring-white/80 transition hover:scale-105 hover:bg-[#eab00a] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:right-6 sm:h-13 sm:w-auto sm:gap-2 sm:px-5 lg:bottom-8 lg:right-8"
+        >
+          <Plus aria-hidden="true" className="h-6 w-6 stroke-[2.6]" />
+          <span className="hidden text-sm font-black tracking-tight sm:inline">
+            Post
+          </span>
+        </button>
+      )}
 
       {publishedToast && (
         <div
