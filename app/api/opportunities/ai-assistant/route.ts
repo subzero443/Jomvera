@@ -42,7 +42,37 @@ function buildTailoredAnswer(
       !/nigeria|all public universities, nigeria/i.test(opp.location)
   );
 
-  // 1. Documents / checklist intent
+  // 1. CV & Personal Statement assistance
+  if (/\bcv\b|resume|personal statement|statement of purpose|\bsop\b|motivation letter|cover letter|essay/.test(q)) {
+    return {
+      heading: `CV & Personal Statement Guide for ${course} (${level})`,
+      bullets: [
+        `Headline Summary: "High-achieving ${level} ${course} student at ${institution} (${cgpaText}) passionate about ${interests}."`,
+        `CV Bullet Formula: Start with an action verb + what you built/researched + measurable outcome (e.g. campus project, competition, leadership, or internship).`,
+        `Personal Statement Opening: Open with a real problem in ${country} or Africa connected to ${course} that sparked your ambition.`,
+        `Proof & Merit Section: Highlight your ${cgpaText} standing, relevant coursework, technical/leadership skills, and community impact.`,
+        `Future Vision: Explain clearly how ${oppTitle} bridges where you are today to the measurable impact you will deliver over the next 3–5 years.`,
+      ],
+      tip: `Keep your academic CV to 1–2 crisp pages (PDF) and tailor the final paragraph of your Statement of Purpose specifically to ${sponsor}'s mission.`,
+    };
+  }
+
+  // 2. Internship & Career recommendations
+  if (/internship|career|job|remote role|graduate|employ/.test(q)) {
+    return {
+      heading: `Internship & Career Pathways for ${course}`,
+      bullets: [
+        `Target Remote & Pan-African Internships: Combine your ${course} fundamentals with ${interests} to apply for both local Nigerian firms and global remote cohorts.`,
+        `Build a Proof-of-Work Portfolio: Publish 2–3 real projects, case studies, or research summaries directly in Jomvera's Project Showcase to stand out to recruiters.`,
+        `Leverage Graduate & Fellowship Pipelines: Start applying for structured internships and leadership fellowships from ${level} onward.`,
+        `Target High-Growth Sectors: Sustainability, smart cities/GIS, fintech, product design, data analysis, and entrepreneurship programmes actively recruit strong ${cgpaText} students.`,
+        `Collaborate Across Campuses: Use Jomvera's Collaborate posts to join interdisciplinary hackathon or startup teams.`,
+      ],
+      tip: `Apply early to rolling internship cohorts and link a clean portfolio or GitHub/LinkedIn right inside your Jomvera profile.`,
+    };
+  }
+
+  // 3. Documents / checklist intent
   if (/document|paper|require|upload|transcript|cv|resume|statement|essay|reference|passport/.test(q)) {
     const baseDocs = [
       `Official academic transcript or current semester result sheet showing ${cgpaText} from ${institution}.`,

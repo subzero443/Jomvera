@@ -32,6 +32,12 @@ import {
   Info,
   MessageSquareText,
   Send,
+  Bell,
+  BellRing,
+  Briefcase,
+  FileText,
+  Search,
+  Target,
 } from "lucide-react";
 
 interface JomveraAiOpportunityPanelProps {
@@ -106,6 +112,51 @@ export default function JomveraAiOpportunityPanel({
   >("all");
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [formCollapsed, setFormCollapsed] = useState(false);
+
+  // Deadline Tracking & Reminders (persisted locally for every student)
+  const [reminders, setReminders] = useState<
+    Array<{ id: string; title: string; deadline: string; url?: string }>
+  >(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = window.localStorage.getItem("jomvera_deadline_reminders_v1");
+      return raw ? (JSON.parse(raw) as Array<{ id: string; title: string; deadline: string; url?: string }>) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [showRemindersDrawer, setShowRemindersDrawer] = useState(false);
+
+  const toggleDeadlineReminder = (opp: {
+    id: string;
+    title: string;
+    deadline: string;
+    sourceUrl?: string;
+  }) => {
+    setReminders((prev) => {
+      const exists = prev.some((r) => r.id === opp.id);
+      const next = exists
+        ? prev.filter((r) => r.id !== opp.id)
+        : [
+            {
+              id: opp.id,
+              title: opp.title,
+              deadline: opp.deadline,
+              url: opp.sourceUrl,
+            },
+            ...prev,
+          ];
+      try {
+        window.localStorage.setItem(
+          "jomvera_deadline_reminders_v1",
+          JSON.stringify(next)
+        );
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   // Interactive Ask Jomvera AI Assistant
   const [assistantQuestion, setAssistantQuestion] = useState("");
@@ -371,6 +422,167 @@ export default function JomveraAiOpportunityPanel({
             )}
           </div>
         </div>
+
+        {/* 7 Interactive Jomvera AI Capabilities */}
+        <div className="mt-4 grid grid-cols-1 gap-2 min-[460px]:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              id: "match",
+              icon: Target,
+              label: "Scholarship & grant matching",
+              hint: "Run profile matcher",
+              onClick: () => void runMatch(),
+            },
+            {
+              id: "eligibility",
+              icon: CheckCircle2,
+              label: "Academic eligibility analysis",
+              hint: "Check my fit & CGPA",
+              onClick: () => {
+                void askJomveraAi("Analyze my academic eligibility for Nigerian and international scholarships based on my profile.");
+                document.getElementById("jomvera-ai-assistant")?.scrollIntoView({ behavior: "smooth", block: "center" });
+              },
+            },
+            {
+              id: "recommend",
+              icon: Sparkles,
+              label: "Opportunity recommendations",
+              hint: "Discover top awards",
+              onClick: () => {
+                void askJomveraAi("Find the best scholarships, grants, fellowships, and competitions for me right now.");
+                document.getElementById("jomvera-ai-assistant")?.scrollIntoView({ behavior: "smooth", block: "center" });
+              },
+            },
+            {
+              id: "deadlines",
+              icon: BellRing,
+              label: "Deadline tracking & reminders",
+              hint: `${reminders.length} active ${reminders.length === 1 ? "reminder" : "reminders"}`,
+              onClick: () => setShowRemindersDrawer((prev) => !prev),
+            },
+            {
+              id: "cv",
+              icon: FileText,
+              label: "CV & personal statement help",
+              hint: "Draft winning essays",
+              onClick: () => {
+                void askJomveraAi("Help me draft strong CV bullet points and a personal statement outline for scholarship applications.");
+                document.getElementById("jomvera-ai-assistant")?.scrollIntoView({ behavior: "smooth", block: "center" });
+              },
+            },
+            {
+              id: "careers",
+              icon: Briefcase,
+              label: "Internship & career guidance",
+              hint: "Roles for my course",
+              onClick: () => {
+                void askJomveraAi("Recommend paid internships, remote roles, and career pathways matching my course and interests.");
+                document.getElementById("jomvera-ai-assistant")?.scrollIntoView({ behavior: "smooth", block: "center" });
+              },
+            },
+            {
+              id: "search",
+              icon: Search,
+              label: "Intelligent search & discovery",
+              hint: "Ask anything live",
+              onClick: () => {
+                const input = document.getElementById("jomvera-ai-question-input");
+                input?.scrollIntoView({ behavior: "smooth", block: "center" });
+                window.setTimeout(() => (input as HTMLInputElement | null)?.focus(), 180);
+              },
+            },
+          ].map((cap) => {
+            const Icon = cap.icon;
+            return (
+              <button
+                key={cap.id}
+                type="button"
+                onClick={cap.onClick}
+                className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-amber-200/80 bg-white/90 px-3 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-[#FCBC0C] hover:shadow-xs dark:border-neutral-700"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[11px] font-extrabold text-neutral-950">
+                    {cap.label}
+                  </span>
+                  <span className="block truncate text-[10px] font-semibold text-neutral-500">
+                    {cap.hint}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tracked Deadline Reminders Drawer */}
+        {showRemindersDrawer && (
+          <div className="mt-3 rounded-2xl border border-amber-200 bg-white p-3.5 shadow-2xs dark:border-neutral-700">
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-neutral-950">
+                <Bell className="h-3.5 w-3.5 text-[#E5A00D]" />
+                <span>Saved Application Deadline Reminders ({reminders.length})</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowRemindersDrawer(false)}
+                className="cursor-pointer text-[10px] font-bold text-neutral-500 hover:text-neutral-950"
+              >
+                Close
+              </button>
+            </div>
+            {reminders.length === 0 ? (
+              <p className="mt-2 text-[11px] text-neutral-500">
+                No deadline reminders set yet. Generate matches below and click
+                the bell icon on any scholarship or grant to track its deadline.
+              </p>
+            ) : (
+              <ul className="mt-2.5 space-y-2">
+                {reminders.map((rem) => (
+                  <li
+                    key={rem.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/80 bg-[#FAFAF8] px-3 py-2 text-[11px]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-extrabold text-neutral-950">
+                        {rem.title}
+                      </p>
+                      <p className="font-semibold text-[#A36D00]">
+                        {rem.deadline}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {rem.url && (
+                        <a
+                          href={rem.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-full border border-[#FCBC0C] bg-white px-2.5 py-1 text-[10px] font-extrabold text-neutral-900"
+                        >
+                          Official Site
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleDeadlineReminder({
+                            id: rem.id,
+                            title: rem.title,
+                            deadline: rem.deadline,
+                          })
+                        }
+                        className="cursor-pointer rounded-full bg-neutral-200 px-2.5 py-1 text-[10px] font-bold text-neutral-700 hover:bg-rose-100 hover:text-rose-700"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Student Profile Form */}
@@ -625,9 +837,10 @@ export default function JomveraAiOpportunityPanel({
         <div className="mt-3 flex flex-wrap gap-1.5">
           {[
             "Find fully funded scholarships for me",
+            "Help with my CV & personal statement",
+            "Recommend internships & careers",
             "Why do I qualify?",
             "What documents do I need?",
-            "How do I prepare my application?",
           ].map((prompt) => (
             <button
               key={prompt}
@@ -649,6 +862,7 @@ export default function JomveraAiOpportunityPanel({
           className="mt-3 flex flex-col gap-2 sm:flex-row"
         >
           <input
+            id="jomvera-ai-question-input"
             type="text"
             value={assistantQuestion}
             onChange={(e) => setAssistantQuestion(e.target.value)}
@@ -984,6 +1198,41 @@ export default function JomveraAiOpportunityPanel({
                           >
                             <Bookmark className="h-4 w-4" />
                           </button>
+                          {(() => {
+                            const hasReminder = reminders.some(
+                              (r) => r.id === opp.id
+                            );
+                            return (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleDeadlineReminder({
+                                    id: opp.id,
+                                    title: opp.title,
+                                    deadline: opp.deadline,
+                                    sourceUrl: opp.sourceUrl,
+                                  })
+                                }
+                                aria-pressed={hasReminder}
+                                title={
+                                  hasReminder
+                                    ? "Remove deadline reminder"
+                                    : "Set deadline reminder"
+                                }
+                                className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border p-2 transition ${
+                                  hasReminder
+                                    ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                                    : "border-neutral-200 bg-white text-neutral-500 hover:border-[#FCBC0C]"
+                                }`}
+                              >
+                                {hasReminder ? (
+                                  <BellRing className="h-4 w-4" />
+                                ) : (
+                                  <Bell className="h-4 w-4" />
+                                )}
+                              </button>
+                            );
+                          })()}
                           <select
                             aria-label="Application tracking status"
                             value={status}
