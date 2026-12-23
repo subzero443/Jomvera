@@ -557,7 +557,7 @@ function AppShellInner({
               </div>
             </div>
             <p className="mt-1.5 px-2 text-center text-[11px] font-semibold text-neutral-500">
-              Campus content, businesses &amp; opportunities.
+              Discover Opportunities. Build Connections. Grow Together.
             </p>
 
             <nav className="mt-6 space-y-1">
