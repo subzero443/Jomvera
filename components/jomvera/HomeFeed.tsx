@@ -11,6 +11,12 @@ import React, {
 import Link from "next/link";
 import AppShell from "@/components/jomvera/AppShell";
 import DiscoverBusinessesContent from "@/components/jomvera/DiscoverBusinessesContent";
+import {
+  FEED_POST_CATEGORIES,
+  FEED_POST_CATEGORY_MAP,
+  detectPostCategory,
+  type FeedPostCategoryId,
+} from "@/lib/posts/post-categories";
 import HomeComposeDialog from "@/components/jomvera/HomeComposeDialog";
 import PostCard from "@/components/jomvera/PostCard";
 import UserAvatar from "@/components/jomvera/UserAvatar";
@@ -246,6 +252,11 @@ export default function HomeFeedPage() {
   const [feedTab, setFeedTab] = useState<"foryou" | "following" | "discover">(
     "foryou"
   );
+  const [activeCategoryFilter, setActiveCategoryFilter] = useState<
+    "all" | FeedPostCategoryId
+  >("all");
+  const [composeInitialCategory, setComposeInitialCategory] =
+    useState<FeedPostCategoryId>("knowledge");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -774,6 +785,12 @@ export default function HomeFeedPage() {
         }
       }
 
+      if (activeCategoryFilter !== "all" && !post.isSponsored) {
+        if (detectPostCategory(post).id !== activeCategoryFilter) {
+          return false;
+        }
+      }
+
       const trimmedQuery = searchQuery.trim().toLowerCase();
       if (trimmedQuery) {
         const matchesCaption = post.caption.toLowerCase().includes(trimmedQuery);
@@ -806,6 +823,7 @@ export default function HomeFeedPage() {
     currentUsername,
     following,
     feedTab,
+    activeCategoryFilter,
     searchQuery,
   ]);
 
@@ -1333,10 +1351,12 @@ export default function HomeFeedPage() {
       )}
 
       <HomeComposeDialog
+        key={`${composeInitialCategory}-${composeOpen ? "open" : "closed"}`}
         isOpen={composeOpen}
         onClose={() => setComposeOpen(false)}
         settings={settings}
         currentUsername={currentUsername}
+        initialCategory={composeInitialCategory}
         onPostPublished={handlePostPublished}
       />
       {/* Sticky Feed / Following / Discover Tabs + Responsive Search Button */}
@@ -1477,6 +1497,103 @@ export default function HomeFeedPage() {
         <DiscoverBusinessesContent embedded />
       ) : (
         <>
+      {/* Value-First Quick-Start Share Bar (beyond memes & gist) */}
+      <div className="px-3 pt-3 sm:px-4">
+        <div className="rounded-2xl border border-neutral-200/90 bg-white p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-neutral-950">
+                Share projects, opportunities, knowledge &amp; wins
+              </p>
+              <p className="text-[11px] font-medium text-neutral-500">
+                Connect across universities — find collaborators, share insights,
+                or post verified opportunities.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setComposeInitialCategory("knowledge");
+                setComposeOpen(true);
+              }}
+              className="shrink-0 cursor-pointer rounded-full bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800"
+            >
+              Share
+            </button>
+          </div>
+          <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5">
+            {(
+              [
+                { id: "opportunity", label: "🎓 Share Opportunity" },
+                { id: "project", label: "🚀 Showcase Project" },
+                { id: "collaboration", label: "🤝 Find Collaborator" },
+                { id: "knowledge", label: "💡 Share Knowledge" },
+                { id: "achievement", label: "🏆 Celebrate a Win" },
+              ] as const
+            ).map((action) => (
+              <button
+                key={action.id}
+                type="button"
+                onClick={() => {
+                  setComposeInitialCategory(action.id);
+                  setComposeOpen(true);
+                }}
+                className="shrink-0 cursor-pointer rounded-full border border-neutral-200 bg-[#FAFAF8] px-3 py-1.5 text-[11px] font-bold text-neutral-800 transition hover:border-[#FCBC0C] hover:bg-amber-50"
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Purposeful Feed Category Filter Strip */}
+      <div className="px-3 pt-2.5 pb-1 sm:px-4">
+        <div
+          role="group"
+          aria-label="Filter feed by category"
+          className="flex gap-1.5 overflow-x-auto pb-1"
+        >
+          <button
+            type="button"
+            aria-pressed={activeCategoryFilter === "all"}
+            onClick={() => {
+              setActiveCategoryFilter("all");
+              setVisibleCount(MEDIA_CONFIG.feed.pageSize);
+            }}
+            className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-[11px] font-extrabold transition ${
+              activeCategoryFilter === "all"
+                ? "bg-neutral-950 text-[#FCBC0C]"
+                : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C]"
+            }`}
+          >
+            All Posts
+          </button>
+          {FEED_POST_CATEGORIES.map((cat) => {
+            const active = activeCategoryFilter === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setActiveCategoryFilter(cat.id);
+                  setVisibleCount(MEDIA_CONFIG.feed.pageSize);
+                }}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
+                  active
+                    ? "bg-[#FCBC0C] text-neutral-950 shadow-2xs"
+                    : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] hover:bg-amber-50"
+                }`}
+              >
+                <span>{cat.emoji}</span>
+                <span>{cat.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Optional One-Tap Campus Prompt (for users with no campus saved yet, dismissible with X) */}
       {signedInProfileSynced &&
         !settings.campus?.trim() &&
@@ -1597,14 +1714,18 @@ export default function HomeFeedPage() {
           <p className="text-base font-extrabold text-neutral-950">
             {searchQuery.trim()
               ? `No posts in your feed match "${searchQuery.trim()}".`
-              : "No posts to show here yet."}
+              : activeCategoryFilter !== "all"
+                ? `No ${FEED_POST_CATEGORY_MAP.get(activeCategoryFilter)?.label || "category"} posts yet.`
+                : "No posts to show here yet."}
           </p>
           <p className="mt-1 text-xs text-neutral-500">
             {searchQuery.trim()
               ? "Try a different keyword or clear the search filter."
-              : feedTab === "following"
-                ? "Follow creators on Jomvera or switch back to Feed."
-                : "Be the first to share a campus story."}
+              : activeCategoryFilter !== "all"
+                ? "Start the conversation and share something valuable with students across Africa."
+                : feedTab === "following"
+                  ? "Follow creators on Jomvera or switch back to Feed."
+                  : "Be the first to share an opportunity, project, or insight."}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {searchQuery.trim() ? (
@@ -1615,6 +1736,28 @@ export default function HomeFeedPage() {
               >
                 Clear search
               </button>
+            ) : activeCategoryFilter !== "all" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComposeInitialCategory(activeCategoryFilter);
+                    setComposeOpen(true);
+                  }}
+                  className="cursor-pointer rounded-full bg-neutral-950 px-5 py-2 text-xs font-extrabold text-[#FCBC0C]"
+                >
+                  Share first{" "}
+                  {FEED_POST_CATEGORY_MAP.get(activeCategoryFilter)?.shortLabel}{" "}
+                  post
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveCategoryFilter("all")}
+                  className="cursor-pointer rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700"
+                >
+                  Show all posts
+                </button>
+              </>
             ) : (
               <Link
                 href="/discover"

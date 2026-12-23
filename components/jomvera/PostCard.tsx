@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { SocialPost } from "@/lib/jomvera-social";
+import { detectPostCategory } from "@/lib/posts/post-categories";
 import { socialStore } from "@/lib/jomvera-store";
 import SharePostModal from "@/components/jomvera/SharePostModal";
 import CommentThreadItem from "@/components/jomvera/CommentThreadItem";
@@ -714,6 +715,17 @@ export default function PostCard({
 
               <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold text-neutral-500">
                 <span className="truncate">@{post.authorHandle}</span>
+                {!post.isSponsored && (() => {
+                  const category = detectPostCategory(post);
+                  return (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] font-extrabold ${category.badgeClass}`}
+                    >
+                      <span>{category.emoji}</span>
+                      <span>{category.shortLabel}</span>
+                    </span>
+                  );
+                })()}
                 {post.audience === "followers" && (
                   <span className="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[9.5px] font-extrabold text-neutral-600">
                     Followers only

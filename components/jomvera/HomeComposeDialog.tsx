@@ -16,6 +16,11 @@ import {
   extractHashtags,
   extractMentions,
 } from "@/lib/jomvera-social";
+import {
+  FEED_POST_CATEGORIES,
+  FEED_POST_CATEGORY_MAP,
+  type FeedPostCategoryId,
+} from "@/lib/posts/post-categories";
 import { UserSettingsState } from "@/lib/jomvera-store";
 import {
   compressImageFile,
@@ -60,20 +65,20 @@ const SELECTABLE_CAMPUSES = [
 ] as const;
 
 const SUGGESTED_HASHTAGS = [
-  "Jomvera",
-  "FUTA",
-  "UNILAG",
-  "FUOYE",
-  "EKSU",
-  "OAU",
-  "UI",
-  "CampusGist",
-  "Trending",
+  "Opportunity",
+  "Project",
+  "Collaborate",
+  "Knowledge",
+  "Win",
+  "CampusBusiness",
   "Scholarships",
   "Internships",
-  "CreatorLife",
-  "CampusEvents",
-  "Opportunities",
+  "FUTA",
+  "UNILAG",
+  "OAU",
+  "UI",
+  "Jomvera",
+  "CampusLife",
 ];
 
 interface MentionCandidate {
@@ -89,6 +94,7 @@ interface HomeComposeDialogProps {
   onClose: () => void;
   settings: UserSettingsState;
   currentUsername: string;
+  initialCategory?: FeedPostCategoryId;
   onPostPublished: (post: SocialPost) => void;
 }
 
@@ -113,6 +119,7 @@ export default function HomeComposeDialog({
   onClose,
   settings,
   currentUsername,
+  initialCategory = "knowledge",
   onPostPublished,
 }: HomeComposeDialogProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -121,6 +128,11 @@ export default function HomeComposeDialog({
   const selectedFilesRef = useRef<Map<string, File>>(new Map());
   const selectedThumbsRef = useRef<Map<string, File>>(new Map());
   const publishPostIdRef = useRef<string | null>(null);
+
+  const [selectedCategoryId, setSelectedCategoryId] =
+    useState<FeedPostCategoryId>(initialCategory);
+  const activeCategory =
+    FEED_POST_CATEGORY_MAP.get(selectedCategoryId) || FEED_POST_CATEGORIES[3];
 
   const [caption, setCaption] = useState("");
   const [audience, setAudience] = useState<
@@ -401,6 +413,12 @@ export default function HomeComposeDialog({
       return;
     }
 
+    const categoryTagRegex = new RegExp(`#${activeCategory.hashtag}\\b`, "i");
+    const contentWithCategoryTag =
+      trimmed && !categoryTagRegex.test(trimmed)
+        ? `${trimmed}${trimmed.length + activeCategory.hashtag.length + 2 <= MAX_CAPTION_LENGTH ? ` #${activeCategory.hashtag}` : ""}`
+        : trimmed || `#${activeCategory.hashtag}`;
+
     setErrorMsg("");
     setPublishing(true);
     setUploadProgress(5);
@@ -543,7 +561,8 @@ export default function HomeComposeDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: publishPostIdRef.current,
-          content: trimmed,
+          content: contentWithCategoryTag,
+          pillar: activeCategory.pillar,
           content_type: resolvedContentType,
           audience,
           ...(audience === "selected_campuses"
@@ -589,11 +608,11 @@ export default function HomeComposeDialog({
           : null,
         authorCampus: settings.campus || undefined,
         isPrivateAuthor: settings.isPrivate,
-        pillar: "entertainment",
+        pillar: activeCategory.pillar,
         contentType: resolvedContentType,
-        caption: trimmed,
-        hashtags: extractHashtags(trimmed),
-        mentions: extractMentions(trimmed),
+        caption: contentWithCategoryTag,
+        hashtags: extractHashtags(contentWithCategoryTag),
+        mentions: extractMentions(contentWithCategoryTag),
         audience,
         selectedCampuses:
           audience === "selected_campuses" ? selectedCampuses : undefined,
@@ -741,6 +760,52 @@ export default function HomeComposeDialog({
             />
 
             <div className="min-w-0 flex-1">
+              {/* What are you sharing? — Purposeful Jomvera post type selector */}
+              <div className="mb-3 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">
+                    What are you sharing?
+                  </p>
+                  {activeCategory.starterPrompt && !caption.trim() && (
+                    <button
+                      type="button"
+                      disabled={publishing}
+                      onClick={() => setCaption(activeCategory.starterPrompt)}
+                      className="cursor-pointer rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-extrabold text-amber-900 transition hover:bg-[#FCBC0C] hover:text-neutral-950"
+                    >
+                      Insert template
+                    </button>
+                  )}
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-label="Post category"
+                  className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+                >
+                  {FEED_POST_CATEGORIES.map((cat) => {
+                    const active = selectedCategoryId === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        disabled={publishing}
+                        onClick={() => setSelectedCategoryId(cat.id)}
+                        className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition ${
+                          active
+                            ? "border-neutral-950 bg-neutral-950 text-[#FCBC0C] shadow-2xs"
+                            : "border-neutral-200 bg-[#FAFAF8] text-neutral-700 hover:border-[#FCBC0C] hover:bg-amber-50"
+                        }`}
+                      >
+                        <span>{cat.emoji}</span>
+                        <span>{cat.shortLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Who can see this post? Selector */}
               <div className="space-y-2">
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">
@@ -850,7 +915,7 @@ export default function HomeComposeDialog({
                 value={caption}
                 disabled={publishing}
                 onChange={(e) => setCaption(e.target.value)}
-                placeholder="What's happening on campus?"
+                placeholder={activeCategory.placeholder}
                 className="mt-2.5 w-full resize-none border-0 bg-transparent text-base leading-relaxed text-neutral-950 outline-none placeholder:text-neutral-400 sm:text-[17px]"
               />
 
