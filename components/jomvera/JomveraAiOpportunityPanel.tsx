@@ -7,6 +7,7 @@ import {
   FUNDING_PREFERENCE_OPTIONS,
   INTEREST_SUGGESTIONS,
   PILLAR_ONE_CATEGORIES,
+  resolveOfficialSiteUrl,
   type AiOpportunityMatch,
   type ApplicationTrackStatus,
   type StudentAiProfile,
@@ -919,17 +920,29 @@ export default function JomveraAiOpportunityPanel({
                           View Details &amp; Apply
                         </button>
 
-                        {opp.sourceUrl && (
-                          <a
-                            href={opp.sourceUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#FCBC0C] bg-amber-50/70 px-4 py-2 text-xs font-extrabold text-neutral-950 transition hover:bg-amber-100 dark:text-[#FCBC0C]"
-                          >
-                            <span>Official Application</span>
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                        )}
+                        {(() => {
+                          const officialLink = resolveOfficialSiteUrl({
+                            sourceUrl: opp.sourceUrl,
+                            title: opp.title,
+                            sponsor: opp.sponsor,
+                          });
+                          if (!officialLink) return null;
+                          return (
+                            <a
+                              href={officialLink.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#FCBC0C] bg-amber-50/70 px-4 py-2 text-xs font-extrabold text-neutral-950 transition hover:bg-amber-100 dark:text-[#FCBC0C]"
+                            >
+                              <span>
+                                {officialLink.isDirect
+                                  ? "Official Site"
+                                  : "Find Official Site"}
+                              </span>
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          );
+                        })()}
 
                         <div className="flex items-center gap-1.5">
                           <button

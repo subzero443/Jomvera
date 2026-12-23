@@ -401,10 +401,47 @@ export const PILLAR_ONE_EXTRA_OPPORTUNITIES: ExtendedOpportunityItem[] = [
       "Scholarship",
       "Urban Planning",
     ],
+    sourceName: "Erasmus Mundus Official Catalogue (EACEA)",
+    sourceUrl: "https://www.eacea.ec.europa.eu/scholarships/erasmus-mundus-catalogue_en",
     verifiedSource: false,
     minCgpa5: 3.8,
   },
 ];
+
+export function resolveOfficialSiteUrl(params: {
+  sourceUrl?: string | null;
+  title?: string;
+  sponsor?: string;
+}): { url: string; isDirect: boolean } | null {
+  const raw = (params.sourceUrl || "").trim();
+  if (raw) {
+    const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    try {
+      const parsed = new URL(withProtocol);
+      const isValidProtocol =
+        parsed.protocol === "https:" || parsed.protocol === "http:";
+      const isPlaceholderInternal =
+        /jomvera\.vercel\.app/i.test(parsed.hostname) &&
+        parsed.pathname.startsWith("/opportunities/");
+      if (isValidProtocol && !isPlaceholderInternal) {
+        return { url: parsed.toString(), isDirect: true };
+      }
+    } catch {
+      // Fall through to provider search fallback
+    }
+  }
+
+  const queryParts = [params.title, params.sponsor]
+    .map((part) => (part || "").replace(/^AI Recommendation:\s*/i, "").replace(/AI Discovery Lead.*$/i, "").trim())
+    .filter(Boolean);
+
+  if (queryParts.length === 0) return null;
+
+  return {
+    url: `https://www.google.com/search?q=${encodeURIComponent(`${queryParts.join(" ")} official site`)}`,
+    isDirect: false,
+  };
+}
 
 export function inferAiCategory(opp: OpportunityItem): PillarOneCategoryId {
   const haystack =

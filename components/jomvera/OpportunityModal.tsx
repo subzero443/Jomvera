@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { OpportunityItem } from "@/lib/jomvera-data";
+import { resolveOfficialSiteUrl } from "@/lib/opportunities/ai-matcher";
 import {
   X,
   MapPin,
@@ -93,26 +94,38 @@ export default function OpportunityModal({
           {opportunity.summary}
         </p>
 
-        {/* Source Reliability & Direct Original Link */}
-        {opportunity.sourceUrl && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-bold text-emerald-900">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <span>
-                Verified Source: {opportunity.sourceName || opportunity.sponsor}
+        {/* Source Reliability & Direct Official Site Link */}
+        {(() => {
+          const officialLink = resolveOfficialSiteUrl({
+            sourceUrl: opportunity.sourceUrl,
+            title: opportunity.title,
+            sponsor: opportunity.sponsor,
+          });
+          if (!officialLink) return null;
+          return (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-bold text-emerald-900">
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                <span>
+                  {opportunity.verifiedSource
+                    ? `Verified Source: ${opportunity.sourceName || opportunity.sponsor}`
+                    : `Source: ${opportunity.sourceName || opportunity.sponsor}`}
+                </span>
               </span>
-            </span>
-            <a
-              href={opportunity.sourceUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-extrabold text-emerald-800 underline hover:text-emerald-950"
-            >
-              <span>Original Application Source</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          </div>
-        )}
+              <a
+                href={officialLink.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-extrabold text-emerald-800 underline hover:text-emerald-950"
+              >
+                <span>
+                  {officialLink.isDirect ? "Official Site" : "Find Official Site"}
+                </span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          );
+        })()}
 
         {/* Highlights & Eligibility */}
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
