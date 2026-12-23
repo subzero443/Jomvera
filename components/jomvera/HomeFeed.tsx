@@ -1678,36 +1678,41 @@ export default function HomeFeedPage() {
           </div>
         )}
 
-      {/* People You Follow Strip (shown inside the Following tab) */}
-      {feedTab === "following" && followingProfiles.length > 0 && (
+      {/* Your Network Strip (shown inside the Following tab) */}
+      {feedTab === "following" && (
         <div className="border-b border-neutral-200/80 bg-white px-3 py-3 sm:px-5">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">
-              Following ({followingProfiles.length})
-            </p>
-            <span className="text-[11px] font-semibold text-neutral-400">
-              Latest posts below
-            </span>
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-950">
+                Your Network ({followingProfiles.length})
+              </p>
+              <p className="text-[11px] font-medium text-neutral-500">
+                Projects, opportunities, collaborations &amp; insights from
+                students, builders, and businesses you connect with.
+              </p>
+            </div>
           </div>
-          <div className="flex gap-3 overflow-x-auto pb-1">
-            {followingProfiles.map((person) => (
-              <Link
-                key={person.handle}
-                href={`/${encodeURIComponent(person.handle)}/profile`}
-                className="flex w-16 shrink-0 flex-col items-center gap-1 text-center transition hover:opacity-85"
-              >
-                <UserAvatar
-                  src={person.avatarUrl}
-                  name={person.fullName || person.handle}
-                  handle={person.handle}
-                  className="h-12 w-12 ring-2 ring-[#FCBC0C]/60"
-                />
-                <span className="w-full truncate text-[10.5px] font-bold text-neutral-800">
-                  {person.fullName.split(" ")[0] || person.handle}
-                </span>
-              </Link>
-            ))}
-          </div>
+          {followingProfiles.length > 0 && (
+            <div className="mt-2.5 flex gap-3 overflow-x-auto pb-1">
+              {followingProfiles.map((person) => (
+                <Link
+                  key={person.handle}
+                  href={`/${encodeURIComponent(person.handle)}/profile`}
+                  className="flex w-16 shrink-0 flex-col items-center gap-1 text-center transition hover:opacity-85"
+                >
+                  <UserAvatar
+                    src={person.avatarUrl}
+                    name={person.fullName || person.handle}
+                    handle={person.handle}
+                    className="h-12 w-12 ring-2 ring-[#FCBC0C]/60"
+                  />
+                  <span className="w-full truncate text-[10.5px] font-bold text-neutral-800">
+                    {person.fullName.split(" ")[0] || person.handle}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -1727,7 +1732,7 @@ export default function HomeFeedPage() {
               : activeCategoryFilter !== "all"
                 ? "Start the conversation and share something valuable with students across Africa."
                 : feedTab === "following"
-                  ? "Follow creators on Jomvera or switch back to Feed."
+                  ? "Connect with students, builders, and businesses to see their projects, opportunities, and insights here."
                   : "Be the first to share an opportunity, project, or insight."}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">

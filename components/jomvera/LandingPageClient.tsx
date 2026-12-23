@@ -440,10 +440,10 @@ export default function LandingPageClient() {
                 Grow &amp; monetize your campus audience
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-                Share relatable memes, campus gist, photos, and short videos.
-                Upgrade to Creator Pro for the verified yellow creator badge,
-                Creator Studio content &amp; monetisation analytics, and wider
-                campus discovery.
+                Share student projects, opportunities, knowledge, photos, and
+                short videos. Upgrade to Creator Pro for the verified yellow
+                badge, Creator Studio analytics, and wider discovery across
+                universities.
               </p>
               <ol className="mt-5 space-y-2.5">
                 {[

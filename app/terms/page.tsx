@@ -11,7 +11,7 @@ import { ArrowUpRight, FileText, Mail } from "lucide-react";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "Terms governing Jomvera campus accounts, Creator Pro subscriptions, Campus Businesses, Sponsored Ads, Scholarships, and community standards.",
+    "Terms governing Jomvera AI opportunity discovery, student networking, Campus Businesses, Campus Events, Sponsored Ads, Creator Pro, and community standards.",
 };
 
 export default function TermsOfServicePage() {
@@ -46,25 +46,43 @@ export default function TermsOfServicePage() {
           <div className="mt-7 space-y-6 text-sm leading-relaxed text-neutral-700">
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                1. Community &amp; Account Eligibility
+                1. Ecosystem &amp; Account Eligibility
               </h2>
               <p className="mt-1.5">
-                Jomvera connects students, creators, and campus businesses
-                across Nigeria and beyond. You agree to provide accurate account
-                details, keep your login secure, and follow respectful campus
-                community guidelines. Accounts that post scams, harassment,
-                impersonation, or illegal content may be suspended or removed.
+                Jomvera is an AI-powered student opportunity, discovery and
+                campus commerce network connecting students, builders, creators,
+                businesses, and organisations across Africa. You agree to
+                provide accurate account details, keep your login secure, and
+                uphold constructive, respectful community standards. Accounts
+                that post scams, harassment, impersonation, or illegal content
+                may be suspended or removed.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                2. Creator Pro Subscriptions &amp; Monetisation
+                2. Jomvera AI Opportunity Discovery
+              </h2>
+              <p className="mt-1.5">
+                Jomvera AI helps students discover and evaluate scholarships,
+                grants, fellowships, internships, entrepreneurship programmes,
+                and competitions across Nigeria and internationally. While
+                Jomvera strives for accuracy and clearly marks independently
+                verified opportunities versus AI-generated recommendations,
+                eligibility decisions, deadlines, and final awards are set
+                solely by each official provider. Always review official portal
+                terms before submitting applications.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-base font-black text-neutral-950">
+                3. Creator Pro Subscriptions &amp; Monetisation
               </h2>
               <p className="mt-1.5">
                 Jomvera Creator Pro is billed at <strong>₦1,500/month</strong>{" "}
                 via Paystack and unlocks the verified badge, Creator Studio
-                analytics, and priority campus discovery while active. Creator
+                analytics, and wider ecosystem discovery while active. Creator
                 Subscription Features &amp; Payouts are coming soon and require
                 meeting all published monetisation eligibility criteria (18+
                 years old, verified account, 500+ followers, 50 active paying
@@ -75,36 +93,36 @@ export default function TermsOfServicePage() {
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                3. Campus Businesses, Sponsored Ads &amp; Events
+                4. Campus Businesses, Sponsored Ads &amp; Events
               </h2>
               <p className="mt-1.5">
                 Campus Business Profiles (Basic ₦8,000/month or Premium
                 ₦12,000/month), Sponsored Ads (1-day ₦2,000 · 3-day ₦5,000 ·
                 7-day ₦10,000 · 14-day ₦20,000 · 30-day ₦35,000), and Sponsored
-                Weekly Campus
-                Events (₦10,000 one-time 7-day listing) are paid via Paystack.
-                Sponsored ads carry a visible <strong>Sponsored</strong> label,
-                and weekly campus event promotions expire automatically after 7
-                days.
+                Weekly Campus Events (₦10,000 one-time 7-day listing inside
+                Discover) are paid via Paystack. Sponsored placements carry a
+                visible <strong>Sponsored</strong> label, and weekly campus
+                event promotions expire automatically after 7 days.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                4. User Content &amp; Expiring Media
+                5. User Contributions &amp; Expiring Media
               </h2>
               <p className="mt-1.5">
-                You retain ownership of the text, photos, and videos you share
-                on Jomvera and grant us permission to display them across the
-                platform. Short videos expire automatically after the expiry
-                duration you select (24h, 3d, 5d, or 7d), and scholarship
-                listings expire automatically after their stated deadline.
+                You retain ownership of the opportunities, projects,
+                collaborations, knowledge posts, wins, photos, and videos you
+                share on Jomvera and grant us permission to display them across
+                the platform. Short videos expire automatically after the expiry
+                duration you select (24h, 3d, 5d, or 7d), and time-limited
+                opportunity listings expire after their stated deadline.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                5. Complaints, Disputes &amp; Contact
+                6. Complaints, Disputes &amp; Contact
               </h2>
               <p className="mt-1.5">
                 For any complaint, review, moderation appeal, or billing

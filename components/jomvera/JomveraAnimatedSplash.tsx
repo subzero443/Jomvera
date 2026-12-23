@@ -55,7 +55,7 @@ interface JomveraAnimatedSplashProps {
 }
 
 export default function JomveraAnimatedSplash({
-  subtitle = "Discover more and Connect",
+  subtitle = "Discover Opportunities. Build Connections. Grow Together.",
   autoDismiss = false,
   durationMs = 880,
   onComplete,

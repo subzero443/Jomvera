@@ -352,7 +352,7 @@ export default function PwaInstallPrompt() {
                       id="jomvera-pwa-guide-title"
                       className="text-lg font-black tracking-tight text-neutral-950"
                     >
-                      Discover more and Connect
+                      Discover Opportunities. Build Connections. Grow Together.
                     </h3>
                   </div>
                 </div>

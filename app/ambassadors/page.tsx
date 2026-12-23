@@ -101,9 +101,11 @@ export default function AmbassadorApplicationPage() {
               Become a Jomvera Ambassador
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-              Represent Jomvera on your campus, help students, creators, and
-              local businesses discover more and connect, and receive an official
-              signed appointment letter once approved.
+              Represent Jomvera on your campus and help students discover
+              verified scholarships, grants, internships, and career pathways
+              with Jomvera AI, connect with collaborators across universities,
+              and grow campus businesses &amp; events. Approved ambassadors
+              receive an official printable appointment letter.
             </p>
 
             {errorMsg && (

@@ -39,7 +39,7 @@ function buildUpdateEmailBody(params: {
   if (params.status === "approved") {
     return {
       subject: `Congratulations ${params.fullName}! Your Jomvera Ambassador Application is Approved 🎉`,
-      text: `Hi ${params.fullName} (@${params.username}),\n\nCongratulations! Your application to become a Jomvera Campus Ambassador for ${params.campus} has been APPROVED.\n\nWelcome to the Jomvera Ambassador family! Our team will send you your official signed appointment letter PDF and next onboarding steps.\n\nDiscover more and Connect,\nThe Jomvera Team\nhttps://jomvera.vercel.app`,
+      text: `Hi ${params.fullName} (@${params.username}),\n\nCongratulations! Your application to become a Jomvera Campus Ambassador for ${params.campus} has been APPROVED.\n\nWelcome to the Jomvera Ambassador family! Our team will send you your official printable appointment letter PDF and next onboarding steps.\n\nDiscover Opportunities. Build Connections. Grow Together.\nThe Jomvera Team\nhttps://jomvera.vercel.app`,
     };
   }
   return {

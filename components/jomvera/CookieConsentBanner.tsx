@@ -164,8 +164,9 @@ function CookieConsentBannerInner() {
               We use cookies on Jomvera
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-neutral-600">
-              Jomvera stores small browser cookies to keep your campus
-              experience fast, secure, and tailored to you:
+              Jomvera stores small browser cookies to keep your opportunity
+              discovery, collaborations, and campus commerce experience fast and
+              secure:
             </p>
           </div>
         </div>
@@ -184,18 +185,20 @@ function CookieConsentBannerInner() {
             <SlidersHorizontal className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
             <span>
               <strong className="font-extrabold text-neutral-950">
-                Theme &amp; Preferences:
+                Theme &amp; Workspace Preferences:
               </strong>{" "}
-              Remembers your Light/Dark mode and display settings.
+              Saves your Light/Dark mode, AI profile inputs, and tracked
+              scholarships.
             </span>
           </li>
           <li className="flex items-start gap-2">
             <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
             <span>
               <strong className="font-extrabold text-neutral-950">
-                Campus Experience:
+                AI Opportunity &amp; Campus Experience:
               </strong>{" "}
-              Improves speed, feeds, and relevant student opportunities.
+              Improves Jomvera AI scholarship matching, business discovery, and
+              speed.
             </span>
           </li>
         </ul>

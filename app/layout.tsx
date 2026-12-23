@@ -43,36 +43,37 @@ function getSiteMetadataBase(): URL {
 export const metadata: Metadata = {
   metadataBase: getSiteMetadataBase(),
   title: {
-    default: "Jomvera — Discover more and Connect",
+    default: "Jomvera — Discover Opportunities. Build Connections. Grow Together.",
     template: "%s · Jomvera",
   },
   description:
-    "Join Jomvera for campus culture, creator content, short videos, scholarships, remote internships, campus businesses, and meaningful student connections.",
-  applicationName: "Jomvera — Discover more and Connect",
+    "An AI-powered student opportunity, discovery and campus commerce network connecting students, businesses and organisations across Africa.",
+  applicationName: "Jomvera",
   keywords: [
     "Jomvera",
-    "campus social network",
-    "Nigerian campuses",
+    "Jomvera AI",
+    "student scholarships",
+    "African student opportunities",
+    "campus businesses",
+    "student networking",
+    "grants and fellowships",
     "FUTA",
     "UNILAG",
     "FUOYE",
-    "student scholarships",
-    "campus businesses",
-    "content creators",
   ],
   openGraph: {
     type: "website",
     siteName: "Jomvera",
-    title: "Jomvera — Discover more and Connect",
+    title: "Jomvera — Discover Opportunities. Build Connections. Grow Together.",
     description:
-      "Campus discovery, creators, short videos, scholarships, campus businesses, and encrypted student chat — all in one place.",
+      "AI-powered scholarship discovery, campus business commerce, events, student projects, and collaborations across Africa.",
     url: "/",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Jomvera — Discover more and Connect",
+    title: "Jomvera — Discover Opportunities. Build Connections. Grow Together.",
     description:
-      "Discover more. Connect everywhere. Built for students, creators, and campus businesses.",
+      "An AI-powered student opportunity, discovery and campus commerce network connecting students, businesses and organisations across Africa.",
   },
   icons: {
     icon: [
@@ -90,7 +91,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Jomvera — Discover more and Connect",
+    title: "Jomvera",
     statusBarStyle: "default",
   },
 };

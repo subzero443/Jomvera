@@ -11,7 +11,7 @@ import { ArrowUpRight, Mail, ShieldCheck } from "lucide-react";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How Jomvera collects, secures, and protects your campus account, encrypted Inbox messages, media uploads, cookies, and payment records.",
+    "How Jomvera collects, secures, and protects your account, Jomvera AI scholarship profile, encrypted Inbox messages, business listings, cookies, and payment records.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -51,15 +51,33 @@ export default function PrivacyPolicyPage() {
               <p className="mt-1.5">
                 When you create a Jomvera account, we collect your full name,
                 email address, campus name, chosen username, and any optional
-                profile information (bio, profile picture, cover image, website
-                link) you add. We also store posts, photos, short videos,
-                comments, follows, and saved items you create on the platform.
+                profile details (bio, profile picture, cover image, website
+                link) you add. We also store your contributions (opportunities,
+                projects, collaborations, knowledge posts, wins, photos, and
+                short videos), comments, follows, Campus Business listings,
+                Campus Events, and saved/tracked opportunities.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                2. Direct Messages &amp; Encryption
+                2. Jomvera AI Opportunity Discovery
+              </h2>
+              <p className="mt-1.5">
+                When you use Jomvera AI to discover scholarships, grants,
+                fellowships, internships, or startup programmes, the academic
+                details you enter (country, institution, level, course, CGPA,
+                interests, and funding preference) and your assistant questions
+                are processed securely on our server (including via Google
+                Gemini AI where enabled) to generate personalised matches and
+                application guidance. Saved AI profile preferences and tracked
+                application statuses are stored locally in your browser.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-base font-black text-neutral-950">
+                3. Direct Messages &amp; Encryption
               </h2>
               <p className="mt-1.5">
                 Direct messages in Jomvera Inbox unlock only after mutual
@@ -70,7 +88,7 @@ export default function PrivacyPolicyPage() {
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                3. Video Storage &amp; Automatic Expiry
+                4. Video Storage &amp; Automatic Expiry
               </h2>
               <p className="mt-1.5">
                 Short MP4 videos uploaded to Jomvera include a user-selected
@@ -83,7 +101,7 @@ export default function PrivacyPolicyPage() {
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                4. Payments &amp; Paystack Processing
+                5. Payments &amp; Paystack Processing
               </h2>
               <p className="mt-1.5">
                 Subscriptions (Jomvera Creator Pro), Campus Business listings,
@@ -97,19 +115,20 @@ export default function PrivacyPolicyPage() {
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                5. Cookies &amp; Session Preferences
+                6. Cookies &amp; Session Preferences
               </h2>
               <p className="mt-1.5">
-                Jomvera uses essential cookies to maintain your authenticated
-                session (including optional 30-day Remember Me sessions), save
-                your Light or Dark theme preference, and remember your cookie
-                consent choice.
+                Jomvera uses essential cookies and local storage to maintain
+                your authenticated session (including optional 30-day Remember
+                Me sessions), save your Light or Dark theme preference, keep
+                your Jomvera AI profile and tracked scholarships convenient, and
+                remember your cookie consent choice.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                6. Your Rights &amp; Contacting Us
+                7. Your Rights &amp; Contacting Us
               </h2>
               <p className="mt-1.5">
                 You may update your profile, delete your posts or videos,

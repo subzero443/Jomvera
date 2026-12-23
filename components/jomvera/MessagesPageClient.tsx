@@ -1186,15 +1186,16 @@ function MessagesContent() {
                       <span>Welcome to Jomvera!</span>
                     </p>
                     <h3 className="mt-1.5 text-lg font-black tracking-tight text-neutral-950">
-                      Discover more and Connect across campus.
+                      Discover Opportunities. Build Connections. Grow Together.
                     </h3>
                     <p className="mt-2 text-[14px] font-normal leading-[1.55] tracking-[-0.01em] text-neutral-800">
                       We&apos;re excited to have you on{" "}
                       <strong className="font-semibold text-neutral-950">
                         Jomvera
                       </strong>
-                      —Nigeria&apos;s campus discovery and social network built
-                      for students, creators, and campus businesses.
+                      —an AI-powered student opportunity, discovery and campus
+                      commerce network connecting students, businesses and
+                      organisations across Africa.
                     </p>
                   </div>
 
