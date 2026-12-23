@@ -1482,154 +1482,186 @@ export default function AdminModerationClient({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    {filteredUsers.map((u) => {
-                      const isAdminUser = u.role === "super_admin";
-                      return (
-                        <div
-                          key={u.id}
-                          className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs"
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex min-w-0 items-center gap-3">
-                              <UserAvatar
-                                src={u.avatar_url}
-                                name={u.full_name || "User"}
-                                handle={u.handle || "user"}
-                                className="h-12 w-12 shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <p className="truncate text-sm font-black text-neutral-950">
-                                    {u.full_name || "Unnamed User"}
-                                  </p>
-                                  {u.is_verified && (
-                                    <VerifiedTick className="h-4 w-4 shrink-0" />
-                                  )}
-                                  {u.is_private && (
-                                    <Lock className="h-3.5 w-3.5 text-neutral-400" />
-                                  )}
-                                </div>
-                                <p className="truncate text-xs font-semibold text-neutral-500">
-                                  @{u.handle || "no_handle"} ·{" "}
-                                  {u.campus || "No campus"}
-                                </p>
-                              </div>
-                            </div>
-                            <span
-                              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
-                                u.status === "suspended"
-                                  ? "bg-rose-100 text-rose-800"
-                                  : "bg-emerald-100 text-emerald-800"
-                              }`}
-                            >
-                              {u.status}
-                            </span>
-                          </div>
-
-                          <div className="mt-3 grid grid-cols-1 gap-1.5 rounded-xl bg-[#FAFAF8] p-3 text-[11px] text-neutral-700 sm:grid-cols-2">
-                            <p className="flex items-center gap-1.5 truncate">
-                              <Mail className="h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
-                              <span className="truncate">
-                                {u.email || "No email"}
-                              </span>
-                            </p>
-                            <p className="flex items-center gap-1.5 truncate">
-                              <Phone className="h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
-                              <span className="truncate">
-                                {u.phone || "No phone"}
-                              </span>
-                            </p>
-                            <p className="truncate">
-                              <strong className="text-neutral-950">
-                                Tier:
-                              </strong>{" "}
-                              {u.subscription_tier} ({u.role})
-                            </p>
-                            <p className="truncate">
-                              <strong className="text-neutral-950">
-                                Network:
-                              </strong>{" "}
-                              {u.followers_count} followers ·{" "}
-                              {u.following_count} following
-                            </p>
-                          </div>
-
-                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[10px] font-semibold text-neutral-400">
-                              Joined {formatDateTime(u.created_at)}
-                            </span>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setInspectedUser(u)}
-                                className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-3 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] hover:bg-neutral-800 cursor-pointer"
+                  <div className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xs">
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[920px] border-collapse text-left">
+                        <thead>
+                          <tr className="border-b border-neutral-200 bg-[#FAFAF8] text-[10.5px] font-black uppercase tracking-wider text-neutral-500">
+                            <th className="px-4 py-3.5">User</th>
+                            <th className="px-4 py-3.5">Contact</th>
+                            <th className="px-4 py-3.5">Campus</th>
+                            <th className="px-4 py-3.5">Tier / Role</th>
+                            <th className="px-4 py-3.5">Network</th>
+                            <th className="px-4 py-3.5">Status</th>
+                            <th className="px-4 py-3.5">Joined</th>
+                            <th className="px-4 py-3.5 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-neutral-100 text-xs">
+                          {filteredUsers.length === 0 ? (
+                            <tr>
+                              <td
+                                colSpan={8}
+                                className="px-4 py-10 text-center font-semibold text-neutral-500"
                               >
-                                <Eye className="h-3.5 w-3.5" />
-                                <span>Full Info</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busyKey === `verify-${u.id}`}
-                                onClick={() =>
-                                  void runAction(
-                                    `verify-${u.id}`,
-                                    {
-                                      action: "set_user_verified",
-                                      targetId: u.id,
-                                      is_verified: !u.is_verified,
-                                    },
-                                    u.is_verified
-                                      ? `Removed verification from @${u.handle}`
-                                      : `Verified @${u.handle}`
-                                  )
-                                }
-                                className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-[11px] font-extrabold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
-                              >
-                                <BadgeCheck className="h-3.5 w-3.5 text-[#E5A00D]" />
-                                <span>
-                                  {u.is_verified ? "Unverify" : "Verify"}
-                                </span>
-                              </button>
-                              {!isAdminUser && (
-                                <button
-                                  type="button"
-                                  disabled={busyKey === `status-${u.id}`}
-                                  onClick={() =>
-                                    void runAction(
-                                      `status-${u.id}`,
-                                      {
-                                        action:
-                                          u.status === "suspended"
-                                            ? "activate_user"
-                                            : "suspend_user",
-                                        targetId: u.id,
-                                        reason:
-                                          u.status === "suspended"
-                                            ? "Reactivated from Admin Control Room"
-                                            : "Suspended from Admin Control Room",
-                                      },
-                                      u.status === "suspended"
-                                        ? `Activated @${u.handle}`
-                                        : `Suspended @${u.handle}`
-                                    )
-                                  }
-                                  className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold cursor-pointer ${
-                                    u.status === "suspended"
-                                      ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                                      : "bg-rose-50 text-rose-700 hover:bg-rose-100"
-                                  }`}
+                                No matching users found.
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredUsers.map((u) => {
+                              const isAdminUser = u.role === "super_admin";
+                              return (
+                                <tr
+                                  key={u.id}
+                                  className="transition hover:bg-amber-50/35"
                                 >
-                                  {u.status === "suspended"
-                                    ? "Activate"
-                                    : "Suspend"}
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+                                  <td className="px-4 py-3">
+                                    <div className="flex min-w-[190px] items-center gap-2.5">
+                                      <UserAvatar
+                                        src={u.avatar_url}
+                                        name={u.full_name || "User"}
+                                        handle={u.handle || "user"}
+                                        className="h-9 w-9 shrink-0"
+                                      />
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-1">
+                                          <p className="truncate font-black text-neutral-950">
+                                            {u.full_name || "Unnamed User"}
+                                          </p>
+                                          {u.is_verified && (
+                                            <VerifiedTick className="h-3.5 w-3.5 shrink-0" />
+                                          )}
+                                          {u.is_private && (
+                                            <Lock className="h-3 w-3 shrink-0 text-neutral-400" />
+                                          )}
+                                        </div>
+                                        <p className="truncate text-[11px] font-semibold text-neutral-500">
+                                          @{u.handle || "no_handle"}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <div className="max-w-[200px] space-y-0.5 text-[11px] text-neutral-700">
+                                      <p className="truncate font-medium">
+                                        {u.email || "—"}
+                                      </p>
+                                      <p className="truncate text-neutral-500">
+                                        {u.phone || "No phone"}
+                                      </p>
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-3 whitespace-nowrap font-bold text-neutral-800">
+                                    {u.campus || "—"}
+                                  </td>
+                                  <td className="px-4 py-3 whitespace-nowrap">
+                                    <span className="inline-block rounded-lg bg-neutral-100 px-2 py-0.5 text-[10.5px] font-extrabold text-neutral-800">
+                                      {u.subscription_tier}
+                                    </span>
+                                    <p className="mt-0.5 text-[10px] font-semibold text-neutral-500">
+                                      {u.role}
+                                    </p>
+                                  </td>
+                                  <td className="px-4 py-3 whitespace-nowrap text-[11px] font-semibold text-neutral-700">
+                                    <span className="font-black text-neutral-950">
+                                      {u.followers_count}
+                                    </span>{" "}
+                                    <span className="text-neutral-400">·</span>{" "}
+                                    <span>{u.following_count}</span>
+                                    <p className="text-[10px] text-neutral-400">
+                                      followers / following
+                                    </p>
+                                  </td>
+                                  <td className="px-4 py-3 whitespace-nowrap">
+                                    <span
+                                      className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                                        u.status === "suspended"
+                                          ? "bg-rose-100 text-rose-800"
+                                          : "bg-emerald-100 text-emerald-800"
+                                      }`}
+                                    >
+                                      {u.status}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 whitespace-nowrap text-[11px] font-medium text-neutral-500">
+                                    {formatDateTime(u.created_at)}
+                                  </td>
+                                  <td className="px-4 py-3 whitespace-nowrap text-right">
+                                    <div className="inline-flex items-center justify-end gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => setInspectedUser(u)}
+                                        className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-2.5 py-1 text-[10.5px] font-extrabold text-[#FCBC0C] hover:bg-neutral-800 cursor-pointer"
+                                      >
+                                        <Eye className="h-3 w-3" />
+                                        <span>Full Info</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={busyKey === `verify-${u.id}`}
+                                        onClick={() =>
+                                          void runAction(
+                                            `verify-${u.id}`,
+                                            {
+                                              action: "set_user_verified",
+                                              targetId: u.id,
+                                              is_verified: !u.is_verified,
+                                            },
+                                            u.is_verified
+                                              ? `Removed verification from @${u.handle}`
+                                              : `Verified @${u.handle}`
+                                          )
+                                        }
+                                        className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-[10.5px] font-extrabold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+                                      >
+                                        <BadgeCheck className="h-3 w-3 text-[#E5A00D]" />
+                                        <span>
+                                          {u.is_verified ? "Unverify" : "Verify"}
+                                        </span>
+                                      </button>
+                                      {!isAdminUser && (
+                                        <button
+                                          type="button"
+                                          disabled={busyKey === `status-${u.id}`}
+                                          onClick={() =>
+                                            void runAction(
+                                              `status-${u.id}`,
+                                              {
+                                                action:
+                                                  u.status === "suspended"
+                                                    ? "activate_user"
+                                                    : "suspend_user",
+                                                targetId: u.id,
+                                                reason:
+                                                  u.status === "suspended"
+                                                    ? "Reactivated from Admin Control Room"
+                                                    : "Suspended from Admin Control Room",
+                                              },
+                                              u.status === "suspended"
+                                                ? `Activated @${u.handle}`
+                                                : `Suspended @${u.handle}`
+                                            )
+                                          }
+                                          className={`rounded-full px-2.5 py-1 text-[10.5px] font-extrabold cursor-pointer ${
+                                            u.status === "suspended"
+                                              ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                                              : "bg-rose-50 text-rose-700 hover:bg-rose-100"
+                                          }`}
+                                        >
+                                          {u.status === "suspended"
+                                            ? "Activate"
+                                            : "Suspend"}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
               )}

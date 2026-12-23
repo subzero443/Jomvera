@@ -6,7 +6,7 @@ import {
   sendPushBroadcast,
 } from "@/lib/notifications/web-push-sender";
 
-type EngagementSlot = "9am" | "2pm" | "7pm" | "10pm";
+type EngagementSlot = "9am" | "2pm" | "5pm" | "7pm" | "10pm" | "opps";
 
 interface EngagementMessage {
   order: number;
@@ -18,9 +18,9 @@ interface EngagementMessage {
 const HOURLY_THREE_MESSAGES: readonly EngagementMessage[] = [
   {
     order: 1,
-    title: "Oya come dey active on Jomvera! 🔥",
-    body: "Data don on? Enter Jomvera right now — fresh campus gist & trending posts dey wait you!",
-    url: "/home",
+    title: "Jomvera AI don LIVE! 🎓✨",
+    body: "Oya enter Jomvera AI now — e go help you search for legit scholarships, grants & internships wey fit your profile!",
+    url: "/opportunities",
   },
   {
     order: 2,
@@ -34,13 +34,19 @@ const HOURLY_THREE_MESSAGES: readonly EngagementMessage[] = [
     body: "Get your Yellow badge, more followers & start to dey earn with Creator Pro (₦1,500/mo)!",
     url: "/subscriptions",
   },
+  {
+    order: 4,
+    title: "Connect & collaborate across campus! 🤝",
+    body: "Share your projects, find teammates, and discover opportunities wey go level you up on Jomvera!",
+    url: "/home",
+  },
 ] as const;
 
 const PIDGIN_MESSAGES: Record<EngagementSlot, EngagementMessage> = {
   "9am": {
     order: 1,
     title: "Good morning o! ☀️",
-    body: "Oya wake up, come dey active on Jomvera — campus gist don start already!",
+    body: "Oya wake up, enter Jomvera — fresh opportunities, student projects & collaborations don land!",
     url: "/home",
   },
   "2pm": {
@@ -49,17 +55,29 @@ const PIDGIN_MESSAGES: Record<EngagementSlot, EngagementMessage> = {
     body: "Oya run Sponsored Ads on Jomvera from ₦2,000 (1 day) — carry your business enter everywhere for campus!",
     url: "/discover",
   },
-  "7pm": {
+  "5pm": {
     order: 3,
+    title: "Opps Drop: Jomvera AI don LIVE! 🎓✨",
+    body: "Jomvera AI is live and can help you search for legit scholarships, grants & internships matched to your profile!",
+    url: "/opportunities",
+  },
+  opps: {
+    order: 3,
+    title: "Opps Drop: Jomvera AI don LIVE! 🎓✨",
+    body: "Jomvera AI is live and can help you search for legit scholarships, grants & internships matched to your profile!",
+    url: "/opportunities",
+  },
+  "7pm": {
+    order: 4,
     title: "Oya turn Creator Pro! ⭐",
     body: "Get your Yellow badge, more followers & start to dey earn on Jomvera with Creator Pro (₦1,500/mo). Oya subscribe!",
     url: "/subscriptions",
   },
   "10pm": {
-    order: 4,
+    order: 5,
     title: "Before you sleep o! 🌙",
-    body: "Data don on? One last scroll on Jomvera no go kill anybody — oya enter come catch last gist!",
-    url: "/home",
+    body: "Data don on? Check Jomvera AI for legit scholarships & connect with builders before bed!",
+    url: "/opportunities",
   },
 };
 
@@ -154,9 +172,14 @@ async function runEngagementPush(request: NextRequest) {
     const dateKey = now.toISOString().slice(0, 10);
     const hourKey = String(now.getUTCHours()).padStart(2, "0");
 
-    // Single staggered message mode (?msg=1|2|3) — used by :00, :30, and :50 hourly crons
+    // Single staggered message mode (?msg=1|2|3|4)
     const msgParam = (request.nextUrl.searchParams.get("msg") || "").trim();
-    if (msgParam === "1" || msgParam === "2" || msgParam === "3") {
+    if (
+      msgParam === "1" ||
+      msgParam === "2" ||
+      msgParam === "3" ||
+      msgParam === "4"
+    ) {
       const idx = Number(msgParam) - 1;
       const copy = HOURLY_THREE_MESSAGES[idx];
       const result = await sendPushBroadcast(
@@ -178,10 +201,12 @@ async function runEngagementPush(request: NextRequest) {
       });
     }
 
-    // If a specific slot is requested (?slot=9am|2pm|7pm|10pm), send just that slot
+    // If a specific slot is requested (?slot=9am|2pm|5pm|opps|7pm|10pm), send just that slot
     if (
       slotParam === "9am" ||
       slotParam === "2pm" ||
+      slotParam === "5pm" ||
+      slotParam === "opps" ||
       slotParam === "7pm" ||
       slotParam === "10pm"
     ) {
