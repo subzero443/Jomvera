@@ -868,6 +868,12 @@ export default function LandingPageClient() {
                   Become an Ambassador
                 </Link>
                 <Link
+                  href="/partners"
+                  className="transition hover:text-[#FDE047]"
+                >
+                  Partner With Us
+                </Link>
+                <Link
                   href="/support"
                   className="transition hover:text-[#FDE047]"
                 >

@@ -7,6 +7,7 @@ import UserAvatar from "@/components/jomvera/UserAvatar";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import AdminAmbassadorsPanel from "@/components/jomvera/AdminAmbassadorsPanel";
+import AdminPartnersPanel from "@/components/jomvera/AdminPartnersPanel";
 import {
   FEED_POST_CATEGORIES,
   detectPostCategory,
@@ -74,6 +75,7 @@ type ControlSection =
   | "reports"
   | "revenue"
   | "ambassadors"
+  | "partners"
   | "exports"
   | "settings";
 
@@ -368,6 +370,7 @@ function normalizeInitialSection(raw?: string): ControlSection {
     "reports",
     "revenue",
     "ambassadors",
+    "partners",
     "exports",
     "settings",
   ];
@@ -969,6 +972,7 @@ export default function AdminModerationClient({
     },
     { id: "revenue", label: "Payments & Subs", icon: CreditCard },
     { id: "ambassadors", label: "Ambassadors", icon: Award },
+    { id: "partners", label: "Partner Inquiries", icon: Store },
     { id: "exports", label: "Download Reports", icon: FileSpreadsheet },
     { id: "settings", label: "Controls & Audit", icon: Settings },
   ];
@@ -2680,6 +2684,9 @@ export default function AdminModerationClient({
 
               {/* ===================== 8B. AMBASSADORS ===================== */}
               {section === "ambassadors" && <AdminAmbassadorsPanel />}
+
+              {/* ===================== 8C. B2B PARTNER INQUIRIES ===================== */}
+              {section === "partners" && <AdminPartnersPanel />}
 
               {/* ===================== 9. DOWNLOAD REPORTS (PDF & CSV) ===================== */}
               {section === "exports" && (
