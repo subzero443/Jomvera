@@ -1274,19 +1274,8 @@ export default function HomeFeedPage() {
     }
   };
 
-  const rightRail = (
-    <div className="space-y-4">
-      <SuggestedCampusPanel
-        profiles={suggestedCampusPeople}
-        followingHandles={following}
-        pendingFollowHandles={pendingFollowHandles}
-        loading={profilesLoading}
-        refreshing={profilesRefreshing}
-        onToggleFollow={handleToggleFollow}
-        onRefresh={() => void handleRefreshProfiles()}
-      />
-    </div>
-  );
+  const handleToggleFollowQuick = handleToggleFollow;
+  void handleToggleFollowQuick;
 
   if (!isClientReady) {
     return (
@@ -1304,7 +1293,6 @@ export default function HomeFeedPage() {
     <AppShell
       unreadNotifications={unreadCount}
       currentUsername={currentUsername}
-      rightRail={rightRail}
     >
       {feedTab !== "discover" && (
         <button
@@ -1359,20 +1347,20 @@ export default function HomeFeedPage() {
         initialCategory={composeInitialCategory}
         onPostPublished={handlePostPublished}
       />
-      {/* Sticky Feed / Following / Discover Tabs + Responsive Search Button */}
-      <div className="sticky top-12 z-20 border-b border-neutral-200 bg-white/95 backdrop-blur-md lg:top-0">
-        <div className="flex items-center">
-          <div className="grid flex-1 grid-cols-3 text-center">
+      {/* Segmented Workspace Switcher (distinct from Twitter underline tabs) */}
+      <div className="sticky top-12 z-20 border-b border-neutral-200/80 bg-[#FAFAF8]/95 px-3 py-2.5 backdrop-blur-md sm:px-5 lg:top-0">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2.5">
+          <div className="inline-grid flex-1 grid-cols-3 gap-1 rounded-2xl border border-neutral-200 bg-white p-1 shadow-2xs sm:max-w-md">
             <button
               type="button"
               onClick={() => {
                 setFeedTab("foryou");
                 setVisibleCount(MEDIA_CONFIG.feed.pageSize);
               }}
-              className={`border-b-2 py-3.5 text-[15px] font-black tracking-tight transition ${
+              className={`cursor-pointer rounded-xl py-2 text-xs font-black tracking-tight transition sm:text-[13px] ${
                 feedTab === "foryou"
-                  ? "border-neutral-950 text-neutral-950"
-                  : "border-transparent text-neutral-600 hover:text-neutral-950"
+                  ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
+                  : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
               }`}
             >
               Feed
@@ -1383,10 +1371,10 @@ export default function HomeFeedPage() {
                 setFeedTab("following");
                 setVisibleCount(MEDIA_CONFIG.feed.pageSize);
               }}
-              className={`border-b-2 py-3.5 text-[15px] font-black tracking-tight transition ${
+              className={`cursor-pointer rounded-xl py-2 text-xs font-black tracking-tight transition sm:text-[13px] ${
                 feedTab === "following"
-                  ? "border-neutral-950 text-neutral-950"
-                  : "border-transparent text-neutral-600 hover:text-neutral-950"
+                  ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
+                  : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
               }`}
             >
               Following
@@ -1398,17 +1386,17 @@ export default function HomeFeedPage() {
                 setSearchOpen(false);
                 setSearchQuery("");
               }}
-              className={`border-b-2 py-3.5 text-[15px] font-black tracking-tight transition ${
+              className={`cursor-pointer rounded-xl py-2 text-xs font-black tracking-tight transition sm:text-[13px] ${
                 feedTab === "discover"
-                  ? "border-neutral-950 text-neutral-950"
-                  : "border-transparent text-neutral-600 hover:text-neutral-950"
+                  ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
+                  : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
               }`}
             >
               Discover
             </button>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 pr-3 sm:gap-2 sm:pr-4">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ThemeToggle variant="compact" />
             <button
               type="button"
@@ -1498,7 +1486,7 @@ export default function HomeFeedPage() {
       ) : (
         <>
       {/* Value-First Campus Commons Share Hub (beyond Twitter/IG/FB feeds) */}
-      <div className="px-3 pt-3 sm:px-4">
+      <div className="mx-auto max-w-6xl px-3 pt-3 sm:px-5">
         <div className="rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50/75 via-white to-[#FAFAF8] p-4 shadow-2xs">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
@@ -1551,7 +1539,7 @@ export default function HomeFeedPage() {
       </div>
 
       {/* Purposeful Feed Category Filter Strip */}
-      <div className="px-3 pt-2.5 pb-1 sm:px-4">
+      <div className="mx-auto max-w-6xl px-3 pt-2.5 pb-1 sm:px-5">
         <div
           role="group"
           aria-label="Filter feed by category"
@@ -1596,6 +1584,75 @@ export default function HomeFeedPage() {
           })}
         </div>
       </div>
+
+      {/* Horizontal "Peers & Builders to Connect With" Strip (replaces Twitter right sidebar) */}
+      {suggestedCampusPeople.length > 0 && (
+        <div className="mx-auto max-w-6xl px-3 pt-2.5 sm:px-5">
+          <div className="rounded-2xl border border-neutral-200/80 bg-white p-3 shadow-2xs">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-700">
+                Peers &amp; Builders Across Campuses
+              </p>
+              <button
+                type="button"
+                disabled={profilesRefreshing}
+                onClick={() => void handleRefreshProfiles()}
+                className="cursor-pointer rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-0.5 text-[10px] font-extrabold text-neutral-700 hover:border-[#FCBC0C] disabled:opacity-50"
+              >
+                {profilesRefreshing ? "Refreshing..." : "Refresh"}
+              </button>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto pb-1">
+              {suggestedCampusPeople.slice(0, 8).map((person) => {
+                const isFollowingPerson = following.some(
+                  (h) => h.toLowerCase() === person.username.toLowerCase()
+                );
+                const isPending = pendingFollowHandles.includes(
+                  person.username.toLowerCase()
+                );
+                return (
+                  <div
+                    key={person.username}
+                    className="flex w-44 shrink-0 items-center justify-between gap-2 rounded-xl border border-neutral-200/80 bg-[#FAFAF8] p-2"
+                  >
+                    <Link
+                      href={`/${encodeURIComponent(person.username)}/profile`}
+                      className="flex min-w-0 items-center gap-2"
+                    >
+                      <UserAvatar
+                        src={person.avatarUrl}
+                        name={person.displayName || person.username}
+                        handle={person.username}
+                        className="h-8 w-8 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-[11px] font-black text-neutral-950">
+                          {person.displayName || person.username}
+                        </p>
+                        <p className="truncate text-[10px] font-semibold text-neutral-500">
+                          {person.campus || `@${person.username}`}
+                        </p>
+                      </div>
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleToggleFollow(person.username)}
+                      className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-extrabold transition ${
+                        isFollowingPerson
+                          ? "border border-neutral-300 bg-white text-neutral-700"
+                          : "bg-neutral-950 text-[#FCBC0C] hover:bg-neutral-800"
+                      }`}
+                    >
+                      {isFollowingPerson ? "Connected" : "Connect"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Optional One-Tap Campus Prompt (for users with no campus saved yet, dismissible with X) */}
       {signedInProfileSynced &&
@@ -1778,7 +1835,8 @@ export default function HomeFeedPage() {
           </div>
         </div>
       ) : (
-        <div className="space-y-3 bg-[#F3F2EE] p-2.5 sm:space-y-3.5 sm:p-3.5">
+        <div className="mx-auto max-w-6xl px-3 py-4 sm:px-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {paginatedPosts.map((post) => {
             const handleLower = post.authorHandle.toLowerCase();
             const isOwnPost = handleLower === currentUsername.toLowerCase();
@@ -1820,7 +1878,7 @@ export default function HomeFeedPage() {
           })}
 
           {/* Explicit Pagination Control */}
-          <div className="rounded-3xl border border-neutral-200/80 bg-white px-4 py-5 text-center shadow-2xs">
+          <div className="rounded-3xl border border-neutral-200/80 bg-white px-4 py-5 text-center shadow-2xs lg:col-span-2">
             {hasMore ? (
               <button
                 type="button"
@@ -1831,14 +1889,15 @@ export default function HomeFeedPage() {
                 {loadingMore
                   ? "Loading..."
                   : remoteFeedLoaded
-                  ? "Load more posts"
-                  : `Load more posts (${visiblePosts.length - visibleCount} remaining)`}
+                  ? "Load more contributions"
+                  : `Load more (${visiblePosts.length - visibleCount} remaining)`}
               </button>
             ) : (
               <p className="text-xs font-semibold text-neutral-400">
-                You&apos;re all caught up ({paginatedPosts.length} posts loaded).
+                You&apos;re all caught up ({paginatedPosts.length} contributions loaded).
               </p>
             )}
+          </div>
           </div>
         </div>
       )}

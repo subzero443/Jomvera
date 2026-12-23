@@ -660,7 +660,7 @@ export default function PostCard({
   return (
     <article
       ref={cardRef}
-      className={`group relative overflow-hidden rounded-3xl border shadow-[0_8px_28px_-18px_rgba(10,10,13,0.16)] transition duration-200 hover:shadow-[0_14px_34px_-18px_rgba(10,10,13,0.22)] ${
+      className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border shadow-[0_8px_28px_-18px_rgba(10,10,13,0.16)] transition duration-200 hover:shadow-[0_14px_34px_-18px_rgba(10,10,13,0.22)] ${
         post.isSponsored
           ? "jomvera-sponsored-post border-amber-200/80 bg-gradient-to-b from-amber-50/75 via-white to-white"
           : "border-neutral-200/80 bg-white"
@@ -674,7 +674,7 @@ export default function PostCard({
         />
       )}
 
-      <div className="py-3.5 pl-5 pr-3.5 sm:py-4 sm:pl-6 sm:pr-4">
+      <div className="flex flex-1 flex-col py-3.5 pl-5 pr-3.5 sm:py-4 sm:pl-6 sm:pr-4">
         {/* Top Purpose Context Band — instantly tells members what this card is for */}
         {!post.isSponsored && (
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2">
@@ -1153,7 +1153,7 @@ export default function PostCard({
 
           {/* Primary Collaboration / Contribution Action Bar (distinct from X/IG/FB icons) */}
           {!post.isSponsored && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-2.5">
+            <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100">
               <button
                 type="button"
                 onClick={() => {
