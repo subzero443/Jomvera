@@ -149,7 +149,7 @@ export async function GET() {
       admin
         .from("posts")
         .select(
-          "id, author_id, pillar, content_type, content, media_items, media_url, storage_provider, storage_path, expires_at, expired_at, deletion_status, deleted_media_at, likes_count, comments_count, reposts_count, shares_count, is_sponsored, status, created_at, deleted_at"
+          "id, author_id, pillar, hashtags, content_type, content, media_items, media_url, storage_provider, storage_path, expires_at, expired_at, deletion_status, deleted_media_at, likes_count, comments_count, reposts_count, shares_count, is_sponsored, status, created_at, deleted_at"
         )
         .order("created_at", { ascending: false })
         .limit(200),

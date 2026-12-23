@@ -754,7 +754,7 @@ export default function LandingPageClient() {
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-neutral-600 sm:text-base">
                 Get weekly verified scholarships, remote internships, paid
-                contracts, and top campus gist straight to your inbox.
+                contracts, and grant alerts straight to your inbox.
               </p>
 
               {newsletterStatus === "success" ? (
@@ -764,8 +764,8 @@ export default function LandingPageClient() {
                     <span>
                       You&apos;re subscribed! Watch{" "}
                       <span className="font-extrabold">{subscribedEmail}</span>{" "}
-                      for weekly verified scholarships, internships, and top
-                      campus gist.
+                      for weekly verified scholarships, internships, and grant
+                      alerts.
                     </span>
                   </div>
                   <button
@@ -1015,8 +1015,8 @@ export default function LandingPageClient() {
                 {subscribedEmail}
               </span>{" "}
               is now subscribed to Jomvera Drops. Watch your inbox for weekly
-              verified scholarships, remote internships, paid contracts, and top
-              campus gist.
+              verified scholarships, remote internships, paid contracts, and
+              grant alerts.
             </p>
 
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">

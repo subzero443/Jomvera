@@ -8,6 +8,11 @@ import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import AdminAmbassadorsPanel from "@/components/jomvera/AdminAmbassadorsPanel";
 import {
+  FEED_POST_CATEGORIES,
+  detectPostCategory,
+  type FeedPostCategoryId,
+} from "@/lib/posts/post-categories";
+import {
   downloadAdminCsvReport,
   downloadAdminPdfReport,
   type AdminReportDataset,
@@ -108,6 +113,7 @@ interface AdminPostRow {
   id: string;
   author_id: string;
   pillar: string | null;
+  hashtags?: string[] | null;
   content_type: string;
   content: string;
   media_items: AdminPostMediaItem[] | null;
@@ -458,6 +464,9 @@ export default function AdminModerationClient({
   const [postTypeFilter, setPostTypeFilter] = useState<
     "all" | "videos" | "images" | "text" | "removed"
   >(() => (initialSection === "videos" ? "videos" : "all"));
+  const [postCategoryFilter, setPostCategoryFilter] = useState<
+    "all" | FeedPostCategoryId
+  >("all");
 
   const [dmSearch, setDmSearch] = useState("");
   const [selectedPairKey, setSelectedPairKey] = useState<string | null>(null);
@@ -624,6 +633,18 @@ export default function AdminModerationClient({
       if (effectiveFilter === "images" && !isImg) return false;
       if (effectiveFilter === "text" && p.content_type !== "text") return false;
       if (effectiveFilter === "removed" && !p.deleted_at) return false;
+      if (section === "posts" && postCategoryFilter !== "all") {
+        const cat = detectPostCategory({
+          hashtags: Array.isArray(p.hashtags) ? p.hashtags : [],
+          pillar: (p.pillar || "entertainment") as
+            | "entertainment"
+            | "education"
+            | "careers"
+            | "earnings",
+          caption: p.content || "",
+        });
+        if (cat.id !== postCategoryFilter) return false;
+      }
       if (!q) return true;
       return (
         (p.content || "").toLowerCase().includes(q) ||
@@ -632,7 +653,7 @@ export default function AdminModerationClient({
         (p.author?.campus || "").toLowerCase().includes(q)
       );
     });
-  }, [data?.posts, section, postTypeFilter, postSearch]);
+  }, [data?.posts, section, postTypeFilter, postCategoryFilter, postSearch]);
 
   // Grouped Direct-to-Direct Message Threads
   const dmThreads = useMemo<DmConversationThread[]>(() => {
@@ -1208,6 +1229,110 @@ export default function AdminModerationClient({
                     ))}
                   </div>
 
+                  {/* Three Pillars · One Ecosystem Live Breakdown */}
+                  {(() => {
+                    const activePosts = (data.posts || []).filter(
+                      (p) => !p.deleted_at
+                    );
+                    const counts = {
+                      opportunity: 0,
+                      project: 0,
+                      collaboration: 0,
+                      knowledge: 0,
+                      achievement: 0,
+                      business: 0,
+                      campus: 0,
+                    };
+                    for (const p of activePosts) {
+                      const cat = detectPostCategory({
+                        hashtags: Array.isArray(p.hashtags) ? p.hashtags : [],
+                        pillar: (p.pillar || "entertainment") as
+                          | "entertainment"
+                          | "education"
+                          | "careers"
+                          | "earnings",
+                        caption: p.content || "",
+                      });
+                      counts[cat.id] += 1;
+                    }
+                    return (
+                      <div className="rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50/70 via-white to-[#FAFAF8] p-5 shadow-2xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#A36D00]">
+                              Three Pillars · One Ecosystem
+                            </p>
+                            <h2 className="mt-0.5 text-base font-black text-neutral-950">
+                              Discover Opportunities. Build Connections. Grow Together.
+                            </h2>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <Link
+                              href="/opportunities"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="rounded-full bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800"
+                            >
+                              Open Jomvera AI
+                            </Link>
+                            <Link
+                              href="/discover"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-neutral-800 transition hover:border-neutral-950"
+                            >
+                              Open Discover &amp; Events
+                            </Link>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+                          <div className="rounded-2xl border border-emerald-200/80 bg-white p-4">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+                              Pillar 1 · Jomvera AI
+                            </p>
+                            <p className="mt-1 text-lg font-black text-neutral-950">
+                              {counts.opportunity + counts.knowledge} posts
+                            </p>
+                            <p className="mt-1 text-[11px] font-medium text-neutral-500">
+                              {counts.opportunity} Opportunity ·{" "}
+                              {counts.knowledge} Knowledge · Gemini AI Search
+                              enabled
+                            </p>
+                          </div>
+                          <div className="rounded-2xl border border-amber-200/80 bg-white p-4">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#A36D00]">
+                              Pillar 2 · Commerce &amp; Events
+                            </p>
+                            <p className="mt-1 text-lg font-black text-neutral-950">
+                              {data.stats.totalBusinesses} businesses
+                            </p>
+                            <p className="mt-1 text-[11px] font-medium text-neutral-500">
+                              {counts.business} Business posts ·{" "}
+                              {data.stats.activeSponsoredAds} Active ads ·
+                              Events in Discover
+                            </p>
+                          </div>
+                          <div className="rounded-2xl border border-sky-200/80 bg-white p-4">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700">
+                              Pillar 3 · Networking &amp; Growth
+                            </p>
+                            <p className="mt-1 text-lg font-black text-neutral-950">
+                              {counts.project +
+                                counts.collaboration +
+                                counts.achievement}{" "}
+                              growth posts
+                            </p>
+                            <p className="mt-1 text-[11px] font-medium text-neutral-500">
+                              {counts.project} Projects · {counts.collaboration}{" "}
+                              Collaborate · {counts.achievement} Wins
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* Quick Snapshots: Latest Users + Latest Direct Messages */}
                   <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                     {/* Recent Users */}
@@ -1568,6 +1693,37 @@ export default function AdminModerationClient({
                     </div>
                   </div>
 
+                  {section === "posts" && (
+                    <div className="flex gap-1.5 overflow-x-auto pb-1">
+                      <button
+                        type="button"
+                        onClick={() => setPostCategoryFilter("all")}
+                        className={`shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
+                          postCategoryFilter === "all"
+                            ? "bg-neutral-950 text-[#FCBC0C]"
+                            : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C]"
+                        }`}
+                      >
+                        All Categories
+                      </button>
+                      {FEED_POST_CATEGORIES.map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setPostCategoryFilter(cat.id)}
+                          className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
+                            postCategoryFilter === cat.id
+                              ? "bg-[#FCBC0C] text-neutral-950"
+                              : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C]"
+                          }`}
+                        >
+                          <span>{cat.emoji}</span>
+                          <span>{cat.shortLabel}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   {filteredPosts.length === 0 ? (
                     <div className="rounded-3xl border border-neutral-200 bg-white p-10 text-center text-xs font-semibold text-neutral-500">
                       No matching posts or videos found.
@@ -1611,7 +1767,29 @@ export default function AdminModerationClient({
                                     </p>
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                  {(() => {
+                                    const category = detectPostCategory({
+                                      hashtags: Array.isArray(post.hashtags)
+                                        ? post.hashtags
+                                        : [],
+                                      pillar: (post.pillar ||
+                                        "entertainment") as
+                                        | "entertainment"
+                                        | "education"
+                                        | "careers"
+                                        | "earnings",
+                                      caption: post.content || "",
+                                    });
+                                    return (
+                                      <span
+                                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${category.badgeClass}`}
+                                      >
+                                        <span>{category.emoji}</span>
+                                        <span>{category.shortLabel}</span>
+                                      </span>
+                                    );
+                                  })()}
                                   <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-neutral-700">
                                     {post.content_type}
                                   </span>

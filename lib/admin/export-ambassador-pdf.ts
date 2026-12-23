@@ -157,15 +157,15 @@ export async function exportAmbassadorLetterPdf(
   doc.setFontSize(12);
   doc.setTextColor(24, 24, 27);
 
-  const openingParagraph = `I, ${app.full_name} (@${cleanUsername}), hereby accept my official appointment as a Jomvera Campus Ambassador representing ${app.campus}. I am honoured to join the Jomvera community and pledge to uphold the platform's mission to Discover more and Connect.`;
+  const openingParagraph = `I, ${app.full_name} (@${cleanUsername}), hereby accept my official appointment as a Jomvera Campus Ambassador representing ${app.campus}. I am honoured to join the Jomvera community and pledge to uphold the platform's mission to Discover Opportunities, Build Connections, and Grow Together.`;
   const openingLines = doc.splitTextToSize(openingParagraph, contentWidth);
   doc.text(openingLines, marginX, cursorY);
   cursorY += openingLines.length * 19 + 14;
 
   // Body paragraphs
   const bodyParagraphs = [
-    "As an approved Jomvera Campus Ambassador, I agree to represent Jomvera positively across my campus community, introduce students, creators, and local businesses to the platform, and encourage authentic, respectful engagement on Jomvera.",
-    "I commit to sharing accurate information about Jomvera opportunities, Creator Pro memberships, Campus Business listings, and Sponsored Ads, while following Jomvera's community standards, safety policies, and Terms of Service at all times.",
+    "As an approved Jomvera Campus Ambassador, I agree to represent Jomvera positively across my campus community, introduce students, innovators, creators, and local businesses to the platform, and encourage purposeful, respectful engagement on Jomvera.",
+    "I commit to sharing accurate information about Jomvera AI opportunity discovery (scholarships, grants, fellowships, internships, and startup programmes), student projects and collaborations, Campus Business listings, Campus Events, and Sponsored Ads, while following Jomvera's community standards, safety policies, and Terms of Service at all times.",
     "This appointment remains valid while I continue to actively support the Jomvera campus community in good standing. By signing below, I acknowledge and accept the responsibilities and values of being a Jomvera Campus Ambassador.",
   ];
 
