@@ -97,6 +97,8 @@ export default function JomveraAiOpportunityPanel({
     aiRecommendedCount: number;
     topAverageScore: number;
     generatedAt: string;
+    poweredBy?: "gemini" | "builtin";
+    aiNote?: string;
   } | null>(null);
   const [sourceFilter, setSourceFilter] = useState<
     "all" | "verified" | "ai_recommendation" | "tracked"
@@ -115,6 +117,7 @@ export default function JomveraAiOpportunityPanel({
     bullets: string[];
     tip: string;
     opportunityTitle?: string | null;
+    poweredBy?: "gemini" | "builtin";
   } | null>(null);
 
   const toggleInterestChip = (interest: string) => {
@@ -180,6 +183,8 @@ export default function JomveraAiOpportunityPanel({
         aiRecommendedCount: Number(data.aiRecommendedCount || 0),
         topAverageScore: Number(data.topAverageScore || 0),
         generatedAt: data.generatedAt || new Date().toISOString(),
+        poweredBy: data.poweredBy === "gemini" ? "gemini" : "builtin",
+        aiNote: typeof data.aiNote === "string" ? data.aiNote : "",
       });
       if (nextMatches[0]?.opportunity?.id) {
         setExpandedIds({ [nextMatches[0].opportunity.id]: true });
@@ -265,6 +270,7 @@ export default function JomveraAiOpportunityPanel({
         bullets: Array.isArray(data.bullets) ? data.bullets : [],
         tip: typeof data.tip === "string" ? data.tip : "",
         opportunityTitle: data.opportunityTitle || null,
+        poweredBy: data.poweredBy === "gemini" ? "gemini" : "builtin",
       });
     } catch (err: unknown) {
       setAssistantError(
@@ -669,10 +675,17 @@ export default function JomveraAiOpportunityPanel({
         {assistantAnswer && (
           <div className="mt-3.5 rounded-2xl border border-amber-200/80 bg-white p-4 shadow-2xs dark:border-neutral-700">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-extrabold text-neutral-950 sm:text-sm">
-                <Sparkles className="mr-1.5 inline h-3.5 w-3.5 text-[#E5A00D]" />
-                {assistantAnswer.heading}
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs font-extrabold text-neutral-950 sm:text-sm">
+                  <Sparkles className="mr-1.5 inline h-3.5 w-3.5 text-[#E5A00D]" />
+                  {assistantAnswer.heading}
+                </p>
+                {assistantAnswer.poweredBy === "gemini" && (
+                  <span className="rounded-full bg-neutral-950 px-2 py-0.5 text-[10px] font-bold text-[#FCBC0C]">
+                    Gemini AI
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setAssistantAnswer(null)}
@@ -736,6 +749,19 @@ export default function JomveraAiOpportunityPanel({
               </p>
             </div>
           </div>
+
+          {/* Gemini Strategy Note */}
+          {meta.aiNote && (
+            <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/75 px-4 py-3 text-xs font-semibold text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-[#FCBC0C]">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#E5A00D]" />
+              <div>
+                <span className="mr-1.5 rounded-full bg-neutral-950 px-2 py-0.5 text-[10px] font-bold text-[#FCBC0C]">
+                  Gemini AI Tip
+                </span>
+                <span>{meta.aiNote}</span>
+              </div>
+            </div>
+          )}
 
           {/* Transparency Note */}
           <div className="flex items-start gap-2.5 rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-[11px] leading-relaxed text-neutral-600">

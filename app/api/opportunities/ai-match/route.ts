@@ -5,6 +5,7 @@ import {
   getMergedPillarOneCatalog,
   type StudentAiProfile,
 } from "@/lib/opportunities/ai-matcher";
+import { generateGeminiMatchInsights } from "@/lib/opportunities/gemini-client";
 import type { OpportunityItem } from "@/lib/jomvera-data";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
@@ -100,7 +101,22 @@ export async function POST(request: NextRequest) {
     }
 
     const catalog = getMergedPillarOneCatalog(liveOpps);
-    const matches = evaluateOpportunityMatches(profile, catalog);
+    let matches = evaluateOpportunityMatches(profile, catalog);
+
+    // Enrich top matches with Gemini AI personalised eligibility explanations when configured
+    const geminiInsights = await generateGeminiMatchInsights({
+      profile,
+      matches,
+    });
+    if (geminiInsights) {
+      matches = matches.map((match) => {
+        const refined = geminiInsights.explanationById.get(match.opportunity.id);
+        return refined
+          ? { ...match, eligibilityExplanation: refined }
+          : match;
+      });
+    }
+
     const verifiedCount = matches.filter(
       (m) => m.sourceType === "verified"
     ).length;
@@ -119,6 +135,8 @@ export async function POST(request: NextRequest) {
       {
         ok: true,
         generatedAt: new Date().toISOString(),
+        poweredBy: geminiInsights ? "gemini" : "builtin",
+        aiNote: geminiInsights?.aiNote || "",
         profile,
         verifiedCount,
         aiRecommendedCount,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { StudentAiProfile } from "@/lib/opportunities/ai-matcher";
+import { generateGeminiAssistantAnswer } from "@/lib/opportunities/gemini-client";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -177,14 +178,24 @@ export async function POST(request: NextRequest) {
         }
       : null;
 
-    const answer = buildTailoredAnswer(question, profile, opportunity);
+    const geminiAnswer = await generateGeminiAssistantAnswer({
+      question,
+      profile,
+      opportunity,
+    });
+
+    const answer =
+      geminiAnswer || buildTailoredAnswer(question, profile, opportunity);
 
     return NextResponse.json(
       {
         ok: true,
         question,
         opportunityTitle: opportunity?.title || null,
-        ...answer,
+        poweredBy: geminiAnswer ? "gemini" : "builtin",
+        heading: answer.heading,
+        bullets: answer.bullets,
+        tip: answer.tip,
       },
       { headers: NO_STORE_HEADERS }
     );
