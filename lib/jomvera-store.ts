@@ -49,6 +49,8 @@ const KEYS = {
   reposted: "jomvera_reposted_posts_v1",
   savedPosts: "jomvera_saved_posts_v1",
   savedOpps: "jomvera_saved_opps_v1",
+  oppStatuses: "jomvera_opp_statuses_v1",
+  aiOppProfile: "jomvera_ai_opp_profile_v1",
   hidden: "jomvera_hidden_posts_v1",
   following: "jomvera_following_v1",
   creators: "jomvera_creators_v1",
@@ -198,6 +200,23 @@ export const socialStore = {
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(KEYS.draft);
     }
+  },
+  getOppStatuses(): Record<string, "not_applied" | "saved" | "in_progress" | "applied"> {
+    return readJson<Record<string, "not_applied" | "saved" | "in_progress" | "applied">>(
+      KEYS.oppStatuses,
+      {}
+    );
+  },
+  saveOppStatuses(
+    statuses: Record<string, "not_applied" | "saved" | "in_progress" | "applied">
+  ) {
+    writeJson(KEYS.oppStatuses, statuses);
+  },
+  getAiOppProfile<T>(fallback: T): T {
+    return readJson<T>(KEYS.aiOppProfile, fallback);
+  },
+  saveAiOppProfile<T>(profile: T) {
+    writeJson(KEYS.aiOppProfile, profile);
   },
 };
 

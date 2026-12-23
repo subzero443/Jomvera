@@ -27,6 +27,7 @@ import {
   Users,
   CheckCircle2,
   X,
+  GraduationCap,
 } from "lucide-react";
 
 const FEATURED_PHOTO_OPPORTUNITIES = OPPORTUNITIES.filter(
@@ -195,6 +196,98 @@ export default function LandingPageClient() {
               </div>
             </div>
 
+          </div>
+        </div>
+      </section>
+
+      {/* THREE PILLARS. ONE ECOSYSTEM. */}
+      <section
+        id="ecosystem"
+        className="relative overflow-hidden border-b border-neutral-200/80 py-16 sm:py-24"
+      >
+        {/* Transparent student group reading together background */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <Image
+            src="/images/students-reading-together.jpg"
+            alt="African university students reading and studying together"
+            fill
+            sizes="100vw"
+            className="object-cover object-center opacity-35 dark:opacity-25"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#FAFAF8]/80 via-[#FAFAF8]/65 to-[#FAFAF8]/85 dark:from-[#09090b]/85 dark:via-[#09090b]/70 dark:to-[#09090b]/88" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(252,188,12,0.16),transparent_60%)]" />
+        </div>
+
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/90 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-amber-900 backdrop-blur-sm">
+              <Sparkles className="h-3.5 w-3.5 text-[#E5A00D]" />
+              <span>Three pillars. One ecosystem.</span>
+            </span>
+
+            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl lg:text-5xl lg:leading-[1.12]">
+              Discover Opportunities.{" "}
+              <span className="text-[#C68400] dark:text-[#FCBC0C]">
+                Build Connections.
+              </span>{" "}
+              Grow Together.
+            </h2>
+
+            <p className="mx-auto mt-4 max-w-2xl text-base font-medium leading-relaxed text-neutral-700 dark:text-neutral-200 sm:text-lg">
+              An AI-powered student opportunity, discovery and campus commerce
+              network connecting students, businesses and organisations across
+              Africa.
+            </p>
+          </div>
+
+          <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
+            {[
+              {
+                title: "Opportunities",
+                description: "Scholarships, grants and careers.",
+                icon: GraduationCap,
+                iconWrap: "bg-amber-100 text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]",
+                accent: "from-[#FCBC0C]/60 to-transparent",
+              },
+              {
+                title: "Commerce",
+                description: "Business discovery and advertising.",
+                icon: Store,
+                iconWrap: "bg-neutral-950 text-[#FCBC0C] dark:bg-[#FCBC0C] dark:text-neutral-950",
+                accent: "from-neutral-950/30 to-transparent dark:from-[#FCBC0C]/50",
+              },
+              {
+                title: "Connections",
+                description: "Networking and skill growth.",
+                icon: Users,
+                iconWrap: "bg-amber-100 text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]",
+                accent: "from-[#FCBC0C]/60 to-transparent",
+              },
+            ].map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <article
+                  key={pillar.title}
+                  className="group relative flex flex-col items-center overflow-hidden rounded-3xl border border-neutral-200/90 bg-white/90 p-7 text-center shadow-sm backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:border-[#FCBC0C]/70 hover:shadow-xl"
+                >
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${pillar.accent}`}
+                  />
+                  <div
+                    className={`flex h-14 w-14 items-center justify-center rounded-2xl shadow-sm transition duration-300 group-hover:scale-105 ${pillar.iconWrap}`}
+                  >
+                    <Icon className="h-7 w-7 stroke-[2.2]" />
+                  </div>
+                  <h3 className="mt-5 text-xl font-extrabold tracking-tight text-neutral-950">
+                    {pillar.title}
+                  </h3>
+                  <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-600">
+                    {pillar.description}
+                  </p>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -605,7 +698,53 @@ export default function LandingPageClient() {
         id="vision"
         className="border-t border-neutral-200 bg-white py-16 sm:py-24"
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
+          {/* Our Vision Statement */}
+          <div className="mx-auto max-w-4xl text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-amber-900">
+              <Sparkles className="h-3.5 w-3.5 text-[#E5A00D]" />
+              <span>Our Vision</span>
+            </span>
+
+            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl lg:leading-[1.15]">
+              Our Vision
+            </h2>
+
+            <p className="mt-4 text-base leading-relaxed text-neutral-700 sm:text-lg">
+              We envision a future where a student, regardless of their
+              institution, financial background or geographical location, can
+              access relevant opportunities, discover pathways for personal
+              development, connect with other ambitious young people and
+              participate in a growing digital economy.
+            </p>
+
+            <div className="mt-6 grid gap-4 text-left sm:grid-cols-2">
+              <div className="rounded-3xl border border-neutral-200 bg-[#FAFAF8] p-5 sm:p-6">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#C68400]">
+                  Where we&apos;re going
+                </p>
+                <p className="mt-2 text-sm font-semibold leading-relaxed text-neutral-800">
+                  Jomvera aims to become one of Africa&apos;s leading AI-powered
+                  student opportunity and discovery ecosystems.
+                </p>
+              </div>
+              <div className="rounded-3xl border border-neutral-200 bg-[#FAFAF8] p-5 sm:p-6">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#C68400]">
+                  How Jomvera works
+                </p>
+                <p className="mt-2 text-sm font-semibold leading-relaxed text-neutral-800">
+                  Jomvera makes money primarily by helping businesses and
+                  organisations reach students, while using AI and technology to
+                  improve students&apos; access to opportunities.
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-7 inline-block rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-extrabold tracking-wide text-[#FCBC0C] sm:text-sm">
+              JOMVERA — Discover Opportunities. Build Connections. Grow Together.
+            </p>
+          </div>
+
           <div className="mx-auto max-w-3xl">
             <div className="rounded-3xl border border-neutral-200 bg-[#FAFAF8] p-7 text-neutral-950 shadow-sm sm:p-10">
               <JomveraLogo size="md" whiteBg={true} />

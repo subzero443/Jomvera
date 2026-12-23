@@ -414,14 +414,14 @@ function DiscoverBusinessesContent() {
                 ? "Jomvera Sponsored Ads"
                 : discoverView === "events"
                   ? "Discover Campus Events"
-                  : "Discover Campus Businesses & Offers"}
+                  : "Discover businesses around you."}
             </h1>
             <p className="mt-1 text-xs text-neutral-500 sm:text-sm">
               {discoverView === "ads"
                 ? "Create image or video ads, target Nigerian campuses, preview before paying, track impressions & clicks, pause or cancel campaigns, and view receipts."
                 : discoverView === "events"
                   ? "Explore student concerts, hackathons, seminars, and promote your own 7-day Sponsored Campus Event Ad for ₦10,000 via Paystack."
-                  : "Find food spots, fashion studios, hostels, gadgets, delivery, and student discounts around your university."}
+                  : "Find trusted businesses, products and services within your campus and beyond."}
             </p>
           </div>
 

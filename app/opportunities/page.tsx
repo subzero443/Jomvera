@@ -3,8 +3,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/jomvera/AppShell";
 import CampusEventsSection from "@/components/jomvera/CampusEventsSection";
+import JomveraAiOpportunityPanel from "@/components/jomvera/JomveraAiOpportunityPanel";
 import OpportunityModal from "@/components/jomvera/OpportunityModal";
-import { OPPORTUNITIES, OpportunityItem, PillarId } from "@/lib/jomvera-data";
+import { type OpportunityItem } from "@/lib/jomvera-data";
+import {
+  PILLAR_ONE_CATEGORIES,
+  getMergedPillarOneCatalog,
+  type ApplicationTrackStatus,
+  type ExtendedOpportunityItem,
+  type PillarOneCategoryId,
+} from "@/lib/opportunities/ai-matcher";
 import { socialStore } from "@/lib/jomvera-store";
 import { ALL_NIGERIA_CAMPUSES_VALUE } from "@/types/database";
 import {
@@ -62,14 +70,17 @@ export default function OpportunitiesAndEventsPage() {
     () => socialStore.getEvents().length
   );
   const [eventModalSignal, setEventModalSignal] = useState(0);
-  const [pillarFilter, setPillarFilter] = useState<
-    "all" | Exclude<PillarId, "entertainment">
+  const [categoryFilter, setCategoryFilter] = useState<
+    "all" | PillarOneCategoryId
   >("all");
   const [searchQuery, setSearchQuery] = useState("");
 
   const [savedOppIds, setSavedOppIds] = useState<string[]>(() =>
     socialStore.getSavedOppIds()
   );
+  const [oppStatuses, setOppStatuses] = useState<
+    Record<string, ApplicationTrackStatus>
+  >(() => socialStore.getOppStatuses());
   const [selectedOpportunity, setSelectedOpportunity] =
     useState<OpportunityItem | null>(null);
 
@@ -175,29 +186,65 @@ export default function OpportunitiesAndEventsPage() {
     };
   }, []);
 
-  const allOpportunities = useMemo<LiveOpportunityItem[]>(() => {
-    const ids = new Set(communityOpps.map((o) => o.id));
-    return [
-      ...communityOpps,
-      ...OPPORTUNITIES.filter((item) => !ids.has(item.id)),
-    ];
+  const allOpportunities = useMemo<ExtendedOpportunityItem[]>(() => {
+    return getMergedPillarOneCatalog(communityOpps);
   }, [communityOpps]);
 
   const toggleSaveOpp = (id: string) => {
     setSavedOppIds((prev) => {
-      const next = prev.includes(id)
+      const exists = prev.includes(id);
+      const next = exists
         ? prev.filter((item) => item !== id)
         : [...prev, id];
       socialStore.saveSavedOppIds(next);
+      setOppStatuses((prevStatuses) => {
+        const current = prevStatuses[id];
+        if (!exists && (!current || current === "not_applied")) {
+          const updated = { ...prevStatuses, [id]: "saved" as const };
+          socialStore.saveOppStatuses(updated);
+          return updated;
+        }
+        if (exists && current === "saved") {
+          const updated = { ...prevStatuses, [id]: "not_applied" as const };
+          socialStore.saveOppStatuses(updated);
+          return updated;
+        }
+        return prevStatuses;
+      });
       return next;
     });
+  };
+
+  const handleUpdateOppStatus = (id: string, status: ApplicationTrackStatus) => {
+    setOppStatuses((prev) => {
+      const next = { ...prev, [id]: status };
+      socialStore.saveOppStatuses(next);
+      return next;
+    });
+    if (status !== "not_applied") {
+      setSavedOppIds((prev) => {
+        if (prev.includes(id)) return prev;
+        const next = [...prev, id];
+        socialStore.saveSavedOppIds(next);
+        return next;
+      });
+    }
+  };
+
+  const openJomveraAiSection = () => {
+    setMainTab("opportunities");
+    window.setTimeout(() => {
+      document
+        .getElementById("jomvera-ai")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
   };
 
   const filteredOpps = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allOpportunities.filter((opp) => {
-      const matchesPillar =
-        pillarFilter === "all" || opp.pillar === pillarFilter;
+      const matchesCategory =
+        categoryFilter === "all" || opp.aiCategory === categoryFilter;
       const matchesQuery =
         !q ||
         opp.title.toLowerCase().includes(q) ||
@@ -207,9 +254,9 @@ export default function OpportunitiesAndEventsPage() {
         opp.location.toLowerCase().includes(q) ||
         opp.categoryLabel.toLowerCase().includes(q) ||
         opp.tags.some((t) => t.toLowerCase().includes(q));
-      return matchesPillar && matchesQuery;
+      return matchesCategory && matchesQuery;
     });
-  }, [allOpportunities, pillarFilter, searchQuery]);
+  }, [allOpportunities, categoryFilter, searchQuery]);
 
   const handlePublishScholarship = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -262,7 +309,7 @@ export default function OpportunitiesAndEventsPage() {
       setSchDeadlineDate(getTomorrowIsoDate());
       setScholarshipModalOpen(false);
       setMainTab("opportunities");
-      setPillarFilter("education");
+      setCategoryFilter("scholarships");
     } catch (err: unknown) {
       setSchError(
         err instanceof Error ? err.message : "Unable to publish scholarship."
@@ -302,15 +349,24 @@ export default function OpportunitiesAndEventsPage() {
         <div className="flex flex-col gap-3 border-b border-neutral-200 pb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
           <div className="min-w-0">
             <h1 className="text-xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
-              Opportunities &amp; Campus Events
+              Opportunities &amp; Jomvera AI
             </h1>
             <p className="mt-1 text-xs text-neutral-500 sm:text-sm">
-              Verified scholarships (auto-removed after deadline), internships,
-              grants, and 7-day Sponsored Campus Events.
+              AI-powered opportunity discovery for scholarships, grants,
+              fellowships, internships, startup programmes &amp; campus events.
             </p>
           </div>
 
           <div className="grid w-full grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <button
+              type="button"
+              onClick={openJomveraAiSection}
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2.5 text-xs font-extrabold text-[#FCBC0C] shadow-xs transition hover:bg-neutral-800 sm:w-auto sm:py-2"
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span>Jomvera AI Matcher</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -329,9 +385,9 @@ export default function OpportunitiesAndEventsPage() {
                 setMainTab("events");
                 setEventModalSignal((prev) => prev + 1);
               }}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-neutral-800 sm:w-auto sm:py-2"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950 sm:w-auto sm:py-2"
             >
-              <Plus className="h-3.5 w-3.5 shrink-0 text-[#FCBC0C]" />
+              <Plus className="h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
               <span>Promote Event · ₦10,000/wk</span>
             </button>
           </div>
@@ -417,18 +473,27 @@ export default function OpportunitiesAndEventsPage() {
           </div>
         </div>
 
-        {/* TAB 1: SCHOLARSHIPS & OPPORTUNITIES */}
+        {/* TAB 1: PILLAR 1 — JOMVERA AI & OPPORTUNITIES */}
         {mainTab === "opportunities" && (
-          <div className="space-y-4 sm:space-y-5">
+          <div className="space-y-5 sm:space-y-6">
+            {/* Jomvera AI Personal Opportunity Discovery Assistant */}
+            <JomveraAiOpportunityPanel
+              savedOppIds={savedOppIds}
+              oppStatuses={oppStatuses}
+              onToggleSave={toggleSaveOpp}
+              onUpdateStatus={handleUpdateOppStatus}
+              onSelectOpportunity={setSelectedOpportunity}
+            />
+
             {/* Helpful Banner Explaining Scholarship Posting + Auto-Deletion */}
             <div className="flex flex-col justify-between gap-3 rounded-3xl border border-amber-200 bg-amber-50/75 p-4 sm:flex-row sm:items-center sm:px-5">
               <div className="flex min-w-0 items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#FCBC0C] text-neutral-950">
-                  <Sparkles className="h-5 w-5" />
+                  <GraduationCap className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
                   <p className="text-xs font-extrabold text-neutral-950 sm:text-sm">
-                    Know a scholarship? Share it with students across Nigeria.
+                    Know a scholarship? Share it with students across Africa.
                   </p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-600">
                     Include the title, provider, award value, eligibility,
@@ -450,26 +515,31 @@ export default function OpportunitiesAndEventsPage() {
               </button>
             </div>
 
+            {/* 6 Pillar 1 Category Filter Pills */}
             <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-              {(
-                [
-                  { id: "all", label: "All Opportunities" },
-                  { id: "education", label: "🎓 Scholarships & Fellowships" },
-                  { id: "careers", label: "💼 Internships & Remote Jobs" },
-                  { id: "earnings", label: "💰 Grants & Competitions" },
-                ] as const
-              ).map((tab) => (
+              <button
+                type="button"
+                onClick={() => setCategoryFilter("all")}
+                className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition sm:px-4 ${
+                  categoryFilter === "all"
+                    ? "bg-[#FCBC0C] text-neutral-950"
+                    : "border border-neutral-200 bg-white text-neutral-700"
+                }`}
+              >
+                All Opportunities
+              </button>
+              {PILLAR_ONE_CATEGORIES.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setPillarFilter(tab.id)}
+                  onClick={() => setCategoryFilter(tab.id)}
                   className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition sm:px-4 ${
-                    pillarFilter === tab.id
+                    categoryFilter === tab.id
                       ? "bg-[#FCBC0C] text-neutral-950"
                       : "border border-neutral-200 bg-white text-neutral-700"
                   }`}
                 >
-                  {tab.label}
+                  {tab.emoji} {tab.shortLabel}
                 </button>
               ))}
             </div>
@@ -477,6 +547,8 @@ export default function OpportunitiesAndEventsPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-5">
               {filteredOpps.map((opp) => {
                 const isSaved = savedOppIds.includes(opp.id);
+                const oppStatus =
+                  oppStatuses[opp.id] || (isSaved ? "saved" : "not_applied");
                 const isOwner = Boolean(
                   currentUserId && opp.posterId && opp.posterId === currentUserId
                 );
@@ -530,11 +602,12 @@ export default function OpportunitiesAndEventsPage() {
                         {opp.verifiedSource ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
                             <ShieldCheck className="h-3 w-3" />
-                            Verified Source
+                            Independently Verified
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#A36D00]">
-                            Community Shared
+                            <Sparkles className="h-3 w-3" />
+                            AI Recommendation
                           </span>
                         )}
                       </div>
@@ -579,6 +652,22 @@ export default function OpportunitiesAndEventsPage() {
                           </a>
                         )}
                       </div>
+                      <select
+                        aria-label="Track application status"
+                        value={oppStatus}
+                        onChange={(e) =>
+                          handleUpdateOppStatus(
+                            opp.id,
+                            e.target.value as ApplicationTrackStatus
+                          )
+                        }
+                        className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2 text-[11px] font-bold text-neutral-700 outline-none focus:border-neutral-950"
+                      >
+                        <option value="not_applied">Track: Not Started</option>
+                        <option value="saved">Track: Saved</option>
+                        <option value="in_progress">Track: In Progress</option>
+                        <option value="applied">Track: Applied</option>
+                      </select>
                       <button
                         type="button"
                         onClick={() => setSelectedOpportunity(opp)}
