@@ -818,28 +818,10 @@ export default function LandingPageClient() {
             <div>
               <JomveraLogo size="md" whiteBg={true} />
               <p className="mt-5 max-w-md text-sm leading-relaxed text-neutral-600">
-                A place for campus culture, meaningful connections,
-                opportunities and the next step in every young person&apos;s
-                journey.
+                An AI-powered student opportunity, discovery and campus commerce
+                network connecting students, businesses and organisations across
+                Africa.
               </p>
-              <p className="mt-4 text-sm font-extrabold text-[#FCBC0C]">
-                Discover more and Connect.
-              </p>
-
-              <div className="mt-6 flex flex-wrap gap-2">
-                {[
-                  "For everyone",
-                  "Memes & campus gist",
-                  "Opportunity drops",
-                ].map((audience) => (
-                  <span
-                    key={audience}
-                    className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11px] font-bold text-neutral-700"
-                  >
-                    {audience}
-                  </span>
-                ))}
-              </div>
             </div>
 
             <div>
