@@ -652,16 +652,53 @@ export default function PostCard({
     setCommentStickerOpen(false);
   };
 
+  const category = useMemo(
+    () => detectPostCategory(post),
+    [post]
+  );
+
   return (
     <article
       ref={cardRef}
-      className={`group relative overflow-hidden rounded-3xl shadow-[0_6px_24px_-16px_rgba(10,10,13,0.14)] transition duration-200 ${
+      className={`group relative overflow-hidden rounded-3xl border shadow-[0_8px_28px_-18px_rgba(10,10,13,0.16)] transition duration-200 hover:shadow-[0_14px_34px_-18px_rgba(10,10,13,0.22)] ${
         post.isSponsored
-          ? "jomvera-sponsored-post bg-gradient-to-b from-amber-50/75 via-white to-white"
-          : "bg-white"
+          ? "jomvera-sponsored-post border-amber-200/80 bg-gradient-to-b from-amber-50/75 via-white to-white"
+          : "border-neutral-200/80 bg-white"
       }`}
     >
-      <div className="p-3.5 sm:p-4">
+      {/* Distinctive Left Ecosystem Accent Bar (replaces generic social media feed lines) */}
+      {!post.isSponsored && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-y-0 left-0 w-1.5 ${category.accentBarClass}`}
+        />
+      )}
+
+      <div className="py-3.5 pl-5 pr-3.5 sm:py-4 sm:pl-6 sm:pr-4">
+        {/* Top Purpose Context Band — instantly tells members what this card is for */}
+        {!post.isSponsored && (
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${category.badgeClass}`}
+              >
+                <span>{category.emoji}</span>
+                <span>{category.contextLabel}</span>
+              </span>
+              {post.authorCampus && (
+                <span className="rounded-full bg-[#FAFAF8] px-2.5 py-0.5 text-[10px] font-bold text-neutral-600">
+                  {post.authorCampus}
+                </span>
+              )}
+            </div>
+            <Link
+              href={postPermalinkPath}
+              className="text-[10.5px] font-bold text-neutral-400 transition hover:text-neutral-900"
+            >
+              {post.timestampLabel}
+            </Link>
+          </div>
+        )}
         {post.isSponsored && (
           <div className="jomvera-sponsored-banner mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/90 bg-amber-50/90 px-3 py-1.5 text-[11px]">
             <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-950">
@@ -715,17 +752,6 @@ export default function PostCard({
 
               <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold text-neutral-500">
                 <span className="truncate">@{post.authorHandle}</span>
-                {!post.isSponsored && (() => {
-                  const category = detectPostCategory(post);
-                  return (
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] font-extrabold ${category.badgeClass}`}
-                    >
-                      <span>{category.emoji}</span>
-                      <span>{category.shortLabel}</span>
-                    </span>
-                  );
-                })()}
                 {post.audience === "followers" && (
                   <span className="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[9.5px] font-extrabold text-neutral-600">
                     Followers only
@@ -1123,6 +1149,37 @@ export default function PostCard({
                 <ArrowUpRight className="h-4 w-4 text-[#E5A00D]" />
               </Link>
             )
+          )}
+
+          {/* Primary Collaboration / Contribution Action Bar (distinct from X/IG/FB icons) */}
+          {!post.isSponsored && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!commentsOpen) {
+                    handleToggleCommentsDrawer();
+                  }
+                  if (!commentInput.trim() && category.actionStarter) {
+                    setCommentInput(category.actionStarter);
+                  }
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800"
+              >
+                <span>{category.emoji}</span>
+                <span>{category.actionLabel}</span>
+              </button>
+
+              {!isOwner && (
+                <Link
+                  href={`/messages?to=${encodeURIComponent(post.authorHandle)}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-3 py-1.5 text-[11px] font-extrabold text-neutral-800 transition hover:border-[#FCBC0C] hover:bg-amber-50"
+                >
+                  <Send className="h-3 w-3 text-[#E5A00D]" />
+                  <span>Connect</span>
+                </Link>
+              )}
+            </div>
           )}
 
           {/* Jomvera Floating Pill Action Dock */}

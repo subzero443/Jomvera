@@ -1497,28 +1497,31 @@ export default function HomeFeedPage() {
         <DiscoverBusinessesContent embedded />
       ) : (
         <>
-      {/* Value-First Quick-Start Share Bar (beyond memes & gist) */}
+      {/* Value-First Campus Commons Share Hub (beyond Twitter/IG/FB feeds) */}
       <div className="px-3 pt-3 sm:px-4">
-        <div className="rounded-2xl border border-neutral-200/90 bg-white p-3.5 shadow-2xs">
+        <div className="rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50/75 via-white to-[#FAFAF8] p-4 shadow-2xs">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-extrabold text-neutral-950">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#A36D00]">
+                Campus Commons · Connect · Collaborate · Grow
+              </p>
+              <p className="mt-0.5 text-sm font-black tracking-tight text-neutral-950">
                 Share projects, opportunities, knowledge &amp; wins
               </p>
               <p className="text-[11px] font-medium text-neutral-500">
-                Connect across universities — find collaborators, share insights,
-                or post verified opportunities.
+                A structured space to build together across universities — not
+                just another meme feed.
               </p>
             </div>
             <button
               type="button"
               onClick={() => {
-                setComposeInitialCategory("knowledge");
+                setComposeInitialCategory("collaboration");
                 setComposeOpen(true);
               }}
-              className="shrink-0 cursor-pointer rounded-full bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800"
+              className="shrink-0 cursor-pointer rounded-full bg-neutral-950 px-3.5 py-2 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800"
             >
-              Share
+              Contribute
             </button>
           </div>
           <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5">
