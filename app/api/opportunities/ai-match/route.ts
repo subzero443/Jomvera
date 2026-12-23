@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
     const catalog = getMergedPillarOneCatalog(liveOpps);
     let matches = evaluateOpportunityMatches(profile, catalog);
 
-    // Enrich top matches with Gemini AI personalised eligibility explanations when configured
+    // Enrich top matches with Gemini AI explanations + live discovered opportunities
     const geminiInsights = await generateGeminiMatchInsights({
       profile,
       matches,
@@ -115,6 +115,11 @@ export async function POST(request: NextRequest) {
           ? { ...match, eligibilityExplanation: refined }
           : match;
       });
+      if (geminiInsights.discoveredMatches.length > 0) {
+        matches = [...geminiInsights.discoveredMatches, ...matches].sort(
+          (a, b) => b.matchScore - a.matchScore
+        );
+      }
     }
 
     const verifiedCount = matches.filter(
@@ -136,6 +141,8 @@ export async function POST(request: NextRequest) {
         ok: true,
         generatedAt: new Date().toISOString(),
         poweredBy: geminiInsights ? "gemini" : "builtin",
+        grounded: Boolean(geminiInsights?.grounded),
+        sources: geminiInsights?.sources || [],
         aiNote: geminiInsights?.aiNote || "",
         profile,
         verifiedCount,

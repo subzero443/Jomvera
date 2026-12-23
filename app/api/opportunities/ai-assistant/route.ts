@@ -63,9 +63,9 @@ function buildTailoredAnswer(
     return {
       heading: `Documents needed for ${oppTitle}`,
       bullets: baseDocs,
-      tip: opp?.verifiedSource
-        ? `This listing is independently verified. Always double-check the exact file formats and size limits on ${sponsor}'s official portal before submitting.`
-        : `Verify the exact document checklist on the provider's official website before paying any fees (legitimate scholarships rarely charge application fees).`,
+      tip: opp?.deadline
+        ? `Target deadline window: ${opp.deadline}. Prepare all PDF documents and referee letters at least 7–10 days early.`
+        : `Prepare a reusable master CV, transcript PDF, and Statement of Purpose template so you can apply swiftly to Nigerian and international awards.`,
     };
   }
 
@@ -106,9 +106,7 @@ function buildTailoredAnswer(
   return {
     heading: `Why you may qualify for ${oppTitle}${opp?.matchScore ? ` (${opp.matchScore}% match)` : ""}`,
     bullets: qualPoints,
-    tip: opp?.verifiedSource
-      ? `Independently verified source — confirm final deadline (${opp.deadline || "active window"}) directly on the official portal before applying.`
-      : `AI-generated recommendation — confirm exact eligibility requirements directly on the official provider page.`,
+    tip: `Stand out by pairing your ${cgpaText} record with measurable impact stories (campus projects, leadership, or entrepreneurship initiatives) linked directly to ${oppTitle}.`,
   };
 }
 
@@ -193,6 +191,8 @@ export async function POST(request: NextRequest) {
         question,
         opportunityTitle: opportunity?.title || null,
         poweredBy: geminiAnswer ? "gemini" : "builtin",
+        grounded: Boolean(geminiAnswer?.grounded),
+        sources: geminiAnswer?.sources || [],
         heading: answer.heading,
         bullets: answer.bullets,
         tip: answer.tip,

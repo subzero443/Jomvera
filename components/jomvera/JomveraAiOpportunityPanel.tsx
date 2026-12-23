@@ -119,6 +119,8 @@ export default function JomveraAiOpportunityPanel({
     tip: string;
     opportunityTitle?: string | null;
     poweredBy?: "gemini" | "builtin";
+    grounded?: boolean;
+    sources?: Array<{ title: string; url: string }>;
   } | null>(null);
 
   const toggleInterestChip = (interest: string) => {
@@ -272,6 +274,8 @@ export default function JomveraAiOpportunityPanel({
         tip: typeof data.tip === "string" ? data.tip : "",
         opportunityTitle: data.opportunityTitle || null,
         poweredBy: data.poweredBy === "gemini" ? "gemini" : "builtin",
+        grounded: Boolean(data.grounded),
+        sources: Array.isArray(data.sources) ? data.sources : [],
       });
     } catch (err: unknown) {
       setAssistantError(
@@ -620,6 +624,7 @@ export default function JomveraAiOpportunityPanel({
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           {[
+            "Find fully funded scholarships for me",
             "Why do I qualify?",
             "What documents do I need?",
             "How do I prepare my application?",
@@ -707,6 +712,27 @@ export default function JomveraAiOpportunityPanel({
               <p className="mt-3 rounded-xl bg-amber-50/70 px-3 py-2 text-[11px] font-semibold text-amber-950 dark:bg-amber-500/10 dark:text-[#FCBC0C]">
                 {assistantAnswer.tip}
               </p>
+            )}
+            {assistantAnswer.sources && assistantAnswer.sources.length > 0 && (
+              <div className="mt-3 border-t border-neutral-100 pt-2.5">
+                <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">
+                  Live Web Sources
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {assistantAnswer.sources.map((src) => (
+                    <a
+                      key={src.url}
+                      href={src.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-1 text-[10px] font-bold text-neutral-800 transition hover:border-[#FCBC0C] hover:bg-amber-50"
+                    >
+                      <span className="max-w-[180px] truncate">{src.title}</span>
+                      <ExternalLink className="h-2.5 w-2.5 shrink-0 text-[#E5A00D]" />
+                    </a>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         )}
