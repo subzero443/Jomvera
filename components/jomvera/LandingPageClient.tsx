@@ -39,7 +39,7 @@ const HERO_COPY = [
   "and Connect",
   "One place for culture, careers and growth.",
   "Built for students, creators, and campus businesses.",
-  "Share moments, grow your audience, and access verified scholarships, jobs, grants, and creator earnings — all in one place.",
+  "Share moments, grow your audience, and access verified scholarships, jobs, grants, and businesses — all in one place.",
   "Explore Opportunities",
   "Explore Discover",
 ] as const;
@@ -212,14 +212,15 @@ export default function LandingPageClient() {
             alt="African university students reading and studying together"
             fill
             sizes="100vw"
-            className="object-cover object-center opacity-35 dark:opacity-25"
+            quality={75}
+            className="object-cover object-[center_35%] opacity-100"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#FAFAF8]/80 via-[#FAFAF8]/65 to-[#FAFAF8]/85 dark:from-[#09090b]/85 dark:via-[#09090b]/70 dark:to-[#09090b]/88" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(252,188,12,0.16),transparent_60%)]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#FAFAF8]/50 via-[#FAFAF8]/28 to-[#FAFAF8]/58 dark:from-[#09090b]/58 dark:via-[#09090b]/35 dark:to-[#09090b]/65" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(252,188,12,0.14),transparent_60%)]" />
         </div>
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
+          <div className="mx-auto max-w-3xl rounded-3xl bg-[#FAFAF8]/75 px-5 py-6 text-center shadow-sm backdrop-blur-sm dark:bg-[#09090b]/72 sm:px-8 sm:py-8">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/90 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-amber-900 backdrop-blur-sm">
               <Sparkles className="h-3.5 w-3.5 text-[#E5A00D]" />
               <span>Three pillars. One ecosystem.</span>
