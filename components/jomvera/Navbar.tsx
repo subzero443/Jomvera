@@ -16,7 +16,7 @@ export default function Navbar() {
     { label: "Home", href: "/" },
     { label: "Discover", href: "/discover" },
     { label: "Opportunities", href: "/opportunities" },
-    { label: "How to earn", href: "/#earn" },
+    { label: "Partners", href: "/partners" },
   ];
 
   return (
