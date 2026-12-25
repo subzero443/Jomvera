@@ -443,6 +443,51 @@ export function resolveOfficialSiteUrl(params: {
   };
 }
 
+const CATEGORY_FALLBACK_IMAGES: Record<PillarOneCategoryId, string> = {
+  scholarships: "/images/students-reading-together.jpg",
+  grants_fellowships:
+    "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=85",
+  internships_graduate:
+    "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=85",
+  entrepreneurship_startups:
+    "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=85",
+  competitions_innovation:
+    "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1200&q=85",
+  career_development:
+    "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=85",
+};
+
+export function resolveOpportunityImage(params: {
+  mediaImage?: string | null;
+  aiCategory?: PillarOneCategoryId;
+  title?: string;
+}): string {
+  const raw = (params.mediaImage || "").trim();
+  if (raw && (/^https?:\/\//i.test(raw) || raw.startsWith("/"))) {
+    return raw;
+  }
+  const titleLower = (params.title || "").toLowerCase();
+  if (/canada|uk|chevening|commonwealth|erasmus|exchange|abroad/.test(titleLower)) {
+    return "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=85";
+  }
+  if (/mtn|nigeria|undergraduate|planning|urban/.test(titleLower)) {
+    return "/images/students-reading-together.jpg";
+  }
+  if (/internship|software|tech|engineer|remote/.test(titleLower)) {
+    return CATEGORY_FALLBACK_IMAGES.internships_graduate;
+  }
+  if (/startup|entrepreneur|business|elumelu|seed/.test(titleLower)) {
+    return CATEGORY_FALLBACK_IMAGES.entrepreneurship_startups;
+  }
+  if (/hult|competition|pitch|hackathon|prize|innovation/.test(titleLower)) {
+    return CATEGORY_FALLBACK_IMAGES.competitions_innovation;
+  }
+  return (
+    (params.aiCategory && CATEGORY_FALLBACK_IMAGES[params.aiCategory]) ||
+    "/images/students-reading-together.jpg"
+  );
+}
+
 export function inferAiCategory(opp: OpportunityItem): PillarOneCategoryId {
   const haystack =
     `${opp.categoryLabel} ${opp.title} ${opp.summary} ${opp.tags.join(" ")}`.toLowerCase();

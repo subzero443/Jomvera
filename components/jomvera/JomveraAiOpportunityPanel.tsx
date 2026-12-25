@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import {
   ACADEMIC_LEVEL_OPTIONS,
   EXAMPLE_STUDENT_AI_PROFILE,
@@ -8,6 +9,7 @@ import {
   INTEREST_SUGGESTIONS,
   PILLAR_ONE_CATEGORIES,
   resolveOfficialSiteUrl,
+  resolveOpportunityImage,
   type AiOpportunityMatch,
   type ApplicationTrackStatus,
   type StudentAiProfile,
@@ -169,6 +171,9 @@ export default function JomveraAiOpportunityPanel({
     bullets: string[];
     tip: string;
     opportunityTitle?: string | null;
+    opportunityImage?: string | null;
+    opportunitySponsor?: string | null;
+    opportunityReward?: string | null;
     poweredBy?: "gemini" | "builtin";
     grounded?: boolean;
     sources?: Array<{ title: string; url: string }>;
@@ -318,12 +323,26 @@ export default function JomveraAiOpportunityPanel({
           data.error || "Unable to get a response from Jomvera AI."
         );
       }
+      const resolvedOppImage = target
+        ? resolveOpportunityImage({
+            mediaImage: target.opportunity.mediaImage,
+            aiCategory: target.opportunity.aiCategory,
+            title: target.opportunity.title,
+          })
+        : resolveOpportunityImage({
+            title: data.heading || q,
+            aiCategory: "scholarships",
+          });
+
       setAssistantAnswer({
         question: data.question || q,
         heading: data.heading || "Jomvera AI Guidance",
         bullets: Array.isArray(data.bullets) ? data.bullets : [],
         tip: typeof data.tip === "string" ? data.tip : "",
-        opportunityTitle: data.opportunityTitle || null,
+        opportunityTitle: data.opportunityTitle || target?.opportunity.title || null,
+        opportunityImage: resolvedOppImage,
+        opportunitySponsor: target?.opportunity.sponsor || null,
+        opportunityReward: target?.opportunity.reward || null,
         poweredBy: data.poweredBy === "gemini" ? "gemini" : "builtin",
         grounded: Boolean(data.grounded),
         sources: Array.isArray(data.sources) ? data.sources : [],
@@ -893,7 +912,39 @@ export default function JomveraAiOpportunityPanel({
         )}
 
         {assistantAnswer && (
-          <div className="mt-3.5 rounded-2xl border border-amber-200/80 bg-white p-4 shadow-2xs dark:border-neutral-700">
+          <div className="mt-3.5 overflow-hidden rounded-2xl border border-amber-200/80 bg-white shadow-2xs dark:border-neutral-700">
+            {assistantAnswer.opportunityImage && (
+              <div className="relative h-44 w-full overflow-hidden bg-neutral-100 sm:h-52">
+                <Image
+                  src={assistantAnswer.opportunityImage}
+                  alt={assistantAnswer.opportunityTitle || assistantAnswer.heading}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 768px"
+                  className="object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                <div className="absolute inset-x-3.5 bottom-3 flex flex-wrap items-end justify-between gap-2 text-white">
+                  <div className="min-w-0">
+                    {assistantAnswer.opportunityTitle && (
+                      <p className="truncate text-sm font-black drop-shadow-xs">
+                        {assistantAnswer.opportunityTitle}
+                      </p>
+                    )}
+                    {assistantAnswer.opportunitySponsor && (
+                      <p className="truncate text-[11px] font-semibold text-white/85">
+                        {assistantAnswer.opportunitySponsor}
+                      </p>
+                    )}
+                  </div>
+                  {assistantAnswer.opportunityReward && (
+                    <span className="shrink-0 rounded-full bg-[#FCBC0C] px-2.5 py-1 text-[10px] font-black text-neutral-950 shadow-xs">
+                      {assistantAnswer.opportunityReward}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+            <div className="p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-xs font-extrabold text-neutral-950 sm:text-sm">
@@ -948,6 +999,7 @@ export default function JomveraAiOpportunityPanel({
                 </div>
               </div>
             )}
+            </div>
           </div>
         )}
       </div>
@@ -1104,10 +1156,20 @@ export default function JomveraAiOpportunityPanel({
                           </span>
                         </div>
 
-                        <div className="flex items-start gap-2.5">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-xl">
-                            {opp.emoji}
-                          </span>
+                        <div className="flex items-start gap-3">
+                          <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-100 sm:h-20 sm:w-24">
+                            <Image
+                              src={resolveOpportunityImage({
+                                mediaImage: opp.mediaImage,
+                                aiCategory: opp.aiCategory,
+                                title: opp.title,
+                              })}
+                              alt={opp.title}
+                              fill
+                              sizes="96px"
+                              className="object-cover"
+                            />
+                          </div>
                           <div className="min-w-0">
                             <h3 className="text-base font-extrabold leading-snug text-neutral-950 sm:text-lg">
                               {opp.title}
