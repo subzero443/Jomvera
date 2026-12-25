@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import JomveraLogo from "@/components/JomveraLogo";
 import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import PwaInstallPrompt, {
@@ -11,14 +12,30 @@ import { Menu, X } from "lucide-react";
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
 
   const navLinks = [
-    { label: "About", href: "/#ecosystem" },
-    { label: "Opportunities", href: "/#opportunities" },
-    { label: "Discover", href: "/#discover" },
-    { label: "Vision", href: "/#vision" },
-    { label: "Partners", href: "/partners" },
+    { label: "About", href: "/?public=1#ecosystem", sectionId: "ecosystem" },
+    { label: "Opportunities", href: "/?public=1#opportunities", sectionId: "opportunities" },
+    { label: "Discover", href: "/?public=1#discover", sectionId: "discover" },
+    { label: "Vision", href: "/?public=1#vision", sectionId: "vision" },
+    { label: "Partners", href: "/partners", sectionId: null },
   ];
+
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    sectionId: string | null
+  ) => {
+    setMobileOpen(false);
+    if (sectionId && pathname === "/") {
+      const target = document.getElementById(sectionId);
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.history.replaceState(null, "", `#${sectionId}`);
+      }
+    }
+  };
 
   return (
     <>
@@ -33,6 +50,7 @@ export default function Navbar() {
               <a
                 key={item.href}
                 href={item.href}
+                onClick={(e) => handleNavClick(e, item.sectionId)}
                 className="font-sans text-sm font-bold tracking-tight text-neutral-800 transition-colors hover:text-[#C98E00]"
               >
                 {item.label}
@@ -76,7 +94,7 @@ export default function Navbar() {
               <a
                 key={item.href}
                 href={item.href}
-                onClick={() => setMobileOpen(false)}
+                onClick={(e) => handleNavClick(e, item.sectionId)}
                 className="rounded-xl px-3 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-100"
               >
                 {item.label}
