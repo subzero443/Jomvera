@@ -179,7 +179,7 @@ export default function LandingPageClient() {
       {/* THREE PILLARS. ONE ECOSYSTEM. */}
       <section
         id="ecosystem"
-        className="relative overflow-hidden border-b border-neutral-200/50 py-16 sm:py-24"
+        className="relative scroll-mt-16 overflow-hidden border-b border-neutral-200/50 py-16 sm:py-24"
       >
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl rounded-3xl border border-white/60 bg-[#FAFAF8]/78 px-5 py-6 text-center shadow-sm backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/74 sm:px-8 sm:py-8">
@@ -335,7 +335,7 @@ export default function LandingPageClient() {
       </section>
 
       {/* LIFE-CHANGING OPPORTUNITIES HUB */}
-      <section id="opportunities" className="py-16 sm:py-24">
+      <section id="opportunities" className="scroll-mt-16 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 rounded-3xl border border-white/60 bg-[#FAFAF8]/78 p-5 shadow-sm backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/74 sm:p-6 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
@@ -445,7 +445,7 @@ export default function LandingPageClient() {
       {/* CAMPUS BUSINESSES, ADVERTISING & TARGET USERS SECTION */}
       <section
         id="discover"
-        className="border-t border-neutral-200/50 py-16 sm:py-24"
+        className="scroll-mt-16 border-t border-neutral-200/50 py-16 sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="flex flex-col justify-between gap-6 rounded-3xl border border-white/60 bg-[#FAFAF8]/78 p-6 shadow-sm backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/74 sm:p-8 lg:flex-row lg:items-end">
@@ -533,7 +533,7 @@ export default function LandingPageClient() {
       {/* THE BIGGER VISION / STORYTELLING SECTION */}
       <section
         id="vision"
-        className="border-t border-neutral-200/50 py-16 sm:py-24"
+        className="scroll-mt-16 border-t border-neutral-200/50 py-16 sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Our Vision Statement */}
