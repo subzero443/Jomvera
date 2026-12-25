@@ -331,7 +331,7 @@ ${fallbackBlock}
                       <span style="color: #F5B800;">Jom</span><span style="color: #0A0A0D;">vera.</span>
                     </span>
                     <span style="font-family: ${EMAIL_FONT}; font-size: 12px; font-weight: 600; color: #71717A; padding-left: 8px;">
-                      Discover more. Connect everywhere.
+                      Discover Opportunities. Build Connections. Grow Together.
                     </span>
                   </td>
                 </tr>
@@ -398,14 +398,14 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     templatePath: "./supabase/templates/confirmation.html",
     subject: "Welcome to Jomvera — Verify your email",
     preheader:
-      "Confirm your email address to activate your Jomvera account and join the campus community.",
+      "Confirm your email to unlock Jomvera AI, verified scholarships, and student networking across Africa.",
     badge: "Verify Email",
     badgeTone: "gold",
     heading: "Verify your email address",
     intro:
-      "Welcome to Jomvera! Confirm your email to activate your account and start exploring.",
+      "Welcome to Jomvera! Confirm your email to activate your account and unlock Jomvera AI.",
     bodyParagraphs: [
-      "You're one tap away from connecting with students, creators, local campus businesses, and verified scholarships & internships.",
+      "You're one tap away from independently verified Nigerian & international scholarships matched to your CGPA, AI application tools, and ambitious peers across campuses.",
     ],
     ctaLabel: "Verify My Email",
     ctaUrl:
@@ -415,16 +415,19 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     showFallbackUrl: true,
     highlights: [
       {
-        label: "Campus Feed & Creators",
-        value: "Post updates, photos, carousels, and short videos.",
+        label: "Jomvera AI & Verified Scholarships",
+        value:
+          "Match with live Nigerian & global awards by course and CGPA, compare options side-by-side, and track deadlines with Auto-Hunt alerts.",
       },
       {
-        label: "Verified Opportunities",
-        value: "Discover scholarships, internships, grants & campus events.",
+        label: "CV Review & SOP Drafting",
+        value:
+          "Get instant AI feedback on your CV or statement, draft tailored SOPs & referee emails, and export checklist PDFs.",
       },
       {
-        label: "Campus Businesses",
-        value: "Explore student-run shops, services & sponsored drops.",
+        label: "Student Network & Campus Discovery",
+        value:
+          "Connect with peers across universities, collaborate on projects, and discover trusted campus businesses & events.",
       },
     ],
     securityNoteTitle: "Didn't sign up?",
@@ -448,7 +451,7 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     heading: "Reset your password",
     intro: "We received a password reset request for your Jomvera account.",
     bodyParagraphs: [
-      "Click the button below to choose a new password and get right back into your account.",
+      "Click the button below to choose a new password and get right back to your saved scholarships, Jomvera AI profile, and reminders.",
     ],
     ctaLabel: "Reset My Password",
     ctaUrl:
@@ -479,7 +482,7 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     intro:
       "Please confirm that you want to update the email address linked to your Jomvera account.",
     bodyParagraphs: [
-      "Once confirmed, future sign-ins and account notifications will be delivered to your new email address.",
+      "Once confirmed, future sign-ins, scholarship deadline reminders, and Auto-Hunt alerts will be delivered to your new email address.",
     ],
     ctaLabel: "Confirm New Email",
     ctaUrl:
@@ -512,7 +515,7 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     heading: "Sign in to Jomvera",
     intro: "Your one-time sign-in link is ready—no password needed.",
     bodyParagraphs: [
-      "Tap the button below on the device where you want to open Jomvera.",
+      "Tap the button below to jump straight back into Jomvera AI, your saved scholarships, and your campus network.",
     ],
     ctaLabel: "Sign In to Jomvera",
     ctaUrl:
