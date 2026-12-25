@@ -1503,7 +1503,7 @@ export default function HomeFeedPage() {
               className="h-9 w-9 shrink-0"
             />
             <span className="truncate text-xs font-medium text-neutral-500 sm:text-sm">
-              What&apos;s happening?
+              What&apos;s Happening today
             </span>
           </div>
           <span className="shrink-0 rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-extrabold text-[#FCBC0C]">

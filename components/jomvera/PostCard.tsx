@@ -1108,8 +1108,8 @@ export default function PostCard({
             )
           )}
 
-          {/* Clean Minimal Bottom Action Bar (matching Auth backdrop Tobi Adeyemi card) */}
-          <div className="mt-3 flex w-full items-center justify-between pr-1 text-[12px] font-bold text-neutral-500">
+          {/* Bold, clearly visible bottom action bar (matching Auth backdrop Tobi Adeyemi card) */}
+          <div className="mt-2.5 flex w-full items-center justify-between pr-1 text-[12.5px] font-extrabold text-neutral-900">
             <button
               type="button"
               aria-pressed={isLiked}
@@ -1119,12 +1119,12 @@ export default function PostCard({
                 onToggleLike(post.id);
                 if (!isLiked) trackSponsoredEvent("engagement");
               }}
-              className={`jomvera-action-btn jomvera-btn-like inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 transition hover:text-rose-600 ${
+              className={`jomvera-action-btn jomvera-btn-like inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1.5 text-neutral-900 transition hover:bg-rose-50 hover:text-rose-600 ${
                 isLiked ? "is-active text-rose-600" : ""
               }`}
             >
-              <Heart className={`h-4 w-4 shrink-0 ${isLiked ? "fill-rose-500" : ""}`} />
-              <span className="tabular-nums">{post.likesCount}</span>
+              <Heart className={`h-[18px] w-[18px] shrink-0 stroke-[2.3] ${isLiked ? "fill-rose-500 text-rose-600" : ""}`} />
+              <span className="tabular-nums font-extrabold">{post.likesCount}</span>
             </button>
 
             <button
@@ -1133,12 +1133,12 @@ export default function PostCard({
               aria-expanded={commentsOpen}
               aria-label={`Comments, ${Math.max(post.commentsCount || 0, displayedComments.length)} comments`}
               title={commentsOpen ? "Hide comments" : "View comments"}
-              className={`jomvera-action-btn jomvera-btn-comment inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 transition hover:text-sky-600 ${
+              className={`jomvera-action-btn jomvera-btn-comment inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1.5 text-neutral-900 transition hover:bg-sky-50 hover:text-sky-600 ${
                 commentsOpen ? "is-active text-sky-600" : ""
               }`}
             >
-              <MessageCircle className="h-4 w-4 shrink-0" />
-              <span className="tabular-nums">
+              <MessageCircle className="h-[18px] w-[18px] shrink-0 stroke-[2.3]" />
+              <span className="tabular-nums font-extrabold">
                 {Math.max(post.commentsCount || 0, displayedComments.length)}
               </span>
             </button>
@@ -1152,12 +1152,12 @@ export default function PostCard({
               }}
               aria-label={`Repost, ${post.repostsCount} reposts`}
               title={isReposted ? "Undo repost" : "Repost"}
-              className={`jomvera-action-btn jomvera-btn-repost inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 transition hover:text-emerald-600 ${
+              className={`jomvera-action-btn jomvera-btn-repost inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1.5 text-neutral-900 transition hover:bg-emerald-50 hover:text-emerald-600 ${
                 isReposted ? "is-active text-emerald-600" : ""
               }`}
             >
-              <Repeat2 className="h-4 w-4 shrink-0" />
-              <span className="tabular-nums">{post.repostsCount}</span>
+              <Repeat2 className="h-[18px] w-[18px] shrink-0 stroke-[2.3]" />
+              <span className="tabular-nums font-extrabold">{post.repostsCount}</span>
             </button>
 
             <button
@@ -1165,10 +1165,10 @@ export default function PostCard({
               onClick={() => router.push(postPermalinkPath)}
               aria-label={`${viewsCount} ${viewsCount === 1 ? "view" : "views"}`}
               title={`${viewsCount.toLocaleString()} ${viewsCount === 1 ? "view" : "views"}`}
-              className="hidden cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 transition hover:text-neutral-900 sm:inline-flex"
+              className="hidden cursor-pointer items-center gap-1.5 rounded-full px-2 py-1.5 text-neutral-900 transition hover:bg-neutral-100 sm:inline-flex"
             >
-              <Eye className="h-4 w-4 shrink-0" />
-              <span className="tabular-nums">
+              <Eye className="h-[18px] w-[18px] shrink-0 stroke-[2.3]" />
+              <span className="tabular-nums font-extrabold">
                 {viewsCount >= 1000
                   ? `${(viewsCount / 1000).toFixed(viewsCount >= 10000 ? 0 : 1)}K`
                   : viewsCount}
@@ -1181,11 +1181,11 @@ export default function PostCard({
               onClick={handleToggleSaveClick}
               aria-label={effectiveSaved ? "Remove from saved" : "Save post"}
               title={effectiveSaved ? "Saved to profile" : "Save"}
-              className={`jomvera-action-btn jomvera-btn-save inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 transition hover:text-[#C68400] ${
+              className={`jomvera-action-btn jomvera-btn-save inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1.5 text-neutral-900 transition hover:bg-amber-50 hover:text-[#C68400] ${
                 effectiveSaved ? "is-active text-[#C68400]" : ""
               }`}
             >
-              <Bookmark className={`h-4 w-4 shrink-0 ${effectiveSaved ? "fill-[#FCBC0C]" : ""}`} />
+              <Bookmark className={`h-[18px] w-[18px] shrink-0 stroke-[2.3] ${effectiveSaved ? "fill-[#FCBC0C] text-[#C68400]" : ""}`} />
             </button>
 
             <button
@@ -1193,9 +1193,9 @@ export default function PostCard({
               onClick={() => setShareOpen(true)}
               aria-label="Share post"
               title="Share"
-              className="jomvera-action-btn jomvera-btn-share inline-flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-1 transition hover:text-neutral-900"
+              className="jomvera-action-btn jomvera-btn-share inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1.5 text-neutral-900 transition hover:bg-neutral-100"
             >
-              <Share2 className="h-4 w-4 shrink-0" />
+              <Share2 className="h-[18px] w-[18px] shrink-0 stroke-[2.3]" />
             </button>
           </div>
 
