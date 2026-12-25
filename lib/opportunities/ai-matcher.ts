@@ -457,6 +457,165 @@ const CATEGORY_FALLBACK_IMAGES: Record<PillarOneCategoryId, string> = {
     "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=85",
 };
 
+const EXCLUDED_PROVIDER_DOMAINS = new Set([
+  "jomvera.vercel.app",
+  "jomvera.com",
+  "google.com",
+  "vertexaisearch.cloud.google.com",
+  "cloud.google.com",
+  "localhost",
+  "127.0.0.1",
+]);
+
+const KNOWN_PROVIDER_DOMAINS: Array<{ pattern: RegExp; domain: string }> = [
+  { pattern: /(?:\bmtn\b|mtnng|mtn\.ng|mtn\s+foundation|mtn\s+nigeria)/i, domain: "mtn.ng" },
+  { pattern: /(?:\bptdf\b|petroleum\s+technology\s+development)/i, domain: "ptdf.gov.ng" },
+  { pattern: /(?:\bnlng\b|nigeria\s+lng)/i, domain: "nlng.com" },
+  { pattern: /(?:\bnelfund\b|\bnelf\b|nigerian\s+education\s+loan)/i, domain: "nelf.gov.ng" },
+  { pattern: /(?:\bnddc\b|niger\s+delta\s+development)/i, domain: "nddc.gov.ng" },
+  { pattern: /(?:\btetfund\b)/i, domain: "tetfund.gov.ng" },
+  { pattern: /(?:\bspdc\b|\bsnepco\b|\bshell\b)/i, domain: "shell.com.ng" },
+  { pattern: /(?:totalenergies|total\s+energies)/i, domain: "totalenergies.ng" },
+  { pattern: /(?:agbami|\bchevron\b)/i, domain: "chevron.com" },
+  { pattern: /(?:exxonmobil|\bexxon\b|\bmobil\b)/i, domain: "exxonmobil.com" },
+  { pattern: /\bseplat\b/i, domain: "seplatenergy.com" },
+  { pattern: /\boando\b/i, domain: "oandoplc.com" },
+  { pattern: /\bchevening\b/i, domain: "chevening.org" },
+  { pattern: /(?:commonwealth|\bcscuk\b)/i, domain: "cscuk.fcdo.gov.uk" },
+  { pattern: /(?:tony\s+elumelu|\btef\b)/i, domain: "tonyelumelufoundation.org" },
+  { pattern: /(?:hult\s+prize|\bhultprize\b)/i, domain: "hultprize.org" },
+  { pattern: /\berasmus\b/i, domain: "eacea.ec.europa.eu" },
+  { pattern: /(?:educanada|canada\s+scholarship|fully\s+funded\s+scholarship\s+opportunity\s+in\s+canada)/i, domain: "educanada.ca" },
+  { pattern: /(?:mastercard\s+foundation|mastercardfdn)/i, domain: "mastercardfdn.org" },
+  { pattern: /\bfulbright\b/i, domain: "foreign.fulbrightonline.org" },
+  { pattern: /\bdaad\b/i, domain: "daad.de" },
+  { pattern: /\bmext\b/i, domain: "studyinjapan.go.jp" },
+  { pattern: /gates\s+cambridge/i, domain: "gatescambridge.org" },
+  { pattern: /mandela\s+rhodes/i, domain: "mandelarhodes.org" },
+  { pattern: /(?:rhodes\s+scholarship|rhodes\s+trust|rhodes\s+house)/i, domain: "rhodeshouse.ox.ac.uk" },
+  { pattern: /\bschwarzman\b/i, domain: "schwarzmanscholars.org" },
+  { pattern: /jim\s+ovia/i, domain: "jimoviafoundation.org" },
+  { pattern: /(?:federal\s+scholarship|bilateral\s+education|\bfsb\b)/i, domain: "education.gov.ng" },
+  { pattern: /\bnnpc\b/i, domain: "nnpcgroup.com" },
+  { pattern: /\bdangote\b/i, domain: "dangote.com" },
+  { pattern: /access\s+bank/i, domain: "accessbankplc.com" },
+  { pattern: /(?:\bgtbank\b|\bgtco\b|guaranty\s+trust)/i, domain: "gtbank.com" },
+  { pattern: /(?:first\s+bank|\bfirstbank\b)/i, domain: "firstbanknigeria.com" },
+  { pattern: /zenith\s+bank/i, domain: "zenithbank.com" },
+  { pattern: /(?:uba\s+foundation|\buba\b)/i, domain: "ubagroup.com" },
+  { pattern: /fidelity\s+bank/i, domain: "fidelitybank.ng" },
+  { pattern: /\bairtel\b/i, domain: "airtel.com.ng" },
+  { pattern: /(?:\bglobacom\b|\bglo\b)/i, domain: "gloworld.com" },
+  { pattern: /ihs\s+towers/i, domain: "ihstowers.com" },
+  { pattern: /\balx\b/i, domain: "alxafrica.com" },
+  { pattern: /\btech4dev\b/i, domain: "tech4dev.com" },
+  { pattern: /\bunesco\b/i, domain: "unesco.org" },
+  { pattern: /african\s+union/i, domain: "au.int" },
+  { pattern: /\boxford\b/i, domain: "ox.ac.uk" },
+  { pattern: /\bcambridge\b/i, domain: "cam.ac.uk" },
+  { pattern: /\bharvard\b/i, domain: "harvard.edu" },
+  { pattern: /\bstanford\b/i, domain: "stanford.edu" },
+  { pattern: /\bmit\b/i, domain: "mit.edu" },
+  { pattern: /\bashinaga\b/i, domain: "ashinaga.org" },
+  { pattern: /\byali\b/i, domain: "yali.state.gov" },
+  { pattern: /\bmicrosoft\b/i, domain: "microsoft.com" },
+  { pattern: /\bgoogle\b/i, domain: "google.com" },
+];
+
+function extractCleanHostname(raw: string | null | undefined): string | null {
+  const input = (raw || "").trim();
+  if (!input) return null;
+  try {
+    const withProtocol = /^https?:\/\//i.test(input)
+      ? input
+      : `https://${input}`;
+    const parsed = new URL(withProtocol);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    if (!host || !host.includes(".") || /\s/.test(host)) return null;
+    if (EXCLUDED_PROVIDER_DOMAINS.has(host)) return null;
+    if (host.endsWith("google.com") && host !== "withgoogle.com") return null;
+    return host;
+  } catch {
+    return null;
+  }
+}
+
+export function matchKnownProviderDomain(
+  ...texts: Array<string | null | undefined>
+): string | null {
+  const combined = texts
+    .map((t) => (t || "").trim())
+    .filter(Boolean)
+    .join(" ");
+  if (!combined) return null;
+  for (const entry of KNOWN_PROVIDER_DOMAINS) {
+    if (entry.pattern.test(combined)) {
+      return entry.domain;
+    }
+  }
+  return null;
+}
+
+export function resolveProviderDomain(params: {
+  sourceUrl?: string | null;
+  sponsor?: string | null;
+  title?: string | null;
+  question?: string | null;
+  sources?: Array<{ title?: string; url?: string }>;
+}): string | null {
+  // 1. Explicit official provider source URL (unless placeholder/excluded)
+  const fromSourceUrl = extractCleanHostname(params.sourceUrl);
+  if (fromSourceUrl) return fromSourceUrl;
+
+  // 2. Known Nigerian & international provider names (e.g. mtnng -> mtn.ng)
+  const fromKnown = matchKnownProviderDomain(
+    params.question,
+    params.sponsor,
+    params.title
+  );
+  if (fromKnown) return fromKnown;
+
+  // 3. Grounded Gemini web sources (check title first because Gemini redirect URIs hide the real domain)
+  if (Array.isArray(params.sources)) {
+    for (const src of params.sources) {
+      const fromTitle = extractCleanHostname(src.title);
+      if (fromTitle && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(fromTitle)) {
+        return fromTitle;
+      }
+      const fromUrl = extractCleanHostname(src.url);
+      if (fromUrl) return fromUrl;
+    }
+  }
+
+  return null;
+}
+
+export interface OpportunityVisual {
+  logoUrl: string | null;
+  fallbackLogoUrl: string | null;
+  coverUrl: string;
+  providerDomain: string | null;
+  providerInitials: string;
+  hasCustomPhoto: boolean;
+}
+
+function buildProviderInitials(text: string): string {
+  const clean = text
+    .replace(/^AI Recommendation:\s*/i, "")
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .trim();
+  if (!clean) return "JV";
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length === 1) {
+    return words[0].slice(0, 3).toUpperCase();
+  }
+  return words
+    .slice(0, 3)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+}
+
 export function resolveOpportunityImage(params: {
   mediaImage?: string | null;
   aiCategory?: PillarOneCategoryId;
@@ -486,6 +645,50 @@ export function resolveOpportunityImage(params: {
     (params.aiCategory && CATEGORY_FALLBACK_IMAGES[params.aiCategory]) ||
     "/images/students-reading-together.jpg"
   );
+}
+
+export function resolveOpportunityVisual(params: {
+  mediaImage?: string | null;
+  aiCategory?: PillarOneCategoryId;
+  title?: string;
+  sponsor?: string | null;
+  sourceUrl?: string | null;
+  question?: string | null;
+  sources?: Array<{ title?: string; url?: string }>;
+}): OpportunityVisual {
+  const rawMedia = (params.mediaImage || "").trim();
+  const hasCustomPhoto = Boolean(
+    rawMedia && (/^https?:\/\//i.test(rawMedia) || rawMedia.startsWith("/"))
+  );
+  const providerDomain = resolveProviderDomain({
+    sourceUrl: params.sourceUrl,
+    sponsor: params.sponsor,
+    title: params.title,
+    question: params.question,
+    sources: params.sources,
+  });
+
+  const logoUrl = providerDomain
+    ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(providerDomain)}&sz=256`
+    : null;
+  const fallbackLogoUrl = providerDomain
+    ? `https://icons.duckduckgo.com/ip3/${encodeURIComponent(providerDomain)}.ico`
+    : null;
+
+  return {
+    logoUrl,
+    fallbackLogoUrl,
+    coverUrl: resolveOpportunityImage({
+      mediaImage: params.mediaImage,
+      aiCategory: params.aiCategory,
+      title: params.title,
+    }),
+    providerDomain,
+    providerInitials: buildProviderInitials(
+      params.sponsor || providerDomain?.split(".")[0] || params.title || "JV"
+    ),
+    hasCustomPhoto,
+  };
 }
 
 export function inferAiCategory(opp: OpportunityItem): PillarOneCategoryId {

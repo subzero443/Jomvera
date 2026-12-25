@@ -1,19 +1,24 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Image from "next/image";
 import {
   ACADEMIC_LEVEL_OPTIONS,
   EXAMPLE_STUDENT_AI_PROFILE,
   FUNDING_PREFERENCE_OPTIONS,
   INTEREST_SUGGESTIONS,
   PILLAR_ONE_CATEGORIES,
+  matchKnownProviderDomain,
   resolveOfficialSiteUrl,
-  resolveOpportunityImage,
+  resolveOpportunityVisual,
   type AiOpportunityMatch,
   type ApplicationTrackStatus,
+  type OpportunityVisual,
   type StudentAiProfile,
 } from "@/lib/opportunities/ai-matcher";
+import {
+  OpportunityAnswerBanner,
+  OpportunityLogoTile,
+} from "@/components/jomvera/OpportunityBrandVisual";
 import type { OpportunityItem } from "@/lib/jomvera-data";
 import { socialStore } from "@/lib/jomvera-store";
 import {
@@ -171,7 +176,7 @@ export default function JomveraAiOpportunityPanel({
     bullets: string[];
     tip: string;
     opportunityTitle?: string | null;
-    opportunityImage?: string | null;
+    opportunityVisual?: OpportunityVisual | null;
     opportunitySponsor?: string | null;
     opportunityReward?: string | null;
     poweredBy?: "gemini" | "builtin";
@@ -323,29 +328,60 @@ export default function JomveraAiOpportunityPanel({
           data.error || "Unable to get a response from Jomvera AI."
         );
       }
-      const resolvedOppImage = target
-        ? resolveOpportunityImage({
-            mediaImage: target.opportunity.mediaImage,
-            aiCategory: target.opportunity.aiCategory,
-            title: target.opportunity.title,
-          })
-        : resolveOpportunityImage({
-            title: data.heading || q,
-            aiCategory: "scholarships",
-          });
+      const sources = Array.isArray(data.sources)
+        ? (data.sources as Array<{ title: string; url: string }>)
+        : [];
+      const askedProviderDomain = matchKnownProviderDomain(q, data.heading);
+      const targetProviderDomain = target
+        ? matchKnownProviderDomain(
+            target.opportunity.sponsor,
+            target.opportunity.title,
+            target.opportunity.sourceUrl
+          )
+        : null;
+      const askedDifferentProvider = Boolean(
+        askedProviderDomain && askedProviderDomain !== targetProviderDomain
+      );
+
+      const resolvedVisual =
+        target && !askedDifferentProvider
+          ? resolveOpportunityVisual({
+              mediaImage: target.opportunity.mediaImage,
+              aiCategory: target.opportunity.aiCategory,
+              title: target.opportunity.title,
+              sponsor: target.opportunity.sponsor,
+              sourceUrl: target.opportunity.sourceUrl,
+              question: q,
+              sources,
+            })
+          : resolveOpportunityVisual({
+              title: data.heading || q,
+              sourceUrl: askedProviderDomain
+                ? `https://${askedProviderDomain}`
+                : undefined,
+              question: q,
+              sources,
+              aiCategory: "scholarships",
+            });
 
       setAssistantAnswer({
         question: data.question || q,
         heading: data.heading || "Jomvera AI Guidance",
         bullets: Array.isArray(data.bullets) ? data.bullets : [],
         tip: typeof data.tip === "string" ? data.tip : "",
-        opportunityTitle: data.opportunityTitle || target?.opportunity.title || null,
-        opportunityImage: resolvedOppImage,
-        opportunitySponsor: target?.opportunity.sponsor || null,
-        opportunityReward: target?.opportunity.reward || null,
+        opportunityTitle: askedDifferentProvider
+          ? data.heading || q
+          : data.opportunityTitle || target?.opportunity.title || null,
+        opportunityVisual: resolvedVisual,
+        opportunitySponsor: askedDifferentProvider
+          ? null
+          : target?.opportunity.sponsor || null,
+        opportunityReward: askedDifferentProvider
+          ? null
+          : target?.opportunity.reward || null,
         poweredBy: data.poweredBy === "gemini" ? "gemini" : "builtin",
         grounded: Boolean(data.grounded),
-        sources: Array.isArray(data.sources) ? data.sources : [],
+        sources,
       });
     } catch (err: unknown) {
       setAssistantError(
@@ -913,36 +949,14 @@ export default function JomveraAiOpportunityPanel({
 
         {assistantAnswer && (
           <div className="mt-3.5 overflow-hidden rounded-2xl border border-amber-200/80 bg-white shadow-2xs dark:border-neutral-700">
-            {assistantAnswer.opportunityImage && (
-              <div className="relative h-44 w-full overflow-hidden bg-neutral-100 sm:h-52">
-                <Image
-                  src={assistantAnswer.opportunityImage}
-                  alt={assistantAnswer.opportunityTitle || assistantAnswer.heading}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 768px"
-                  className="object-cover object-center"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                <div className="absolute inset-x-3.5 bottom-3 flex flex-wrap items-end justify-between gap-2 text-white">
-                  <div className="min-w-0">
-                    {assistantAnswer.opportunityTitle && (
-                      <p className="truncate text-sm font-black drop-shadow-xs">
-                        {assistantAnswer.opportunityTitle}
-                      </p>
-                    )}
-                    {assistantAnswer.opportunitySponsor && (
-                      <p className="truncate text-[11px] font-semibold text-white/85">
-                        {assistantAnswer.opportunitySponsor}
-                      </p>
-                    )}
-                  </div>
-                  {assistantAnswer.opportunityReward && (
-                    <span className="shrink-0 rounded-full bg-[#FCBC0C] px-2.5 py-1 text-[10px] font-black text-neutral-950 shadow-xs">
-                      {assistantAnswer.opportunityReward}
-                    </span>
-                  )}
-                </div>
-              </div>
+            {assistantAnswer.opportunityVisual && (
+              <OpportunityAnswerBanner
+                visual={assistantAnswer.opportunityVisual}
+                title={assistantAnswer.opportunityTitle}
+                sponsor={assistantAnswer.opportunitySponsor}
+                reward={assistantAnswer.opportunityReward}
+                fallbackHeading={assistantAnswer.heading}
+              />
             )}
             <div className="p-4">
             <div className="flex items-start justify-between gap-2">
@@ -1156,34 +1170,45 @@ export default function JomveraAiOpportunityPanel({
                           </span>
                         </div>
 
-                        <div className="flex items-start gap-3">
-                          <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-100 sm:h-20 sm:w-24">
-                            <Image
-                              src={resolveOpportunityImage({
-                                mediaImage: opp.mediaImage,
-                                aiCategory: opp.aiCategory,
-                                title: opp.title,
-                              })}
-                              alt={opp.title}
-                              fill
-                              sizes="96px"
-                              className="object-cover"
-                            />
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="text-base font-extrabold leading-snug text-neutral-950 sm:text-lg">
-                              {opp.title}
-                            </h3>
-                            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-neutral-500">
-                              <span>{opp.sponsor}</span>
-                              <span>·</span>
-                              <span className="inline-flex items-center gap-1">
-                                <MapPin className="h-3 w-3 text-[#E5A00D]" />
-                                {opp.location}
-                              </span>
-                            </p>
-                          </div>
-                        </div>
+                        {(() => {
+                          const visual = resolveOpportunityVisual({
+                            mediaImage: opp.mediaImage,
+                            aiCategory: opp.aiCategory,
+                            title: opp.title,
+                            sponsor: opp.sponsor,
+                            sourceUrl: opp.sourceUrl,
+                          });
+                          return (
+                            <div className="flex items-start gap-3">
+                              <OpportunityLogoTile
+                                visual={visual}
+                                alt={`${opp.sponsor} logo`}
+                                size="md"
+                              />
+                              <div className="min-w-0">
+                                <h3 className="text-base font-extrabold leading-snug text-neutral-950 sm:text-lg">
+                                  {opp.title}
+                                </h3>
+                                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-neutral-500">
+                                  <span>{opp.sponsor}</span>
+                                  {visual.providerDomain && (
+                                    <>
+                                      <span>·</span>
+                                      <span className="text-[#A36D00]">
+                                        {visual.providerDomain}
+                                      </span>
+                                    </>
+                                  )}
+                                  <span>·</span>
+                                  <span className="inline-flex items-center gap-1">
+                                    <MapPin className="h-3 w-3 text-[#E5A00D]" />
+                                    {opp.location}
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
                         {/* Match Score Bar */}
                         <div className="max-w-md">
