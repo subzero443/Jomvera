@@ -1265,13 +1265,13 @@ export default function AdminModerationClient({
                       counts[cat.id] += 1;
                     }
                     return (
-                      <div className="rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50/70 via-white to-[#FAFAF8] p-5 shadow-2xs">
+                      <div className="jomvera-admin-pillars-card rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50/70 via-white to-[#FAFAF8] p-5 shadow-2xs dark:border-amber-500/30 dark:from-[#1c1910] dark:via-[#121216] dark:to-[#121216]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <p className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#A36D00]">
+                            <p className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#A36D00] dark:text-[#FCBC0C]">
                               Three Pillars · One Ecosystem
                             </p>
-                            <h2 className="mt-0.5 text-base font-black text-neutral-950">
+                            <h2 className="mt-0.5 text-base font-black text-neutral-950 dark:text-white">
                               Discover Opportunities. Build Connections. Grow Together.
                             </h2>
                           </div>
@@ -1280,7 +1280,7 @@ export default function AdminModerationClient({
                               href="/opportunities"
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="rounded-full bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800"
+                              className="rounded-full bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 dark:bg-[#FCBC0C] dark:text-neutral-950"
                             >
                               Open Jomvera AI
                             </Link>
@@ -1288,7 +1288,7 @@ export default function AdminModerationClient({
                               href="/discover"
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-neutral-800 transition hover:border-neutral-950"
+                              className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-neutral-800 transition hover:border-neutral-950 dark:border-neutral-700 dark:bg-[#1a1a22] dark:text-neutral-100 dark:hover:border-[#FCBC0C]"
                             >
                               Open Discover &amp; Events
                             </Link>
@@ -1296,43 +1296,43 @@ export default function AdminModerationClient({
                         </div>
 
                         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-                          <div className="rounded-2xl border border-emerald-200/80 bg-white p-4">
-                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+                          <div className="rounded-2xl border border-emerald-200/80 bg-white p-4 dark:border-emerald-500/30 dark:bg-[#161a18]">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                               Pillar 1 · Jomvera AI
                             </p>
-                            <p className="mt-1 text-lg font-black text-neutral-950">
+                            <p className="mt-1 text-lg font-black text-neutral-950 dark:text-white">
                               {counts.opportunity + counts.knowledge} posts
                             </p>
-                            <p className="mt-1 text-[11px] font-medium text-neutral-500">
+                            <p className="mt-1 text-[11px] font-medium text-neutral-500 dark:text-neutral-300">
                               {counts.opportunity} Opportunity ·{" "}
                               {counts.knowledge} Knowledge · Gemini AI Search
                               enabled
                             </p>
                           </div>
-                          <div className="rounded-2xl border border-amber-200/80 bg-white p-4">
-                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#A36D00]">
+                          <div className="rounded-2xl border border-amber-200/80 bg-white p-4 dark:border-amber-500/30 dark:bg-[#1c1910]">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#A36D00] dark:text-[#FCBC0C]">
                               Pillar 2 · Commerce &amp; Events
                             </p>
-                            <p className="mt-1 text-lg font-black text-neutral-950">
+                            <p className="mt-1 text-lg font-black text-neutral-950 dark:text-white">
                               {data.stats.totalBusinesses} businesses
                             </p>
-                            <p className="mt-1 text-[11px] font-medium text-neutral-500">
+                            <p className="mt-1 text-[11px] font-medium text-neutral-500 dark:text-neutral-300">
                               {counts.business} Business posts ·{" "}
                               {data.stats.activeSponsoredAds} Active ads ·
                               Events in Discover
                             </p>
                           </div>
-                          <div className="rounded-2xl border border-sky-200/80 bg-white p-4">
-                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700">
+                          <div className="rounded-2xl border border-sky-200/80 bg-white p-4 dark:border-sky-500/30 dark:bg-[#131922]">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-400">
                               Pillar 3 · Networking &amp; Growth
                             </p>
-                            <p className="mt-1 text-lg font-black text-neutral-950">
+                            <p className="mt-1 text-lg font-black text-neutral-950 dark:text-white">
                               {counts.project +
                                 counts.collaboration +
                                 counts.achievement}{" "}
                               growth posts
                             </p>
-                            <p className="mt-1 text-[11px] font-medium text-neutral-500">
+                            <p className="mt-1 text-[11px] font-medium text-neutral-500 dark:text-neutral-300">
                               {counts.project} Projects · {counts.collaboration}{" "}
                               Collaborate · {counts.achievement} Wins
                             </p>

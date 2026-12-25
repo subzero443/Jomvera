@@ -562,6 +562,19 @@ html.dark .jomvera-sponsored-post {
   border-color: transparent !important;
 }
 
+/* Home AI strip & Admin Three Pillars cards + light warm gradients in dark mode */
+html.dark .jomvera-ai-strip,
+html.dark .jomvera-admin-pillars-card,
+html.dark [class*="from-[#FFFCF0]"],
+html.dark [class*="from-amber-50/"] {
+  background-image: linear-gradient(135deg, #1c1910 0%, #121216 55%, #121216 100%) !important;
+  background-color: #121216 !important;
+}
+
+html.dark [class~="bg-[#FFFCF0]"] {
+  background-color: #191815 !important;
+}
+
 /* Warm Gold Accents (covers all opacity variants like bg-amber-50/25, /40, /70, /80, /90) */
 html.dark [class~="bg-amber-50"],
 html.dark [class*="bg-amber-50/"],

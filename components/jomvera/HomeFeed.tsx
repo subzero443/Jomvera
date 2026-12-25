@@ -1428,9 +1428,9 @@ export default function HomeFeedPage() {
             onSubmit={(e) => {
               e.preventDefault();
             }}
-            className="border-t border-neutral-100 bg-[#FAFAF8]/95 px-3 py-2.5 sm:px-4"
+            className="border-t border-neutral-100 bg-[#FAFAF8]/95 px-3 py-2.5 dark:border-neutral-800 dark:bg-[#09090b]/95 sm:px-4"
           >
-            <div className="flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 shadow-2xs focus-within:border-neutral-950">
+            <div className="flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 shadow-2xs focus-within:border-neutral-950 dark:border-neutral-700 dark:bg-[#18181e] dark:focus-within:border-[#FCBC0C]">
               <Search className="h-4 w-4 shrink-0 text-neutral-400" />
               <input
                 ref={searchInputRef}
@@ -1441,7 +1441,7 @@ export default function HomeFeedPage() {
                   setVisibleCount(MEDIA_CONFIG.feed.pageSize);
                 }}
                 placeholder="Search posts, @people, #hashtags, or campus..."
-                className="min-w-0 flex-1 bg-transparent py-1 text-xs text-neutral-950 outline-none placeholder:text-neutral-400 sm:text-sm"
+                className="min-w-0 flex-1 bg-transparent py-1 text-xs text-neutral-950 outline-none placeholder:text-neutral-400 dark:text-white dark:placeholder:text-neutral-400 sm:text-sm"
               />
               {searchQuery && (
                 <button
@@ -1466,17 +1466,17 @@ export default function HomeFeedPage() {
       <div className="mx-auto max-w-3xl space-y-2.5 px-3 pt-3 sm:px-5">
         <Link
           href="/opportunities"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200/90 bg-gradient-to-r from-[#FFFCF0] via-white to-[#FAFAF8] px-3.5 py-2.5 shadow-2xs transition hover:border-[#FCBC0C]"
+          className="jomvera-ai-strip flex items-center justify-between gap-3 rounded-2xl border border-amber-200/90 bg-gradient-to-r from-[#FFFCF0] via-white to-[#FAFAF8] px-3.5 py-2.5 shadow-2xs transition hover:border-[#FCBC0C] dark:border-amber-500/30 dark:from-[#1c1910] dark:via-[#121216] dark:to-[#121216]"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-[#FCBC0C]">
               <Sparkles className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-black text-neutral-950">
+              <p className="truncate text-xs font-black text-neutral-950 dark:text-white">
                 Jomvera AI · Verified Scholarships
               </p>
-              <p className="truncate text-[11px] font-medium text-neutral-500">
+              <p className="truncate text-[11px] font-medium text-neutral-500 dark:text-neutral-300">
                 Match by CGPA, compare awards &amp; draft SOPs
               </p>
             </div>
@@ -1493,7 +1493,7 @@ export default function HomeFeedPage() {
             setComposeInitialCategory("opportunity");
             setComposeOpen(true);
           }}
-          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-neutral-200/90 bg-white px-3.5 py-2.5 text-left shadow-2xs transition hover:border-[#FCBC0C] sm:px-4"
+          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-neutral-200/90 bg-white px-3.5 py-2.5 text-left shadow-2xs transition hover:border-[#FCBC0C] dark:border-neutral-800 dark:bg-[#121216] dark:hover:border-[#FCBC0C] sm:px-4"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <UserAvatar
@@ -1502,7 +1502,7 @@ export default function HomeFeedPage() {
               handle={currentUsername}
               className="h-9 w-9 shrink-0"
             />
-            <span className="truncate text-xs font-medium text-neutral-500 sm:text-sm">
+            <span className="truncate text-xs font-medium text-neutral-500 dark:text-neutral-300 sm:text-sm">
               What&apos;s Happening today?
             </span>
           </div>
