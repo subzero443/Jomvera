@@ -361,6 +361,66 @@ export function CvStatementReviewModal({
   );
 }
 
+function buildInstantDraftClient(
+  kind: "sop" | "referee_email",
+  profile: StudentAiProfile,
+  opp: { title: string; sponsor: string; reward?: string; deadline?: string }
+): DraftResult {
+  const inst = profile.institution || "[Your University / Institution]";
+  const course = profile.course || "[Your Course / Field]";
+  const cgpa = profile.cgpa
+    ? `${profile.cgpa}/${profile.cgpaScale}`
+    : "[Your CGPA]";
+  const interests =
+    profile.interests || "technology, innovation, and community impact";
+
+  if (kind === "referee_email") {
+    return {
+      kind,
+      subject: `Request for Recommendation Letter — ${opp.title}`,
+      body: `Dear [Dr. / Prof. Lecturer's Last Name],
+
+I hope this email finds you well. I am currently a ${profile.academicLevel || "undergraduate"} ${course} student at ${inst} (CGPA: ${cgpa}), and I enjoyed learning from your course on [Course Code / Topic].
+
+I am applying for the ${opp.title} (${opp.sponsor}), which offers ${opp.reward || "funding support"}. Because you know my academic performance and commitment firsthand, I would be deeply grateful if you could write a brief letter of recommendation supporting my application.
+
+The application deadline is ${opp.deadline || "[Insert Deadline]"}. To make this easy for you, I have attached my updated CV, latest transcript, and a short summary of my goals related to ${interests}.
+
+Thank you very much for your time, guidance, and support.
+
+Warm regards,
+[Your Full Name]
+[Your Matric / Student ID]
+[Your Phone Number]`,
+      tips: [
+        "Send this at least 2 weeks before the deadline so your referee has ample time.",
+        "Attach your CV and current transcript right away in the same email.",
+      ],
+      poweredBy: "builtin",
+    };
+  }
+
+  return {
+    kind,
+    subject: `Statement of Purpose — ${opp.title}`,
+    body: `Growing up in ${profile.country || "Nigeria"} and studying ${course} at ${inst}, I became deeply motivated by how knowledge and innovation can unlock lasting opportunities for young people and local communities. That conviction has shaped my academic journey and driven me to apply for the ${opp.title} sponsored by ${opp.sponsor}.
+
+As a ${profile.academicLevel || "current"} student maintaining a ${cgpa} CGPA, I have consistently paired academic excellence with practical initiative. Through my coursework and interest in ${interests}, I have worked on [insert 1 specific project, research paper, or leadership role] where I achieved [insert measurable outcome or people impacted].
+
+This opportunity (${opp.reward || "scholarship funding"}) directly aligns with my next milestone. It will enable me to deepen my technical and leadership skills, learn from peers across borders, and overcome financial barriers so I can focus fully on delivering high-impact work.
+
+Looking ahead over the next three to five years, I aim to apply my training in ${course} to solve real challenges in ${profile.country || "Africa"} — building solutions, mentoring younger people, and giving back as a proud alumnus of the ${opp.sponsor} network. Thank you for considering my application.
+
+Sincerely,
+[Your Full Name]`,
+    tips: [
+      "Replace both bracketed placeholders with one real project and one clear number.",
+      "Review in A4 Preview, then download as PDF or Word (.DOCX) to finalize.",
+    ],
+    poweredBy: "builtin",
+  };
+}
+
 export function DraftDocumentModal({
   match,
   initialKind,
@@ -372,22 +432,25 @@ export function DraftDocumentModal({
   profile: StudentAiProfile;
   onClose: () => void;
 }) {
+  const opp = match?.opportunity || null;
   const [kind, setKind] = useState<"sop" | "referee_email">(initialKind);
   const [extraNotes, setExtraNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "docx" | null>(null);
   const [viewMode, setViewMode] = useState<"preview" | "edit">("preview");
   const [error, setError] = useState("");
-  const [draft, setDraft] = useState<DraftResult | null>(null);
+  const [draft, setDraft] = useState<DraftResult | null>(() =>
+    opp ? buildInstantDraftClient(initialKind, profile, opp) : null
+  );
   const [copied, setCopied] = useState(false);
-
-  const opp = match?.opportunity || null;
 
   const generateDraft = useCallback(
     async (targetKind: "sop" | "referee_email", notesOverride?: string) => {
       if (!opp) return;
       setKind(targetKind);
       setError("");
+      // Immediately switch to an instant tailored draft so A4, PDF & DOCX stay usable right away
+      setDraft(buildInstantDraftClient(targetKind, profile, opp));
       setLoading(true);
       try {
         const res = await fetch("/api/opportunities/ai-draft", {
@@ -410,14 +473,11 @@ export function DraftDocumentModal({
           draft?: DraftResult;
           error?: string;
         };
-        if (!res.ok || !data.draft) {
-          throw new Error(data.error || "Unable to generate draft.");
+        if (res.ok && data.draft) {
+          setDraft(data.draft);
         }
-        setDraft(data.draft);
-      } catch (err: unknown) {
-        setError(
-          err instanceof Error ? err.message : "Unable to generate draft."
-        );
+      } catch {
+        // Keep the instant tailored A4 draft cleanly usable
       } finally {
         setLoading(false);
       }
@@ -425,12 +485,11 @@ export function DraftDocumentModal({
     [opp, profile, extraNotes]
   );
 
-  // Automatically generate draft on open so clicking "Draft SOP" or "Referee Email" works immediately
+  // Enhance the instant A4 draft with Gemini AI in the background on open
   useEffect(() => {
     if (!opp) return;
     let active = true;
-    const autoRun = async () => {
-      setError("");
+    const autoEnhance = async () => {
       setLoading(true);
       try {
         const res = await fetch("/api/opportunities/ai-draft", {
@@ -451,23 +510,17 @@ export function DraftDocumentModal({
         });
         const data = (await res.json().catch(() => ({}))) as {
           draft?: DraftResult;
-          error?: string;
         };
-        if (!active) return;
-        if (!res.ok || !data.draft) {
-          throw new Error(data.error || "Unable to generate draft.");
+        if (active && res.ok && data.draft) {
+          setDraft(data.draft);
         }
-        setDraft(data.draft);
-      } catch (err: unknown) {
-        if (!active) return;
-        setError(
-          err instanceof Error ? err.message : "Unable to generate draft."
-        );
+      } catch {
+        // Keep instant draft intact
       } finally {
         if (active) setLoading(false);
       }
     };
-    void autoRun();
+    void autoEnhance();
     return () => {
       active = false;
     };
@@ -747,26 +800,39 @@ export function DraftDocumentModal({
             </div>
 
             {viewMode === "preview" ? (
-              /* Crisp White A4 Paper Pop-Card Preview */
-              <div className="mx-auto max-w-[720px] overflow-hidden rounded-xl border border-neutral-300/90 bg-white shadow-[0_18px_50px_rgba(10,10,13,0.14)]">
+              /* Crisp White A4 Paper Pop-Card Preview (always pure white paper, even in dark mode) */
+              <div className="jomvera-a4-paper mx-auto min-h-[460px] max-w-[720px] overflow-hidden rounded-xl border border-neutral-300/90 bg-white shadow-[0_18px_50px_rgba(10,10,13,0.16)]">
                 <div className="h-2 w-full bg-[#FCBC0C]" />
                 <div className="px-6 py-7 sm:px-11 sm:py-10">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-4">
                     <span className="text-xl font-black tracking-tight">
                       <span className="text-[#E5A00D]">Jom</span>
-                      <span className="text-neutral-950">vera.</span>
+                      <span className="jomvera-a4-ink text-neutral-950">vera.</span>
                     </span>
-                    <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-neutral-500">
-                      {draft.kind === "sop"
-                        ? "Statement of Purpose · A4 Draft"
-                        : "Referee Recommendation Request · A4"}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {loading && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          <span>Polishing with AI...</span>
+                        </span>
+                      )}
+                      {!loading && draft.poweredBy === "gemini" && (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                          Enhanced by Gemini AI
+                        </span>
+                      )}
+                      <span className="jomvera-a4-muted text-[10px] font-extrabold uppercase tracking-[0.14em] text-neutral-500">
+                        {draft.kind === "sop"
+                          ? "Statement of Purpose · A4"
+                          : "Referee Email · A4"}
+                      </span>
+                    </div>
                   </div>
 
-                  <h4 className="mt-6 text-lg font-black leading-snug text-neutral-950 sm:text-xl">
+                  <h4 className="jomvera-a4-ink mt-6 text-lg font-black leading-snug text-neutral-950 sm:text-xl">
                     {draft.subject}
                   </h4>
-                  <p className="mt-1 text-[11px] font-semibold text-neutral-500">
+                  <p className="jomvera-a4-muted mt-1 text-[11px] font-semibold text-neutral-500">
                     {[
                       opp.sponsor,
                       opp.deadline ? `Deadline: ${opp.deadline}` : "",
@@ -778,11 +844,11 @@ export function DraftDocumentModal({
                       .join("  ·  ")}
                   </p>
 
-                  <div className="mt-6 space-y-4 whitespace-pre-line text-[13.5px] leading-[1.72] text-neutral-800 sm:text-[14.5px]">
+                  <div className="jomvera-a4-body mt-6 space-y-4 whitespace-pre-line text-[13.5px] leading-[1.72] text-neutral-800 sm:text-[14.5px]">
                     {draft.body}
                   </div>
 
-                  <div className="mt-10 border-t border-neutral-200 pt-4 text-center text-[10.5px] font-semibold text-neutral-400">
+                  <div className="jomvera-a4-muted mt-10 border-t border-neutral-200 pt-4 text-center text-[10.5px] font-semibold text-neutral-400">
                     Drafted with Jomvera AI · jomvera.com · Review &amp; personalize brackets before submitting
                   </div>
                 </div>

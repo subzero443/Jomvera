@@ -575,6 +575,21 @@ html.dark [class~="bg-[#FFFCF0]"] {
   background-color: #191815 !important;
 }
 
+/* Keep A4 Document Studio paper preview pure white paper even in dark mode */
+html.dark .jomvera-a4-paper {
+  background-color: #ffffff !important;
+  border-color: #d4d4d8 !important;
+}
+html.dark .jomvera-a4-ink {
+  color: #09090b !important;
+}
+html.dark .jomvera-a4-body {
+  color: #27272a !important;
+}
+html.dark .jomvera-a4-muted {
+  color: #71717a !important;
+}
+
 /* Warm Gold Accents (covers all opacity variants like bg-amber-50/25, /40, /70, /80, /90) */
 html.dark [class~="bg-amber-50"],
 html.dark [class*="bg-amber-50/"],
