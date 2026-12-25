@@ -412,7 +412,7 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
       "https://jomvera.vercel.app/auth/callback?token_hash={{ .TokenHash }}&type=signup",
     ctaTone: "gold",
     ctaHelper: "One-time secure verification link · Expires automatically",
-    showFallbackUrl: true,
+    showFallbackUrl: false,
     highlights: [
       {
         label: "Jomvera AI & Verified Scholarships",
@@ -458,7 +458,7 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
       "https://jomvera.vercel.app/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password",
     ctaTone: "gold",
     ctaHelper: "Single-use recovery link · Expires shortly for your security",
-    showFallbackUrl: true,
+    showFallbackUrl: false,
     summaryRows: [{ label: "Account Email", value: "{{ .Email }}" }],
     securityNoteTitle: "Security notice",
     securityNoteBody:
@@ -489,7 +489,7 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
       "https://jomvera.vercel.app/auth/callback?token_hash={{ .TokenHash }}&type=email_change",
     ctaTone: "gold",
     ctaHelper: "Single-use confirmation link · Expires automatically",
-    showFallbackUrl: true,
+    showFallbackUrl: false,
     summaryRows: [
       { label: "Current Email", value: "{{ .Email }}" },
       { label: "New Email", value: "{{ .NewEmail }}" },
@@ -522,7 +522,7 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
       "https://jomvera.vercel.app/auth/callback?token_hash={{ .TokenHash }}&type=magiclink",
     ctaTone: "gold",
     ctaHelper: "Works once · Expires automatically for your protection",
-    showFallbackUrl: true,
+    showFallbackUrl: false,
     summaryRows: [{ label: "Signing In As", value: "{{ .Email }}" }],
     securityNoteTitle: "Keep this link private",
     securityNoteBody:
