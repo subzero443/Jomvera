@@ -111,17 +111,33 @@ export default function LandingPageClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] text-neutral-950">
+    <div className="relative min-h-screen text-neutral-950">
+      {/* Full-Website Fixed Campus Background Photo */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      >
+        <Image
+          src="/images/students-reading-together.jpg"
+          alt="African university students reading and studying together"
+          fill
+          priority
+          sizes="100vw"
+          quality={75}
+          className="object-cover object-[center_35%]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#FAFAF8]/58 via-[#FAFAF8]/44 to-[#FAFAF8]/64 dark:from-[#09090b]/68 dark:via-[#09090b]/54 dark:to-[#09090b]/76" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(252,188,12,0.16),transparent_60%)]" />
+      </div>
+
+      <div className="relative z-10">
       <PublicSiteIntro />
       <Navbar />
 
       {/* HERO SECTION */}
-      <section className="relative overflow-hidden border-b border-neutral-200/80 bg-white pt-12 pb-16 sm:pt-20 sm:pb-24">
-        {/* Subtle decorative background */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-full bg-[radial-gradient(ellipse_at_top_right,rgba(252,188,12,0.16),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(17,24,39,0.04),transparent_50%)]" />
-
+      <section className="relative overflow-hidden border-b border-neutral-200/50 pt-10 pb-14 sm:pt-16 sm:pb-20">
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
+          <div className="grid items-center gap-12 rounded-[32px] border border-white/60 bg-[#FAFAF8]/78 p-6 shadow-sm backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/74 sm:p-10 lg:grid-cols-12">
             {/* Left Copy */}
             <div className="lg:col-span-12">
               <h1
@@ -203,24 +219,10 @@ export default function LandingPageClient() {
       {/* THREE PILLARS. ONE ECOSYSTEM. */}
       <section
         id="ecosystem"
-        className="relative overflow-hidden border-b border-neutral-200/80 py-16 sm:py-24"
+        className="relative overflow-hidden border-b border-neutral-200/50 py-16 sm:py-24"
       >
-        {/* Transparent student group reading together background */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          <Image
-            src="/images/students-reading-together.jpg"
-            alt="African university students reading and studying together"
-            fill
-            sizes="100vw"
-            quality={75}
-            className="object-cover object-[center_35%] opacity-100"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#FAFAF8]/50 via-[#FAFAF8]/28 to-[#FAFAF8]/58 dark:from-[#09090b]/58 dark:via-[#09090b]/35 dark:to-[#09090b]/65" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(252,188,12,0.14),transparent_60%)]" />
-        </div>
-
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl rounded-3xl bg-[#FAFAF8]/75 px-5 py-6 text-center shadow-sm backdrop-blur-sm dark:bg-[#09090b]/72 sm:px-8 sm:py-8">
+          <div className="mx-auto max-w-3xl rounded-3xl border border-white/60 bg-[#FAFAF8]/78 px-5 py-6 text-center shadow-sm backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/74 sm:px-8 sm:py-8">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/90 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-amber-900 backdrop-blur-sm">
               <Sparkles className="h-3.5 w-3.5 text-[#E5A00D]" />
               <span>Three pillars. One ecosystem.</span>
@@ -296,7 +298,7 @@ export default function LandingPageClient() {
       {/* LIFE-CHANGING OPPORTUNITIES HUB */}
       <section id="opportunities" className="py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+          <div className="flex flex-col justify-between gap-4 rounded-3xl border border-white/60 bg-[#FAFAF8]/78 p-5 shadow-sm backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/74 sm:p-6 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
                 <Sparkles className="h-3.5 w-3.5 text-[#E5A00D]" />
@@ -404,10 +406,10 @@ export default function LandingPageClient() {
       {/* HOW TO EARN & REACH CAMPUS AUDIENCES SECTION */}
       <section
         id="earn"
-        className="border-t border-neutral-200/80 bg-[#FAFAF8] py-16 sm:py-24"
+        className="border-t border-neutral-200/50 py-16 sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
+          <div className="mx-auto max-w-3xl rounded-3xl border border-white/60 bg-[#FAFAF8]/78 p-6 text-center shadow-sm backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/74 sm:p-8">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-900">
               <Zap className="h-3.5 w-3.5 text-[#E5A00D]" />
               <span>How to earn &amp; reach students</span>
@@ -609,10 +611,10 @@ export default function LandingPageClient() {
       {/* CAMPUS BUSINESSES, ADVERTISING & TARGET USERS SECTION */}
       <section
         id="discover"
-        className="border-t border-neutral-200/80 bg-white py-16 sm:py-24"
+        className="border-t border-neutral-200/50 py-16 sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="flex flex-col justify-between gap-6 rounded-3xl border border-white/60 bg-[#FAFAF8]/78 p-6 shadow-sm backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/74 sm:p-8 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-amber-900">
                 <Store className="h-3.5 w-3.5 text-[#E5A00D]" />
@@ -697,11 +699,11 @@ export default function LandingPageClient() {
       {/* THE BIGGER VISION / STORYTELLING SECTION */}
       <section
         id="vision"
-        className="border-t border-neutral-200 bg-white py-16 sm:py-24"
+        className="border-t border-neutral-200/50 py-16 sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Our Vision Statement */}
-          <div className="mx-auto max-w-4xl text-center">
+          <div className="mx-auto max-w-4xl rounded-3xl border border-white/60 bg-[#FAFAF8]/82 p-6 text-center shadow-sm backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/78 sm:p-10">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-amber-900">
               <Sparkles className="h-3.5 w-3.5 text-[#E5A00D]" />
               <span>Our Vision</span>
@@ -811,7 +813,7 @@ export default function LandingPageClient() {
       {/* FOOTER */}
       <footer
         ref={footerRef}
-        className="footer-motion border-t border-neutral-200 bg-white text-neutral-950"
+        className="footer-motion border-t border-neutral-200/70 bg-[#FAFAF8]/85 text-neutral-950 backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/82"
       >
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
           <div className="grid gap-10 border-b border-neutral-200 pb-10 lg:grid-cols-[1.35fr_0.65fr_0.65fr]">
@@ -1027,6 +1029,7 @@ export default function LandingPageClient() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
