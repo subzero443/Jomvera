@@ -46,47 +46,47 @@ const PARTNER_BUNDLES: Array<{
 }> = [
   {
     id: "campus-launch",
-    badge: "Most Popular",
-    title: "Campus Launch Pack",
+    badge: "Primary Revenue Engine",
+    title: "Tech Company & Employer Pack",
     price: "₦250,000 – ₦1,500,000+",
-    forWho: "Fintechs, banks, telcos, FMCGs & consumer apps",
+    forWho: "Tech companies, banks, fintechs, telcos & global employers",
     icon: Megaphone,
     accent: "bg-neutral-950 text-[#FCBC0C]",
     deliverables: [
-      "Pinned Sponsored Posts across selected Nigerian campuses",
-      "On-ground activation powered by Jomvera Campus Ambassadors",
-      "Featured Campus Event banner inside Discover",
+      "Featured internships, graduate trainee roles & hackathon launches",
+      "Targeted student reach by campus, course, level & CGPA tier",
+      "On-ground push powered by Jomvera Campus Ambassadors",
       "Official PDF Campaign Report (impressions, clicks & engagement)",
     ],
   },
   {
     id: "opportunity-drop",
-    badge: "High-Intent Leads",
-    title: "Featured Opportunity Drop",
-    price: "₦50,000 – ₦250,000+",
-    forWho: "Scholarship bodies, study-abroad agencies, bootcamps & NGOs",
+    badge: "Credibility & Supply",
+    title: "Scholarship Body Partner",
+    price: "₦50,000 – ₦250,000+ (NGO rates available)",
+    forWho: "Scholarship foundations, NGOs, governments & alumni funds",
     icon: GraduationCap,
     accent: "bg-emerald-100 text-emerald-800",
     deliverables: [
-      "Highlighted placement inside Jomvera AI matched results",
-      "Targeted reach by country, course, academic level & CGPA",
-      "Direct official application link & push/email drop alerts",
-      "Flexible flat-fee or affiliate / cost-per-lead options",
+      "Independently Verified badge inside Jomvera AI matched results",
+      "Deliver exact eligible applicants (course, level, CGPA & country)",
+      "Direct official application link protection (zero spam/scam links)",
+      "Push/email drop alerts + reach & applicant-intent summary",
     ],
   },
   {
     id: "talent-recruitment",
-    badge: "Employer Access",
-    title: "Verified Talent & Recruitment",
-    price: "₦100,000 – ₦500,000+",
-    forWho: "Startups, corporate graduate schemes & remote employers",
+    badge: "High-Margin EdTech & Hiring",
+    title: "EdTech, Study-Abroad & Recruiting",
+    price: "₦100,000 – ₦500,000+ or Affiliate / CPL",
+    forWho: "Bootcamps, study-abroad agencies, universities & recruiters",
     icon: Briefcase,
     accent: "bg-amber-100 text-[#A36D00]",
     deliverables: [
-      "Featured internship & graduate opportunity listing",
-      "Opt-in shortlist matching course, level & CGPA requirements",
-      "Campus webinar or career fair announcement slot",
-      "Post-campaign applicant funnel & reach summary",
+      "Featured bootcamp, test-prep & study-abroad drops in Jomvera AI",
+      "Cost-per-qualified-lead or enrollment affiliate commission options",
+      "Opt-in student builder shortlists matching degree, level & CGPA",
+      "Campus webinar, career fair & direct talent pipeline slot",
     ],
   },
 ];
@@ -493,12 +493,14 @@ function PartnersContent() {
                     onChange={(e) => setBundleId(e.target.value as BundleId)}
                     className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-3 text-sm font-bold outline-none focus:border-neutral-950 focus:bg-white"
                   >
-                    <option value="campus-launch">Campus Launch Pack</option>
+                    <option value="campus-launch">
+                      Tech Company &amp; Employer Pack
+                    </option>
                     <option value="opportunity-drop">
-                      Featured Opportunity Drop
+                      Scholarship Body Partner
                     </option>
                     <option value="talent-recruitment">
-                      Verified Talent &amp; Recruitment
+                      EdTech, Study-Abroad &amp; Recruiting
                     </option>
                     <option value="custom">Custom Enterprise</option>
                   </select>

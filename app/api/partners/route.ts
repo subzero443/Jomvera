@@ -3,9 +3,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { buildSupportGmailUrl } from "@/lib/support";
 
 const ALLOWED_BUNDLES: Record<string, string> = {
-  "campus-launch": "Campus Launch Pack (₦250,000 – ₦1,500,000+)",
-  "opportunity-drop": "Featured Opportunity Drop (₦50,000 – ₦250,000+)",
-  "talent-recruitment": "Verified Talent & Recruitment (₦100,000 – ₦500,000+)",
+  "campus-launch": "Tech Company & Employer Pack (₦250,000 – ₦1,500,000+)",
+  "opportunity-drop": "Scholarship Body Partner (₦50,000 – ₦250,000+)",
+  "talent-recruitment": "EdTech, Study-Abroad & Recruiting (₦100,000 – ₦500,000+)",
   custom: "Custom Enterprise Partnership",
 };
 

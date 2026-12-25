@@ -18,7 +18,7 @@ import {
   ArrowRight,
   MapPin,
   Clock,
-  Smile,
+  ShieldCheck,
   Store,
   Calendar,
   Users,
@@ -32,13 +32,13 @@ const FEATURED_PHOTO_OPPORTUNITIES = OPPORTUNITIES.filter(
 ).slice(0, 2);
 
 const HERO_COPY = [
-  "Discover more ",
-  "and Connect",
-  "One place for culture, careers and growth.",
-  "Built for students, creators, and campus businesses.",
-  "Share moments, grow your audience, and access verified scholarships, jobs, grants, and businesses — all in one place.",
-  "Explore Opportunities",
-  "Explore Discover",
+  "Verified Scholarships. ",
+  "AI-Matched.",
+  "Built for ambitious African students.",
+  "Free for students — powered by scholarship bodies, tech companies & global employers.",
+  "Get matched with legit Nigerian and international scholarships, grants, internships & graduate programmes using Jomvera AI, and showcase your builder profile across universities.",
+  "Try Jomvera AI (Free)",
+  "Partner With Us",
 ] as const;
 
 export default function LandingPageClient() {
@@ -161,21 +161,22 @@ export default function LandingPageClient() {
 
               {/* Hero CTAs */}
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                <a
-                  href="#opportunities"
+                <Link
+                  href="/opportunities"
                   aria-label={HERO_COPY[5]}
                   className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-neutral-800"
                 >
-                  {HERO_COPY[5]}
+                  <Sparkles className="h-4 w-4 text-[#F5B800]" />
+                  <span>{HERO_COPY[5]}</span>
                   <ArrowRight className="h-4 w-4 text-[#F5B800]" />
-                </a>
+                </Link>
                 <Link
-                  href="/discover"
+                  href="/partners"
                   aria-label={HERO_COPY[6]}
                   className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-6 py-3.5 text-sm font-bold text-neutral-900 transition hover:border-neutral-950 hover:bg-neutral-50"
                 >
-                  <Smile className="h-4 w-4 text-[#C98E00]" />
-                  {HERO_COPY[6]}
+                  <ShieldCheck className="h-4 w-4 text-[#C98E00]" />
+                  <span>{HERO_COPY[6]}</span>
                 </Link>
                 <PwaInstallButton />
               </div>
@@ -288,6 +289,85 @@ export default function LandingPageClient() {
                 </article>
               );
             })}
+          </div>
+
+          {/* The Winning Business Loop */}
+          <div className="mt-10 rounded-3xl border border-white/60 bg-[#FAFAF8]/82 p-6 shadow-sm backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/78 sm:p-8">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#C68400] dark:text-[#FCBC0C]">
+                  How Jomvera Works
+                </p>
+                <h3 className="mt-1 text-2xl font-black tracking-tight text-neutral-950 sm:text-3xl">
+                  The Winning Ecosystem Loop
+                </h3>
+              </div>
+              <Link
+                href="/partners"
+                className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 sm:self-auto"
+              >
+                <span>Partner on Jomvera</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+              {[
+                {
+                  step: "01",
+                  badge: "Free for Students",
+                  title: "Verified Scholarships & Builder Profiles",
+                  desc: "Verified scholarships, the Jomvera AI matcher, CV/SOP assistance, student builder profiles, and cross-university collaborations — bringing ambitious, verified students in fast.",
+                  href: "/opportunities",
+                  cta: "Open Jomvera AI",
+                },
+                {
+                  step: "02",
+                  badge: "Credibility & Supply",
+                  title: "Partner With Scholarship Bodies",
+                  desc: "We verify official scholarship & grant calls and deliver exact eligible applicants filtered by course, level, and CGPA — making Jomvera the #1 source students check first.",
+                  href: "/partners?bundle=opportunity-drop",
+                  cta: "Verify a Scholarship",
+                },
+                {
+                  step: "03",
+                  badge: "Revenue Engine (/partners)",
+                  title: "Tech Companies, Employers & EdTech",
+                  desc: "Brands, employers, bootcamps, and study-abroad partners pay for verified access to that exact audience — featured roles, hackathons, bootcamp drops, graduate recruiting, and campus launches.",
+                  href: "/partners?bundle=campus-launch",
+                  cta: "Explore B2B Packs",
+                },
+              ].map((item) => (
+                <div
+                  key={item.step}
+                  className="flex flex-col justify-between rounded-2xl border border-neutral-200/90 bg-white/95 p-5 shadow-2xs"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-950 text-xs font-black text-[#FCBC0C]">
+                        {item.step}
+                      </span>
+                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#A36D00]">
+                        {item.badge}
+                      </span>
+                    </div>
+                    <h4 className="mt-4 text-base font-black text-neutral-950">
+                      {item.title}
+                    </h4>
+                    <p className="mt-2 text-xs leading-relaxed text-neutral-600">
+                      {item.desc}
+                    </p>
+                  </div>
+                  <Link
+                    href={item.href}
+                    className="mt-4 inline-flex items-center gap-1 text-xs font-extrabold text-[#C68400] hover:underline"
+                  >
+                    <span>{item.cta}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
