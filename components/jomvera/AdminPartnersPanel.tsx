@@ -3,34 +3,27 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { buildSupportGmailUrl } from "@/lib/support";
 import {
+  exportPartnerAgreementPdf,
+  type PartnerPdfInquiry,
+} from "@/lib/admin/export-partner-pdf";
+import {
   Building2,
   CheckCircle2,
+  Download,
   Loader2,
   Mail,
   MessageCircle,
   RefreshCw,
 } from "lucide-react";
 
-interface PartnerInquiryRow {
-  id: string;
-  company_name: string;
-  contact_name: string;
-  email: string;
-  phone: string;
-  bundle_id: string;
-  bundle_label: string;
-  target_campuses: string;
-  budget_range: string;
-  campaign_goal: string;
-  status: "new" | "contacted" | "closed";
-  created_at: string;
-}
+type PartnerInquiryRow = PartnerPdfInquiry;
 
 export default function AdminPartnersPanel() {
   const [inquiries, setInquiries] = useState<PartnerInquiryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [missingTable, setMissingTable] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
 
   const loadInquiries = useCallback(async () => {
@@ -123,6 +116,22 @@ export default function AdminPartnersPanel() {
     }
   };
 
+  const handleDownloadPdf = async (inq: PartnerInquiryRow) => {
+    setDownloadingId(inq.id);
+    setErrorMsg("");
+    try {
+      await exportPartnerAgreementPdf(inq);
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Unable to generate Partnership Agreement PDF."
+      );
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs sm:p-6">
@@ -146,7 +155,9 @@ export default function AdminPartnersPanel() {
                 /partners
               </a>{" "}
               for Campus Launch Packs, Featured Opportunity Drops, and Talent
-              &amp; Recruitment bundles.
+              &amp; Recruitment bundles. Download the official printable PDF
+              Partnership Agreement (Nunito font, blank signature lines on both
+              sides) for any partner below.
             </p>
           </div>
           <button
@@ -261,6 +272,19 @@ export default function AdminPartnersPanel() {
                           <span>WhatsApp</span>
                         </a>
                       )}
+                      <button
+                        type="button"
+                        disabled={downloadingId === inq.id}
+                        onClick={() => void handleDownloadPdf(inq)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#FCBC0C] px-3 py-1.5 text-[10.5px] font-black text-neutral-950 transition hover:bg-[#e5aa06] disabled:opacity-60"
+                      >
+                        {downloadingId === inq.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Download className="h-3 w-3" />
+                        )}
+                        <span>Agreement PDF</span>
+                      </button>
                     </div>
 
                     <div className="flex items-center gap-1.5">
