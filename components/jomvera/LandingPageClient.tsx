@@ -44,24 +44,7 @@ const HERO_COPY = [
 export default function LandingPageClient() {
   const [selectedOpportunity, setSelectedOpportunity] =
     useState<OpportunityItem | null>(null);
-  const [newsletterEmail, setNewsletterEmail] = useState("");
-  const [subscribedEmail, setSubscribedEmail] = useState("");
-  const [newsletterPopupOpen, setNewsletterPopupOpen] = useState(false);
-  const [newsletterStatus, setNewsletterStatus] = useState<
-    "idle" | "loading" | "success" | "error"
-  >("idle");
   const footerRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    if (!newsletterPopupOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setNewsletterPopupOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [newsletterPopupOpen]);
 
   useEffect(() => {
     const footer = footerRef.current;
@@ -85,27 +68,6 @@ export default function LandingPageClient() {
       footer.classList.remove("is-pending");
     };
   }, []);
-
-  const handleNewsletterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const submitted = newsletterEmail.trim();
-    if (!submitted) return;
-    setNewsletterStatus("loading");
-    try {
-      await fetch("/api/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: submitted }),
-      });
-    } catch {
-      // Fallback gracefully if backend DB isn't configured in local preview
-    } finally {
-      setSubscribedEmail(submitted);
-      setNewsletterStatus("success");
-      setNewsletterEmail("");
-      setNewsletterPopupOpen(true);
-    }
-  };
 
   return (
     <div className="relative min-h-screen text-neutral-950">
@@ -619,66 +581,6 @@ export default function LandingPageClient() {
               JOMVERA — Discover Opportunities. Build Connections. Grow Together.
             </p>
           </div>
-
-          <div className="mx-auto max-w-3xl">
-            <div className="rounded-3xl border border-neutral-200 bg-[#FAFAF8] p-7 text-neutral-950 shadow-sm sm:p-10">
-              <JomveraLogo size="md" whiteBg={true} />
-              <h3 className="mt-5 text-2xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
-                One platform. More possibilities.
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-neutral-600 sm:text-base">
-                Get weekly verified scholarships, remote internships, paid
-                contracts, and grant alerts straight to your inbox.
-              </p>
-
-              {newsletterStatus === "success" ? (
-                <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-sm font-semibold text-neutral-950 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#E5A00D]" />
-                    <span>
-                      You&apos;re subscribed! Watch{" "}
-                      <span className="font-extrabold">{subscribedEmail}</span>{" "}
-                      for weekly verified scholarships, internships, and grant
-                      alerts.
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setNewsletterStatus("idle")}
-                    className="shrink-0 self-start rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950 sm:self-center cursor-pointer"
-                  >
-                    Add another email
-                  </button>
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleNewsletterSubmit}
-                  className="mt-6 flex flex-col gap-3 sm:flex-row"
-                >
-                  <input
-                    type="email"
-                    required
-                    value={newsletterEmail}
-                    onChange={(e) => setNewsletterEmail(e.target.value)}
-                    placeholder="Enter your student or personal email"
-                    className="flex-1 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-950 outline-none focus:border-neutral-950"
-                  />
-                  <button
-                    type="submit"
-                    disabled={newsletterStatus === "loading"}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-6 py-3 text-sm font-bold text-white transition hover:bg-neutral-800 disabled:opacity-60"
-                  >
-                    <span>
-                      {newsletterStatus === "loading"
-                        ? "Joining..."
-                        : "Get Drops"}
-                    </span>
-                    <ArrowRight className="h-4 w-4 text-[#FCBC0C]" />
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
         </div>
       </section>
 
@@ -834,73 +736,6 @@ export default function LandingPageClient() {
         opportunity={selectedOpportunity}
         onClose={() => setSelectedOpportunity(null)}
       />
-
-      {/* NEWSLETTER SUBSCRIPTION CONFIRMATION POPUP */}
-      {newsletterPopupOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="newsletter-subscribed-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/65 p-4 backdrop-blur-sm"
-          onClick={() => setNewsletterPopupOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md overflow-hidden rounded-3xl border border-neutral-200 bg-white p-6 text-center shadow-2xl sm:p-7"
-          >
-            <button
-              type="button"
-              onClick={() => setNewsletterPopupOpen(false)}
-              aria-label="Close popup"
-              className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-[#FAFAF8] text-neutral-600 transition hover:border-neutral-950 hover:text-neutral-950 cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FCBC0C] text-neutral-950 shadow-[0_10px_28px_rgba(252,188,12,0.4)]">
-              <CheckCircle2 className="h-7 w-7 stroke-[2.4]" />
-            </div>
-
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#A36D00]">
-              Jomvera Drops
-            </span>
-
-            <h3
-              id="newsletter-subscribed-title"
-              className="mt-3 text-2xl font-black tracking-tight text-neutral-950"
-            >
-              You&apos;ve Subscribed!
-            </h3>
-
-            <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-              <span className="font-extrabold text-neutral-950">
-                {subscribedEmail}
-              </span>{" "}
-              is now subscribed to Jomvera Drops. Watch your inbox for weekly
-              verified scholarships, remote internships, paid contracts, and
-              grant alerts.
-            </p>
-
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-              <button
-                type="button"
-                onClick={() => setNewsletterPopupOpen(false)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 py-2.5 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 sm:w-auto cursor-pointer"
-              >
-                <span>Awesome, got it</span>
-              </button>
-              <Link
-                href="/register"
-                onClick={() => setNewsletterPopupOpen(false)}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-6 py-2.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#eab00a] sm:w-auto"
-              >
-                <span>Join Jomvera</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
       </div>
     </div>
   );
