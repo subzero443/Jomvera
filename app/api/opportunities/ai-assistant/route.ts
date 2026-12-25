@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { StudentAiProfile } from "@/lib/opportunities/ai-matcher";
-import { generateGeminiAssistantAnswer } from "@/lib/opportunities/gemini-client";
+import {
+  matchKnownProviderDomain,
+  type StudentAiProfile,
+} from "@/lib/opportunities/ai-matcher";
+import {
+  generateGeminiAssistantAnswer,
+  streamGeminiAssistantResponse,
+  type ChatTurn,
+} from "@/lib/opportunities/gemini-client";
+import { logAiDemandEvent } from "@/lib/opportunities/ai-analytics";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -42,8 +50,11 @@ function buildTailoredAnswer(
       !/nigeria|all public universities, nigeria/i.test(opp.location)
   );
 
-  // 1. CV & Personal Statement assistance
-  if (/\bcv\b|resume|personal statement|statement of purpose|\bsop\b|motivation letter|cover letter|essay/.test(q)) {
+  if (
+    /\bcv\b|resume|personal statement|statement of purpose|\bsop\b|motivation letter|cover letter|essay/.test(
+      q
+    )
+  ) {
     return {
       heading: `CV & Personal Statement Guide for ${course} (${level})`,
       bullets: [
@@ -57,7 +68,6 @@ function buildTailoredAnswer(
     };
   }
 
-  // 2. Internship & Career recommendations
   if (/internship|career|job|remote role|graduate|employ/.test(q)) {
     return {
       heading: `Internship & Career Pathways for ${course}`,
@@ -72,8 +82,9 @@ function buildTailoredAnswer(
     };
   }
 
-  // 3. Documents / checklist intent
-  if (/document|paper|require|upload|transcript|cv|resume|statement|essay|reference|passport/.test(q)) {
+  if (
+    /document|paper|require|upload|transcript|reference|passport/.test(q)
+  ) {
     const baseDocs = [
       `Official academic transcript or current semester result sheet showing ${cgpaText} from ${institution}.`,
       `Proof of enrollment / student ID card (confirming ${level} in ${course}).`,
@@ -81,7 +92,10 @@ function buildTailoredAnswer(
       `Updated academic CV highlighting projects, leadership, campus initiatives, or entrepreneurship.`,
       `2 recommendation letters from lecturers, academic advisers, or project supervisors.`,
     ];
-    if (isInternational || /international|abroad|canada|uk|europe|passport/.test(q)) {
+    if (
+      isInternational ||
+      /international|abroad|canada|uk|europe|passport/.test(q)
+    ) {
       baseDocs.push(
         `Valid international passport (for overseas scholarships/fellowships) and English proficiency proof if requested by ${sponsor}.`
       );
@@ -99,25 +113,22 @@ function buildTailoredAnswer(
     };
   }
 
-  // 2. How to prepare / application strategy intent
   if (/prepar|how to|apply|step|win|tip|stand out|deadline|interview/.test(q)) {
-    const prepSteps = [
-      `Align your personal story: connect your ${course} background at ${institution} with real-world impact in ${interests}.`,
-      `Quantify achievements early: highlight your ${cgpaText} academic standing, campus leadership, or any community/startup projects.`,
-      `Build a clean document folder (PDF format, clearly named files) at least 7–10 days before the deadline (${opp?.deadline || "check official closing date"}).`,
-      `Ask 2 referees early (at least 2 weeks ahead) and send them your CV plus a short summary of ${oppTitle}.`,
-      `Proofread every essay answer for clarity, specific goals, and direct answers to each prompt — then submit 48 hours early to avoid portal congestion.`,
-    ];
     return {
       heading: `How to prepare your application for ${oppTitle}`,
-      bullets: prepSteps,
+      bullets: [
+        `Align your personal story: connect your ${course} background at ${institution} with real-world impact in ${interests}.`,
+        `Quantify achievements early: highlight your ${cgpaText} academic standing, campus leadership, or any community/startup projects.`,
+        `Build a clean document folder (PDF format, clearly named files) at least 7–10 days before the deadline (${opp?.deadline || "check official closing date"}).`,
+        `Ask 2 referees early (at least 2 weeks ahead) and send them your CV plus a short summary of ${oppTitle}.`,
+        `Proofread every essay answer for clarity, specific goals, and direct answers to each prompt — then submit 48 hours early to avoid portal congestion.`,
+      ],
       tip: isInternational
         ? `For international awards, start gathering transcripts, referee contacts, and passport validity months before the portal opens.`
         : `Keep a reusable master CV and Statement of Purpose template so you can tailor applications for Nigerian and international grants quickly.`,
     };
   }
 
-  // 3. Why do I qualify / eligibility intent (default)
   const qualPoints = [
     `Academic standing: As a ${level} ${course} student${profile.cgpa ? ` with a ${cgpaText} CGPA` : ""} at ${institution}, you fit the core academic profile sought by ${oppTitle}.`,
     `Nationality & location: Your ${country} profile qualifies for both Nigerian national awards and pan-African/international scholarships open to ${country} applicants.`,
@@ -151,7 +162,7 @@ export async function POST(request: NextRequest) {
     }
 
     const record = body as Record<string, unknown>;
-    const question = sanitizeText(record.question, 500);
+    const question = sanitizeText(record.question, 600);
     if (!question) {
       return NextResponse.json(
         {
@@ -206,10 +217,106 @@ export async function POST(request: NextRequest) {
         }
       : null;
 
+    const history: ChatTurn[] = Array.isArray(record.history)
+      ? record.history
+          .map((item) => {
+            if (!item || typeof item !== "object") return null;
+            const r = item as Record<string, unknown>;
+            const role = r.role === "assistant" ? "assistant" : "user";
+            const content = sanitizeText(r.content, 600);
+            return content ? ({ role, content } as ChatTurn) : null;
+          })
+          .filter((x): x is ChatTurn => x !== null)
+          .slice(-6)
+      : [];
+
+    void logAiDemandEvent({
+      eventType: "assistant",
+      topic: question.slice(0, 100),
+      course: profile.course,
+      country: profile.country,
+      academicLevel: profile.academicLevel,
+      cgpa: profile.cgpa,
+      cgpaScale: profile.cgpaScale,
+      providerDomain: matchKnownProviderDomain(
+        question,
+        opportunity?.sponsor,
+        opportunity?.title
+      ),
+    });
+
+    const wantsStream =
+      request.nextUrl.searchParams.get("stream") === "1" ||
+      record.stream === true;
+
+    if (wantsStream) {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        async start(controller) {
+          const send = (obj: Record<string, unknown>) => {
+            controller.enqueue(
+              encoder.encode(`data: ${JSON.stringify(obj)}\n\n`)
+            );
+          };
+
+          try {
+            let chunkCount = 0;
+            const geminiAnswer = await streamGeminiAssistantResponse(
+              { question, profile, opportunity, history },
+              () => {
+                chunkCount += 1;
+                if (chunkCount % 2 === 1) {
+                  send({ type: "progress", chunks: chunkCount });
+                }
+              }
+            );
+
+            const answer =
+              geminiAnswer ||
+              buildTailoredAnswer(question, profile, opportunity);
+
+            send({
+              type: "final",
+              payload: {
+                ok: true,
+                question,
+                opportunityTitle: opportunity?.title || null,
+                poweredBy: geminiAnswer ? "gemini" : "builtin",
+                grounded: Boolean(geminiAnswer?.grounded),
+                sources: geminiAnswer?.sources || [],
+                heading: answer.heading,
+                bullets: answer.bullets,
+                tip: answer.tip,
+              },
+            });
+          } catch (err: unknown) {
+            send({
+              type: "error",
+              error:
+                err instanceof Error
+                  ? err.message
+                  : "Unable to get a response from Jomvera AI.",
+            });
+          } finally {
+            controller.close();
+          }
+        },
+      });
+
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+        },
+      });
+    }
+
     const geminiAnswer = await generateGeminiAssistantAnswer({
       question,
       profile,
       opportunity,
+      history,
     });
 
     const answer =

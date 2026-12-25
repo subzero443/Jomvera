@@ -8,6 +8,7 @@ import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import AdminAmbassadorsPanel from "@/components/jomvera/AdminAmbassadorsPanel";
 import AdminPartnersPanel from "@/components/jomvera/AdminPartnersPanel";
+import AdminAiInsightsPanel from "@/components/jomvera/AdminAiInsightsPanel";
 import {
   FEED_POST_CATEGORIES,
   detectPostCategory,
@@ -28,6 +29,7 @@ import {
   FileText,
   Film,
   MessageSquare,
+  Sparkles,
   Store,
   Megaphone,
   Flag,
@@ -76,6 +78,7 @@ type ControlSection =
   | "revenue"
   | "ambassadors"
   | "partners"
+  | "ai_insights"
   | "exports"
   | "settings";
 
@@ -371,6 +374,7 @@ function normalizeInitialSection(raw?: string): ControlSection {
     "revenue",
     "ambassadors",
     "partners",
+    "ai_insights",
     "exports",
     "settings",
   ];
@@ -973,6 +977,7 @@ export default function AdminModerationClient({
     { id: "revenue", label: "Payments & Subs", icon: CreditCard },
     { id: "ambassadors", label: "Ambassadors", icon: Award },
     { id: "partners", label: "Partner Inquiries", icon: Store },
+    { id: "ai_insights", label: "AI Demand Insights", icon: Sparkles },
     { id: "exports", label: "Download Reports", icon: FileSpreadsheet },
     { id: "settings", label: "Controls & Audit", icon: Settings },
   ];
@@ -2719,6 +2724,9 @@ export default function AdminModerationClient({
 
               {/* ===================== 8C. B2B PARTNER INQUIRIES ===================== */}
               {section === "partners" && <AdminPartnersPanel />}
+
+              {/* ===================== 8D. AI DEMAND INSIGHTS ===================== */}
+              {section === "ai_insights" && <AdminAiInsightsPanel />}
 
               {/* ===================== 9. DOWNLOAD REPORTS (PDF & CSV) ===================== */}
               {section === "exports" && (

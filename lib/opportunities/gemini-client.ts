@@ -25,6 +25,11 @@ export interface GroundedSource {
   url: string;
 }
 
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
 interface GeminiPayload {
   candidates?: Array<{
     content?: { parts?: Array<{ text?: string }> };
@@ -36,6 +41,128 @@ interface GeminiPayload {
   }>;
 }
 
+// In-memory short TTL caches (best-effort per server instance)
+const MATCH_CACHE_TTL_MS = 5 * 60 * 1000;
+const MATCH_CACHE_MAX = 60;
+const matchInsightsCache = new Map<
+  string,
+  { expiresAt: number; value: GeminiMatchInsightsResult }
+>();
+
+const URL_VERIFY_TTL_MS = 15 * 60 * 1000;
+const URL_VERIFY_MAX = 200;
+const urlVerifyCache = new Map<string, { expiresAt: number; ok: boolean }>();
+
+function buildProfileCacheKey(profile: StudentAiProfile): string {
+  return [
+    profile.country,
+    profile.institution,
+    profile.academicLevel,
+    profile.course,
+    profile.cgpa,
+    profile.cgpaScale,
+    profile.interests,
+    profile.preferredFunding,
+  ]
+    .map((s) => (s || "").trim().toLowerCase())
+    .join("|");
+}
+
+function setBoundedCache<T>(
+  map: Map<string, T>,
+  key: string,
+  value: T,
+  max: number
+): void {
+  if (map.size >= max) {
+    const oldest = map.keys().next().value;
+    if (oldest !== undefined) map.delete(oldest);
+  }
+  map.set(key, value);
+}
+
+function isSafeExternalHostname(hostname: string): boolean {
+  const h = hostname.toLowerCase();
+  if (!h || !h.includes(".")) return false;
+  if (
+    h === "localhost" ||
+    h.endsWith(".local") ||
+    h.endsWith(".internal") ||
+    h === "metadata.google.internal" ||
+    /^127\./.test(h) ||
+    /^10\./.test(h) ||
+    /^192\.168\./.test(h) ||
+    /^169\.254\./.test(h) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
+    /^\[?::1\]?$/.test(h)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Verifies an official opportunity URL with a short HEAD check (falling back to GET).
+ * Guards against SSRF and caches results for 15 minutes.
+ */
+export async function verifyOfficialUrl(rawUrl: string): Promise<boolean> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    return false;
+  }
+  if (!isSafeExternalHostname(parsed.hostname)) {
+    return false;
+  }
+
+  const normalized = parsed.toString();
+  const cached = urlVerifyCache.get(normalized);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.ok;
+  }
+
+  let ok = false;
+  try {
+    const headRes = await fetch(normalized, {
+      method: "HEAD",
+      redirect: "follow",
+      signal: AbortSignal.timeout(2500),
+      headers: { "User-Agent": "JomveraBot/1.0 (+https://jomvera.com)" },
+    });
+    if (headRes.ok || headRes.status === 403 || headRes.status === 405) {
+      // Many gov/scholarship portals return 403/405 to HEAD requests even when live
+      ok = true;
+    } else if (headRes.status === 404 || headRes.status >= 500) {
+      ok = false;
+    } else {
+      const getRes = await fetch(normalized, {
+        method: "GET",
+        redirect: "follow",
+        signal: AbortSignal.timeout(2500),
+        headers: {
+          "User-Agent": "JomveraBot/1.0 (+https://jomvera.com)",
+          Range: "bytes=0-1024",
+        },
+      });
+      ok = getRes.ok || getRes.status === 403;
+    }
+  } catch {
+    ok = false;
+  }
+
+  setBoundedCache(
+    urlVerifyCache,
+    normalized,
+    { expiresAt: Date.now() + URL_VERIFY_TTL_MS, ok },
+    URL_VERIFY_MAX
+  );
+  return ok;
+}
+
 function parseJsonLoose<T>(raw: string): T | null {
   const cleaned = raw
     .trim()
@@ -45,7 +172,6 @@ function parseJsonLoose<T>(raw: string): T | null {
   try {
     return JSON.parse(cleaned) as T;
   } catch {
-    // Try extracting the outermost JSON object if the model added prose around it
     const firstBrace = cleaned.indexOf("{");
     const lastBrace = cleaned.lastIndexOf("}");
     if (firstBrace !== -1 && lastBrace > firstBrace) {
@@ -69,7 +195,9 @@ function extractGroundedSources(payload: GeminiPayload): GroundedSource[] {
     const uri = (chunk.web?.uri || "").trim();
     if (!uri || !/^https?:\/\//i.test(uri) || seen.has(uri)) continue;
     seen.add(uri);
-    const title = (chunk.web?.title || "").trim() || uri.replace(/^https?:\/\//i, "").split("/")[0];
+    const title =
+      (chunk.web?.title || "").trim() ||
+      uri.replace(/^https?:\/\//i, "").split("/")[0];
     out.push({ title: title.slice(0, 90), url: uri });
     if (out.length >= 6) break;
   }
@@ -77,10 +205,47 @@ function extractGroundedSources(payload: GeminiPayload): GroundedSource[] {
   return out;
 }
 
-async function callGeminiJson<T>(
+function pickBestGroundedUrl(
+  rawModelUrl: string,
+  sponsor: string,
+  title: string,
+  sources: GroundedSource[]
+): string | null {
+  // Prefer a real non-redirect grounded source URL whose title/host matches the sponsor or title
+  const keywords = `${sponsor} ${title}`
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 4);
+
+  for (const src of sources) {
+    if (/vertexaisearch\.cloud\.google\.com/i.test(src.url)) continue;
+    const hay = `${src.title} ${src.url}`.toLowerCase();
+    if (keywords.some((kw) => hay.includes(kw))) {
+      return src.url;
+    }
+  }
+
+  if (/^https?:\/\//i.test(rawModelUrl) && rawModelUrl.includes(".")) {
+    return rawModelUrl;
+  }
+
+  return null;
+}
+
+export async function callGeminiJson<T>(
   prompt: string,
-  options: { temperature?: number; useSearchGrounding?: boolean; timeoutMs?: number } = {}
-): Promise<{ data: T; model: string; sources: GroundedSource[]; grounded: boolean } | null> {
+  options: {
+    temperature?: number;
+    useSearchGrounding?: boolean;
+    timeoutMs?: number;
+    inlinePdfBase64?: string;
+  } = {}
+): Promise<{
+  data: T;
+  model: string;
+  sources: GroundedSource[];
+  grounded: boolean;
+} | null> {
   const apiKey = getGeminiApiKey();
   if (!apiKey) return null;
 
@@ -91,8 +256,18 @@ async function callGeminiJson<T>(
   for (const grounded of tryModes) {
     for (const model of getCandidateModels()) {
       try {
+        const parts: Array<Record<string, unknown>> = [{ text: prompt }];
+        if (options.inlinePdfBase64) {
+          parts.push({
+            inlineData: {
+              mimeType: "application/pdf",
+              data: options.inlinePdfBase64,
+            },
+          });
+        }
+
         const body: Record<string, unknown> = {
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          contents: [{ role: "user", parts }],
           generationConfig: grounded
             ? { temperature }
             : { temperature, responseMimeType: "application/json" },
@@ -117,7 +292,6 @@ async function callGeminiJson<T>(
         );
 
         if (!response.ok) {
-          // If grounded mode is unsupported (e.g. 400/403), break inner loop to try ungrounded JSON mode
           if (grounded && (response.status === 400 || response.status === 403)) {
             break;
           }
@@ -158,7 +332,17 @@ export interface GeminiAssistantResult {
   model: string;
 }
 
-export async function generateGeminiAssistantAnswer(params: {
+function formatConversationHistory(history?: ChatTurn[]): string {
+  if (!Array.isArray(history) || history.length === 0) return "";
+  const recent = history.slice(-6);
+  const lines = recent.map((turn) => {
+    const label = turn.role === "user" ? "Student" : "Jomvera AI";
+    return `${label}: ${turn.content.replace(/\s+/g, " ").trim().slice(0, 600)}`;
+  });
+  return ["Previous Conversation Context:", ...lines, ""].join("\n");
+}
+
+function buildAssistantPrompt(params: {
   question: string;
   profile: StudentAiProfile;
   opportunity: {
@@ -172,10 +356,10 @@ export async function generateGeminiAssistantAnswer(params: {
     verifiedSource?: boolean;
     matchScore?: number;
   } | null;
-}): Promise<GeminiAssistantResult | null> {
-  const { question, profile, opportunity } = params;
-
-  const prompt = [
+  history?: ChatTurn[];
+}): string {
+  const { question, profile, opportunity, history } = params;
+  return [
     "You are Jomvera AI — an exceptionally brilliant scholarship, grant, fellowship, internship, startup funding, and career discovery strategist for students in Nigeria and across Africa.",
     "Use Google Search when available to find real, current, high-value Nigerian and international opportunities, exact eligibility requirements, funding coverage, deadlines, documents, and winning application strategies.",
     "Be sharp, specific, encouraging, and directly tailored to the student's exact academic level, course, CGPA, institution, country, and interests.",
@@ -202,11 +386,33 @@ export async function generateGeminiAssistantAnswer(params: {
         ].join("\n")
       : "Selected Opportunity Context: Discovering the strongest Nigerian and international scholarships, grants, fellowships, internships, and startup programmes for this student.",
     "",
+    formatConversationHistory(history),
     `Student Question: ${question}`,
     "",
     'Return ONLY valid JSON with this exact shape: {"heading":"sharp clear title","bullets":["specific actionable point 1","specific actionable point 2","specific actionable point 3","specific actionable point 4","specific actionable point 5"],"tip":"one high-impact winning strategy tip"}',
-    "Provide 5 to 6 concise, deeply insightful bullet points (mention exact scholarship/grant names, realistic deadlines/timelines, GPA/document advantages, and next steps when relevant). No markdown inside JSON strings.",
-  ].join("\n");
+    "Provide 5 to 6 concise, deeply insightful bullet points (mention exact scholarship/grant names, realistic deadlines/timelines, GPA/document advantages, and next steps when relevant). Respect any follow-up instructions from the conversation context. No markdown inside JSON strings.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+export async function generateGeminiAssistantAnswer(params: {
+  question: string;
+  profile: StudentAiProfile;
+  opportunity: {
+    title?: string;
+    sponsor?: string;
+    reward?: string;
+    location?: string;
+    deadline?: string;
+    eligibility?: string[];
+    highlights?: string[];
+    verifiedSource?: boolean;
+    matchScore?: number;
+  } | null;
+  history?: ChatTurn[];
+}): Promise<GeminiAssistantResult | null> {
+  const prompt = buildAssistantPrompt(params);
 
   const result = await callGeminiJson<{
     heading?: string;
@@ -240,6 +446,131 @@ export async function generateGeminiAssistantAnswer(params: {
   };
 }
 
+/**
+ * Streams a concise plain-text progressive preview via Gemini SSE, then returns
+ * final structured JSON metadata. Falls back smoothly if SSE is unavailable.
+ */
+export async function streamGeminiAssistantResponse(
+  params: {
+    question: string;
+    profile: StudentAiProfile;
+    opportunity: {
+      title?: string;
+      sponsor?: string;
+      reward?: string;
+      location?: string;
+      deadline?: string;
+      eligibility?: string[];
+      highlights?: string[];
+      verifiedSource?: boolean;
+      matchScore?: number;
+    } | null;
+    history?: ChatTurn[];
+  },
+  onChunk: (delta: string) => void
+): Promise<GeminiAssistantResult | null> {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) return null;
+
+  const prompt = buildAssistantPrompt(params);
+  for (const model of getCandidateModels()) {
+    try {
+      const response = await fetch(
+        `${GEMINI_API_BASE}/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            tools: [{ google_search: {} }],
+            generationConfig: { temperature: 0.35 },
+          }),
+          signal: AbortSignal.timeout(22000),
+          cache: "no-store",
+        }
+      );
+
+      if (!response.ok || !response.body) {
+        continue;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let sseBuffer = "";
+      let fullText = "";
+      let lastSources: GroundedSource[] = [];
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        sseBuffer += decoder.decode(value, { stream: true });
+        const events = sseBuffer.split(/\r?\n\r?\n/);
+        sseBuffer = events.pop() || "";
+
+        for (const event of events) {
+          for (const line of event.split(/\r?\n/)) {
+            if (!line.startsWith("data:")) continue;
+            const jsonStr = line.slice(5).trim();
+            if (!jsonStr || jsonStr === "[DONE]") continue;
+            try {
+              const payload = JSON.parse(jsonStr) as GeminiPayload;
+              const chunkText = payload.candidates?.[0]?.content?.parts
+                ?.map((p) => p.text || "")
+                .join("");
+              if (chunkText) {
+                fullText += chunkText;
+                onChunk(chunkText);
+              }
+              const srcs = extractGroundedSources(payload);
+              if (srcs.length > 0) {
+                lastSources = srcs;
+              }
+            } catch {
+              // Ignore partial SSE chunk
+            }
+          }
+        }
+      }
+
+      const parsed = parseJsonLoose<{
+        heading?: string;
+        bullets?: string[];
+        tip?: string;
+      }>(fullText);
+      if (
+        parsed &&
+        typeof parsed.heading === "string" &&
+        Array.isArray(parsed.bullets) &&
+        parsed.bullets.length > 0
+      ) {
+        return {
+          heading: parsed.heading.trim().slice(0, 180),
+          bullets: parsed.bullets
+            .filter(
+              (b): b is string => typeof b === "string" && b.trim().length > 0
+            )
+            .map((b) => b.trim().slice(0, 480))
+            .slice(0, 7),
+          tip:
+            typeof parsed.tip === "string"
+              ? parsed.tip.trim().slice(0, 320)
+              : "",
+          sources: lastSources,
+          grounded: lastSources.length > 0,
+          model,
+        };
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return generateGeminiAssistantAnswer(params);
+}
+
 interface DiscoveredOpportunityRaw {
   title?: string;
   sponsor?: string;
@@ -261,6 +592,15 @@ interface GeminiMatchInsightResponse {
   }>;
   discoveredOpportunities?: DiscoveredOpportunityRaw[];
   aiNote?: string;
+}
+
+export interface GeminiMatchInsightsResult {
+  explanationById: Map<string, string>;
+  discoveredMatches: AiOpportunityMatch[];
+  aiNote: string;
+  grounded: boolean;
+  sources: GroundedSource[];
+  model: string;
 }
 
 function mapCategoryId(raw: string): PillarOneCategoryId {
@@ -286,14 +626,13 @@ function mapCategoryId(raw: string): PillarOneCategoryId {
 export async function generateGeminiMatchInsights(params: {
   profile: StudentAiProfile;
   matches: AiOpportunityMatch[];
-}): Promise<{
-  explanationById: Map<string, string>;
-  discoveredMatches: AiOpportunityMatch[];
-  aiNote: string;
-  grounded: boolean;
-  sources: GroundedSource[];
-  model: string;
-} | null> {
+}): Promise<GeminiMatchInsightsResult | null> {
+  const cacheKey = buildProfileCacheKey(params.profile);
+  const cached = matchInsightsCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+
   const topMatches = params.matches.slice(0, 6);
   if (topMatches.length === 0) return null;
 
@@ -350,136 +689,168 @@ export async function generateGeminiMatchInsights(params: {
   const existingTitles = new Set(
     params.matches.map((m) => m.opportunity.title.toLowerCase())
   );
-  const discoveredMatches: AiOpportunityMatch[] = [];
+  const discoveredRaw = Array.isArray(result.data.discoveredOpportunities)
+    ? result.data.discoveredOpportunities.slice(0, 4)
+    : [];
 
-  if (Array.isArray(result.data.discoveredOpportunities)) {
-    for (const [idx, item] of result.data.discoveredOpportunities.entries()) {
+  // Verify candidate official URLs in parallel so we drop dead/broken links
+  const resolvedUrls = await Promise.all(
+    discoveredRaw.map(async (item) => {
       const title = (item?.title || "").trim();
       const sponsor = (item?.sponsor || "").trim();
-      if (!title || !sponsor || existingTitles.has(title.toLowerCase())) {
-        continue;
-      }
-      existingTitles.add(title.toLowerCase());
-
-      const rawUrl = (item?.officialUrl || "").trim();
-      const validUrl =
-        /^https?:\/\//i.test(rawUrl) && rawUrl.includes(".") ? rawUrl : undefined;
-      const category = (item?.category || "Scholarship").trim();
-      const aiCategory = mapCategoryId(`${category} ${title}`);
-      const score = Math.max(
-        70,
-        Math.min(
-          97,
-          Math.round(typeof item?.matchScore === "number" ? item.matchScore : 86)
-        )
+      const candidate = pickBestGroundedUrl(
+        (item?.officialUrl || "").trim(),
+        sponsor,
+        title,
+        result.sources
       );
-      const reward = (item?.reward || "Funding / Award Available").trim();
-      const location = (item?.location || "Nigeria / International").trim();
-      const deadline = (item?.deadline || "Annual / Rolling Cycle").trim();
-      const eligibility = Array.isArray(item?.eligibility)
-        ? item.eligibility
-            .filter((e): e is string => typeof e === "string" && e.trim().length > 0)
-            .map((e) => e.trim())
-            .slice(0, 4)
-        : [`Open to qualified ${params.profile.country || "African"} students`];
+      if (!candidate) return { url: undefined, verified: false };
+      const reachable = await verifyOfficialUrl(candidate);
+      return reachable
+        ? { url: candidate, verified: true }
+        : { url: undefined, verified: false };
+    })
+  );
 
-      discoveredMatches.push({
-        opportunity: {
-          id: `gemini-live-${Date.now().toString(36)}-${idx}`,
-          emoji: aiCategory === "scholarships" ? "🎓" : aiCategory === "internships_graduate" ? "💼" : aiCategory === "entrepreneurship_startups" ? "🚀" : aiCategory === "competitions_innovation" ? "🏆" : "🌍",
-          title: title.slice(0, 140),
-          shortTitle: title.slice(0, 42),
-          pillar:
-            aiCategory === "internships_graduate" || aiCategory === "career_development"
-              ? "careers"
-              : aiCategory === "entrepreneurship_startups" || aiCategory === "competitions_innovation"
-                ? "earnings"
-                : "education",
-          aiCategory,
-          categoryLabel: category.slice(0, 48),
-          reward: reward.slice(0, 120),
-          location: location.slice(0, 120),
-          sponsor: sponsor.slice(0, 120),
-          deadline: deadline.slice(0, 100),
-          summary: (
-            item?.summary ||
-            `${title} by ${sponsor}, matched specifically for your ${params.profile.academicLevel} ${params.profile.course || "academic"} profile.`
-          ).slice(0, 420),
-          highlights: [
-            `Award / Coverage: ${reward}`,
-            `Location: ${location}`,
-            `Matched for ${params.profile.course || params.profile.interests || "your profile"}`,
-          ],
-          eligibility,
-          tags: [category, params.profile.country || "Africa", "Gemini AI Live"],
-          sourceName: sponsor.slice(0, 100),
-          sourceUrl: validUrl,
-          verifiedSource: Boolean(validUrl && result.grounded),
-          featured: true,
-        },
-        matchScore: score,
-        sourceType: validUrl && result.grounded ? "verified" : "ai_recommendation",
-        eligibilityExplanation: (
-          item?.explanation ||
-          `Strong ${score}% live match for a ${params.profile.academicLevel} ${params.profile.course || "student"} in ${params.profile.country || "Nigeria"}.`
-        ).slice(0, 320),
-        criteria: [
-          {
-            id: "academic",
-            label: "Academic eligibility",
-            status: "match",
-            detail: `Tailored for ${params.profile.academicLevel} applicants.`,
-            score: Math.round(score * 0.18),
-            maxScore: 18,
-          },
-          {
-            id: "nationality",
-            label: "Nationality & residency",
-            status: "match",
-            detail: `Targets ${params.profile.country || "African"} / eligible applicants.`,
-            score: Math.round(score * 0.18),
-            maxScore: 18,
-          },
-          {
-            id: "course",
-            label: "Course & interest fit",
-            status: "match",
-            detail: `Aligned with ${params.profile.course || params.profile.interests || "your profile"}.`,
-            score: Math.round(score * 0.22),
-            maxScore: 22,
-          },
-          {
-            id: "cgpa",
-            label: "Minimum CGPA check",
-            status: params.profile.cgpa ? "match" : "check",
-            detail: params.profile.cgpa
-              ? `Competitive with ${params.profile.cgpa}/${params.profile.cgpaScale} CGPA.`
-              : "Add your CGPA for sharper ranking.",
-            score: Math.round(score * 0.16),
-            maxScore: 16,
-          },
-          {
-            id: "deadline",
-            label: "Application deadline",
-            status: "match",
-            detail: deadline,
-            score: Math.round(score * 0.1),
-            maxScore: 10,
-          },
-          {
-            id: "funding",
-            label: "Funding coverage & benefits",
-            status: "match",
-            detail: reward,
-            score: Math.round(score * 0.16),
-            maxScore: 16,
-          },
-        ],
-      });
+  const discoveredMatches: AiOpportunityMatch[] = [];
+
+  for (const [idx, item] of discoveredRaw.entries()) {
+    const title = (item?.title || "").trim();
+    const sponsor = (item?.sponsor || "").trim();
+    if (!title || !sponsor || existingTitles.has(title.toLowerCase())) {
+      continue;
     }
+    existingTitles.add(title.toLowerCase());
+
+    const urlInfo = resolvedUrls[idx];
+    const category = (item?.category || "Scholarship").trim();
+    const aiCategory = mapCategoryId(`${category} ${title}`);
+    const score = Math.max(
+      70,
+      Math.min(
+        97,
+        Math.round(typeof item?.matchScore === "number" ? item.matchScore : 86)
+      )
+    );
+    const reward = (item?.reward || "Funding / Award Available").trim();
+    const location = (item?.location || "Nigeria / International").trim();
+    const deadline = (item?.deadline || "Annual / Rolling Cycle").trim();
+    const eligibility = Array.isArray(item?.eligibility)
+      ? item.eligibility
+          .filter((e): e is string => typeof e === "string" && e.trim().length > 0)
+          .map((e) => e.trim())
+          .slice(0, 4)
+      : [`Open to qualified ${params.profile.country || "African"} students`];
+
+    const isVerified = Boolean(urlInfo.url && urlInfo.verified && result.grounded);
+
+    discoveredMatches.push({
+      opportunity: {
+        id: `gemini-live-${Date.now().toString(36)}-${idx}`,
+        emoji:
+          aiCategory === "scholarships"
+            ? "🎓"
+            : aiCategory === "internships_graduate"
+              ? "💼"
+              : aiCategory === "entrepreneurship_startups"
+                ? "🚀"
+                : aiCategory === "competitions_innovation"
+                  ? "🏆"
+                  : "🌍",
+        title: title.slice(0, 140),
+        shortTitle: title.slice(0, 42),
+        pillar:
+          aiCategory === "internships_graduate" ||
+          aiCategory === "career_development"
+            ? "careers"
+            : aiCategory === "entrepreneurship_startups" ||
+                aiCategory === "competitions_innovation"
+              ? "earnings"
+              : "education",
+        aiCategory,
+        categoryLabel: category.slice(0, 48),
+        reward: reward.slice(0, 120),
+        location: location.slice(0, 120),
+        sponsor: sponsor.slice(0, 120),
+        deadline: deadline.slice(0, 100),
+        summary: (
+          item?.summary ||
+          `${title} by ${sponsor}, matched specifically for your ${params.profile.academicLevel} ${params.profile.course || "academic"} profile.`
+        ).slice(0, 420),
+        highlights: [
+          `Award / Coverage: ${reward}`,
+          `Location: ${location}`,
+          `Matched for ${params.profile.course || params.profile.interests || "your profile"}`,
+        ],
+        eligibility,
+        tags: [category, params.profile.country || "Africa", "Gemini AI Live"],
+        sourceName: sponsor.slice(0, 100),
+        sourceUrl: urlInfo.url,
+        verifiedSource: isVerified,
+        featured: true,
+      },
+      matchScore: score,
+      sourceType: isVerified ? "verified" : "ai_recommendation",
+      eligibilityExplanation: (
+        item?.explanation ||
+        `Strong ${score}% live match for a ${params.profile.academicLevel} ${params.profile.course || "student"} in ${params.profile.country || "Nigeria"}.`
+      ).slice(0, 320),
+      criteria: [
+        {
+          id: "academic",
+          label: "Academic eligibility",
+          status: "match",
+          detail: `Tailored for ${params.profile.academicLevel} applicants.`,
+          score: Math.round(score * 0.18),
+          maxScore: 18,
+        },
+        {
+          id: "nationality",
+          label: "Nationality & residency",
+          status: "match",
+          detail: `Targets ${params.profile.country || "African"} / eligible applicants.`,
+          score: Math.round(score * 0.18),
+          maxScore: 18,
+        },
+        {
+          id: "course",
+          label: "Course & interest fit",
+          status: "match",
+          detail: `Aligned with ${params.profile.course || params.profile.interests || "your profile"}.`,
+          score: Math.round(score * 0.22),
+          maxScore: 22,
+        },
+        {
+          id: "cgpa",
+          label: "Minimum CGPA check",
+          status: params.profile.cgpa ? "match" : "check",
+          detail: params.profile.cgpa
+            ? `Competitive with ${params.profile.cgpa}/${params.profile.cgpaScale} CGPA.`
+            : "Add your CGPA for sharper ranking.",
+          score: Math.round(score * 0.16),
+          maxScore: 16,
+        },
+        {
+          id: "deadline",
+          label: "Application deadline",
+          status: "match",
+          detail: deadline,
+          score: Math.round(score * 0.1),
+          maxScore: 10,
+        },
+        {
+          id: "funding",
+          label: "Funding coverage & benefits",
+          status: "match",
+          detail: reward,
+          score: Math.round(score * 0.16),
+          maxScore: 16,
+        },
+      ],
+    });
   }
 
-  return {
+  const output: GeminiMatchInsightsResult = {
     explanationById,
     discoveredMatches,
     aiNote:
@@ -489,5 +860,154 @@ export async function generateGeminiMatchInsights(params: {
     grounded: result.grounded,
     sources: result.sources,
     model: result.model,
+  };
+
+  setBoundedCache(
+    matchInsightsCache,
+    cacheKey,
+    { expiresAt: Date.now() + MATCH_CACHE_TTL_MS, value: output },
+    MATCH_CACHE_MAX
+  );
+
+  return output;
+}
+
+export interface DocumentReviewResult {
+  overallScore: number;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  keywordGaps: string[];
+  rewrittenSample: string;
+  poweredBy: "gemini" | "builtin";
+}
+
+export async function reviewStudentDocumentWithGemini(params: {
+  docType: "cv" | "statement";
+  text?: string;
+  pdfBase64?: string;
+  targetOpportunity?: string;
+  profile: StudentAiProfile;
+}): Promise<DocumentReviewResult | null> {
+  const prompt = [
+    `You are Jomvera AI, an elite scholarship & career reviewer evaluating a student's ${params.docType === "cv" ? "Academic CV / Resume" : "Personal Statement / Statement of Purpose"}.`,
+    params.targetOpportunity
+      ? `Target Opportunity: ${params.targetOpportunity}`
+      : "Target Opportunity: Competitive Nigerian and international scholarships, grants & fellowships.",
+    `Student Profile: ${params.profile.academicLevel}, ${params.profile.course || "General"} at ${params.profile.institution || params.profile.country}, CGPA ${params.profile.cgpa || "N/A"}/${params.profile.cgpaScale}, interests: ${params.profile.interests || "N/A"}.`,
+    params.text
+      ? `\nDocument Text:\n${params.text.slice(0, 9000)}`
+      : "\nReview the attached PDF document carefully.",
+    "",
+    'Return ONLY valid JSON: {"overallScore":78,"summary":"2 crisp sentences","strengths":["strength 1","strength 2","strength 3"],"improvements":["specific fix 1","specific fix 2","specific fix 3","specific fix 4"],"keywordGaps":["keyword 1","keyword 2","keyword 3"],"rewrittenSample":"one upgraded high-impact paragraph or 3 rewritten CV bullet lines"}',
+    "Score realistically out of 100. Give concrete, sharp rewrites with measurable impact verbs.",
+  ].join("\n");
+
+  const result = await callGeminiJson<{
+    overallScore?: number;
+    summary?: string;
+    strengths?: string[];
+    improvements?: string[];
+    keywordGaps?: string[];
+    rewrittenSample?: string;
+  }>(prompt, {
+    temperature: 0.3,
+    useSearchGrounding: false,
+    timeoutMs: 22000,
+    inlinePdfBase64: params.pdfBase64,
+  });
+
+  if (!result?.data || typeof result.data.overallScore !== "number") {
+    return null;
+  }
+
+  return {
+    overallScore: Math.max(
+      20,
+      Math.min(100, Math.round(result.data.overallScore))
+    ),
+    summary: (result.data.summary || "").trim().slice(0, 360),
+    strengths: Array.isArray(result.data.strengths)
+      ? result.data.strengths.filter((s) => typeof s === "string").slice(0, 5)
+      : [],
+    improvements: Array.isArray(result.data.improvements)
+      ? result.data.improvements
+          .filter((s) => typeof s === "string")
+          .slice(0, 6)
+      : [],
+    keywordGaps: Array.isArray(result.data.keywordGaps)
+      ? result.data.keywordGaps.filter((s) => typeof s === "string").slice(0, 6)
+      : [],
+    rewrittenSample: (result.data.rewrittenSample || "").trim().slice(0, 1400),
+    poweredBy: "gemini",
+  };
+}
+
+export interface DraftDocumentResult {
+  kind: "sop" | "referee_email";
+  subject: string;
+  body: string;
+  tips: string[];
+  poweredBy: "gemini" | "builtin";
+}
+
+export async function draftApplicationDocumentWithGemini(params: {
+  kind: "sop" | "referee_email";
+  profile: StudentAiProfile;
+  opportunity: {
+    title: string;
+    sponsor: string;
+    reward?: string;
+    deadline?: string;
+    eligibility?: string[];
+  };
+  extraNotes?: string;
+}): Promise<DraftDocumentResult | null> {
+  const isSop = params.kind === "sop";
+  const prompt = [
+    isSop
+      ? `Draft a compelling, authentic 320-420 word Statement of Purpose (SOP) tailored specifically for ${params.opportunity.title} sponsored by ${params.opportunity.sponsor}.`
+      : `Draft a polite, professional, ready-to-send Referee Recommendation Request Email a student can send to a university lecturer or supervisor for ${params.opportunity.title} (${params.opportunity.sponsor}).`,
+    `Student Profile: ${params.profile.country}, ${params.profile.institution || "[University Name]"}, ${params.profile.academicLevel}, ${params.profile.course || "[Course]"}, CGPA ${params.profile.cgpa ? `${params.profile.cgpa}/${params.profile.cgpaScale}` : "[CGPA]"}, interests: ${params.profile.interests || "leadership, innovation, community impact"}.`,
+    `Opportunity Reward: ${params.opportunity.reward || "Funding/Scholarship"} | Deadline: ${params.opportunity.deadline || "Upcoming deadline"}.`,
+    params.opportunity.eligibility?.length
+      ? `Eligibility Highlights: ${params.opportunity.eligibility.slice(0, 3).join("; ")}`
+      : "",
+    params.extraNotes ? `Student Extra Notes: ${params.extraNotes.slice(0, 400)}` : "",
+    'Return ONLY valid JSON: {"subject":"title or email subject line","body":"full polished draft text with clean paragraph breaks (\\n\\n)","tips":["quick personalization tip 1","tip 2","tip 3"]}',
+    "Use realistic brackets like [Your Full Name] or [Lecturer Name] where missing. No markdown bolding/headers.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const result = await callGeminiJson<{
+    subject?: string;
+    body?: string;
+    tips?: string[];
+  }>(prompt, {
+    temperature: 0.45,
+    useSearchGrounding: false,
+    timeoutMs: 20000,
+  });
+
+  if (!result?.data?.body || typeof result.data.body !== "string") {
+    return null;
+  }
+
+  return {
+    kind: params.kind,
+    subject: (
+      result.data.subject ||
+      (isSop
+        ? `Statement of Purpose — ${params.opportunity.title}`
+        : `Reference Letter Request — ${params.opportunity.title}`)
+    )
+      .trim()
+      .slice(0, 180),
+    body: result.data.body.trim().slice(0, 4500),
+    tips: Array.isArray(result.data.tips)
+      ? result.data.tips.filter((t) => typeof t === "string").slice(0, 4)
+      : [],
+    poweredBy: "gemini",
   };
 }

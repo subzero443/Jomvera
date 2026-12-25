@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ACADEMIC_LEVEL_OPTIONS,
   EXAMPLE_STUDENT_AI_PROFILE,
@@ -19,6 +19,11 @@ import {
   OpportunityAnswerBanner,
   OpportunityLogoTile,
 } from "@/components/jomvera/OpportunityBrandVisual";
+import {
+  CvStatementReviewModal,
+  DraftDocumentModal,
+} from "@/components/jomvera/AiToolsModals";
+import { exportOpportunityChecklistPdf } from "@/lib/opportunities/export-checklist-pdf";
 import type { OpportunityItem } from "@/lib/jomvera-data";
 import { socialStore } from "@/lib/jomvera-store";
 import {
@@ -45,6 +50,11 @@ import {
   FileText,
   Search,
   Target,
+  Copy,
+  Check,
+  Download,
+  Mail,
+  Share2,
 } from "lucide-react";
 
 interface JomveraAiOpportunityPanelProps {
@@ -122,26 +132,98 @@ export default function JomveraAiOpportunityPanel({
 
   // Deadline Tracking & Reminders (persisted locally for every student)
   const [reminders, setReminders] = useState<
-    Array<{ id: string; title: string; deadline: string; url?: string }>
+    Array<{
+      id: string;
+      title: string;
+      deadline: string;
+      url?: string;
+      deadlineAt?: string | null;
+    }>
   >(() => {
     if (typeof window === "undefined") return [];
     try {
       const raw = window.localStorage.getItem("jomvera_deadline_reminders_v1");
-      return raw ? (JSON.parse(raw) as Array<{ id: string; title: string; deadline: string; url?: string }>) : [];
+      return raw
+        ? (JSON.parse(raw) as Array<{
+            id: string;
+            title: string;
+            deadline: string;
+            url?: string;
+            deadlineAt?: string | null;
+          }>)
+        : [];
     } catch {
       return [];
     }
   });
   const [showRemindersDrawer, setShowRemindersDrawer] = useState(false);
+  const [cloudSynced, setCloudSynced] = useState(false);
+
+  // Sync saved AI profile & deadline reminders with Supabase when logged in
+  useEffect(() => {
+    let active = true;
+    const syncState = async () => {
+      try {
+        const res = await fetch("/api/opportunities/ai-state", {
+          cache: "no-store",
+        });
+        if (!res.ok || !active) return;
+        const data = (await res.json().catch(() => null)) as {
+          authenticated?: boolean;
+          cloudReady?: boolean;
+          profile?: StudentAiProfile | null;
+          reminders?: Array<{
+            id: string;
+            title: string;
+            deadline: string;
+            sourceUrl?: string | null;
+            deadlineAt?: string | null;
+          }>;
+        } | null;
+        if (!active || !data?.authenticated || !data?.cloudReady) return;
+        setCloudSynced(true);
+        if (data.profile && (data.profile.course || data.profile.institution)) {
+          setProfile(data.profile);
+          socialStore.saveAiOppProfile(data.profile);
+        }
+        if (Array.isArray(data.reminders) && data.reminders.length > 0) {
+          const mapped = data.reminders.map((r) => ({
+            id: r.id,
+            title: r.title,
+            deadline: r.deadline,
+            url: r.sourceUrl || undefined,
+            deadlineAt: r.deadlineAt || null,
+          }));
+          setReminders(mapped);
+          try {
+            window.localStorage.setItem(
+              "jomvera_deadline_reminders_v1",
+              JSON.stringify(mapped)
+            );
+          } catch {
+            // Ignore storage errors
+          }
+        }
+      } catch {
+        // Stay on localStorage silently
+      }
+    };
+    void syncState();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleDeadlineReminder = (opp: {
     id: string;
     title: string;
     deadline: string;
     sourceUrl?: string;
+    sponsor?: string;
+    deadlineAt?: string | null;
   }) => {
+    const exists = reminders.some((r) => r.id === opp.id);
     setReminders((prev) => {
-      const exists = prev.some((r) => r.id === opp.id);
       const next = exists
         ? prev.filter((r) => r.id !== opp.id)
         : [
@@ -150,6 +232,7 @@ export default function JomveraAiOpportunityPanel({
               title: opp.title,
               deadline: opp.deadline,
               url: opp.sourceUrl,
+              deadlineAt: opp.deadlineAt || null,
             },
             ...prev,
           ];
@@ -163,7 +246,44 @@ export default function JomveraAiOpportunityPanel({
       }
       return next;
     });
+
+    if (cloudSynced) {
+      if (exists) {
+        void fetch(
+          `/api/opportunities/ai-state?opportunityId=${encodeURIComponent(opp.id)}`,
+          { method: "DELETE" }
+        ).catch(() => {});
+      } else {
+        void fetch("/api/opportunities/ai-state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: opp.id,
+            title: opp.title,
+            sponsor: opp.sponsor || "",
+            deadline: opp.deadline,
+            deadlineAt: opp.deadlineAt || null,
+            sourceUrl: opp.sourceUrl || null,
+          }),
+        }).catch(() => {});
+      }
+    }
   };
+
+  // Modal & Utility States
+  const [showCvReviewer, setShowCvReviewer] = useState(false);
+  const [draftState, setDraftState] = useState<{
+    match: AiOpportunityMatch;
+    kind: "sop" | "referee_email";
+  } | null>(null);
+  const [copiedAnswer, setCopiedAnswer] = useState(false);
+  const [sharingOppId, setSharingOppId] = useState<string | null>(null);
+  const [sharedOppIds, setSharedOppIds] = useState<Record<string, boolean>>({});
+  const [shareToast, setShareToast] = useState<string>("");
+  const [streamStep, setStreamStep] = useState<string>("");
+  const [chatHistory, setChatHistory] = useState<
+    Array<{ role: "user" | "assistant"; content: string }>
+  >([]);
 
   // Interactive Ask Jomvera AI Assistant
   const [assistantQuestion, setAssistantQuestion] = useState("");
@@ -227,6 +347,13 @@ export default function JomveraAiOpportunityPanel({
     setError("");
     setLoading(true);
     socialStore.saveAiOppProfile(activeProfile);
+    if (cloudSynced) {
+      void fetch("/api/opportunities/ai-state", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(activeProfile),
+      }).catch(() => {});
+    }
 
     try {
       const res = await fetch("/api/opportunities/ai-match", {
@@ -299,13 +426,15 @@ export default function JomveraAiOpportunityPanel({
 
     setAssistantError("");
     setAssistantLoading(true);
+    setStreamStep("Searching live opportunities...");
     try {
-      const res = await fetch("/api/opportunities/ai-assistant", {
+      const res = await fetch("/api/opportunities/ai-assistant?stream=1", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: q,
           profile,
+          history: chatHistory.slice(-6),
           opportunity: target
             ? {
                 title: target.opportunity.title,
@@ -322,16 +451,75 @@ export default function JomveraAiOpportunityPanel({
             : null,
         }),
       });
-      const data = await res.json();
       if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
         throw new Error(
-          data.error || "Unable to get a response from Jomvera AI."
+          errData.error || "Unable to get a response from Jomvera AI."
         );
       }
+
+      let data: Record<string, unknown> | null = null;
+      const ctype = res.headers.get("content-type") || "";
+      if (ctype.includes("text/event-stream") && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split(/\r?\n\r?\n/);
+          buffer = parts.pop() || "";
+          for (const part of parts) {
+            for (const line of part.split(/\r?\n/)) {
+              if (!line.startsWith("data:")) continue;
+              try {
+                const evt = JSON.parse(line.slice(5).trim()) as {
+                  type?: string;
+                  chunks?: number;
+                  payload?: Record<string, unknown>;
+                  error?: string;
+                };
+                if (evt.type === "progress") {
+                  setStreamStep(
+                    `Drafting tailored answer (${evt.chunks || 1} chunks)...`
+                  );
+                } else if (evt.type === "final" && evt.payload) {
+                  data = evt.payload;
+                } else if (evt.type === "error") {
+                  throw new Error(evt.error || "Streaming error.");
+                }
+              } catch (parseErr) {
+                if (
+                  parseErr instanceof Error &&
+                  parseErr.message !== "Streaming error." &&
+                  /JSON/i.test(parseErr.message)
+                ) {
+                  continue;
+                }
+                throw parseErr;
+              }
+            }
+          }
+        }
+      } else {
+        data = (await res.json()) as Record<string, unknown>;
+      }
+
+      if (!data) {
+        throw new Error("Unable to get a response from Jomvera AI.");
+      }
+
+      const headingStr =
+        typeof data.heading === "string" ? data.heading : "Jomvera AI Guidance";
+      const bulletsArr = Array.isArray(data.bullets)
+        ? (data.bullets as string[])
+        : [];
+      const tipStr = typeof data.tip === "string" ? data.tip : "";
       const sources = Array.isArray(data.sources)
         ? (data.sources as Array<{ title: string; url: string }>)
         : [];
-      const askedProviderDomain = matchKnownProviderDomain(q, data.heading);
+      const askedProviderDomain = matchKnownProviderDomain(q, headingStr);
       const targetProviderDomain = target
         ? matchKnownProviderDomain(
             target.opportunity.sponsor,
@@ -355,7 +543,7 @@ export default function JomveraAiOpportunityPanel({
               sources,
             })
           : resolveOpportunityVisual({
-              title: data.heading || q,
+              title: headingStr || q,
               sourceUrl: askedProviderDomain
                 ? `https://${askedProviderDomain}`
                 : undefined,
@@ -365,13 +553,17 @@ export default function JomveraAiOpportunityPanel({
             });
 
       setAssistantAnswer({
-        question: data.question || q,
-        heading: data.heading || "Jomvera AI Guidance",
-        bullets: Array.isArray(data.bullets) ? data.bullets : [],
-        tip: typeof data.tip === "string" ? data.tip : "",
+        question: typeof data.question === "string" ? data.question : q,
+        heading: headingStr,
+        bullets: bulletsArr,
+        tip: tipStr,
         opportunityTitle: askedDifferentProvider
-          ? data.heading || q
-          : data.opportunityTitle || target?.opportunity.title || null,
+          ? headingStr || q
+          : (typeof data.opportunityTitle === "string"
+              ? data.opportunityTitle
+              : null) ||
+            target?.opportunity.title ||
+            null,
         opportunityVisual: resolvedVisual,
         opportunitySponsor: askedDifferentProvider
           ? null
@@ -383,6 +575,18 @@ export default function JomveraAiOpportunityPanel({
         grounded: Boolean(data.grounded),
         sources,
       });
+
+      setChatHistory((prev) =>
+        [
+          ...prev,
+          { role: "user" as const, content: q },
+          {
+            role: "assistant" as const,
+            content: `${headingStr}: ${bulletsArr.slice(0, 3).join(" | ")}`,
+          },
+        ].slice(-8)
+      );
+      setAssistantQuestion("");
     } catch (err: unknown) {
       setAssistantError(
         err instanceof Error
@@ -391,6 +595,74 @@ export default function JomveraAiOpportunityPanel({
       );
     } finally {
       setAssistantLoading(false);
+      setStreamStep("");
+    }
+  };
+
+  const handleCopyAssistantAnswer = async () => {
+    if (!assistantAnswer) return;
+    const text = [
+      assistantAnswer.heading,
+      ...assistantAnswer.bullets.map((b) => `• ${b}`),
+      assistantAnswer.tip ? `Tip: ${assistantAnswer.tip}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedAnswer(true);
+      setTimeout(() => setCopiedAnswer(false), 1800);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
+  const handleShareToFeed = async (match: AiOpportunityMatch) => {
+    const opp = match.opportunity;
+    setSharingOppId(opp.id);
+    setShareToast("");
+    const official = resolveOfficialSiteUrl({
+      sourceUrl: opp.sourceUrl,
+      title: opp.title,
+      sponsor: opp.sponsor,
+    });
+    const content = [
+      `Opportunity Drop: ${opp.title}`,
+      `Provider: ${opp.sponsor}`,
+      `Funding: ${opp.reward} · Deadline: ${opp.deadline}`,
+      official?.isDirect ? `Apply: ${official.url}` : "",
+      `Found with Jomvera AI (${match.matchScore}% match) #Scholarships #JomveraAI`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    try {
+      const res = await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content,
+          content_type: "text",
+          media_items: [],
+        }),
+      });
+      if (res.status === 401) {
+        setShareToast("Sign in to share this scholarship to the Jomvera Feed.");
+        return;
+      }
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(d.error || "Unable to share right now.");
+      }
+      setSharedOppIds((prev) => ({ ...prev, [opp.id]: true }));
+      setShareToast(`Shared "${opp.shortTitle || opp.title}" to the Jomvera Feed!`);
+      setTimeout(() => setShareToast(""), 3500);
+    } catch (err: unknown) {
+      setShareToast(
+        err instanceof Error ? err.message : "Unable to share right now."
+      );
+    } finally {
+      setSharingOppId(null);
     }
   };
 
@@ -518,12 +790,9 @@ export default function JomveraAiOpportunityPanel({
             {
               id: "cv",
               icon: FileText,
-              label: "CV & personal statement help",
-              hint: "Draft winning essays",
-              onClick: () => {
-                void askJomveraAi("Help me draft strong CV bullet points and a personal statement outline for scholarship applications.");
-                document.getElementById("jomvera-ai-assistant")?.scrollIntoView({ behavior: "smooth", block: "center" });
-              },
+              label: "CV & personal statement review",
+              hint: "Upload PDF or paste text",
+              onClick: () => setShowCvReviewer(true),
             },
             {
               id: "careers",
@@ -938,6 +1207,13 @@ export default function JomveraAiOpportunityPanel({
           </button>
         </form>
 
+        {assistantLoading && streamStep && (
+          <p className="mt-2.5 flex items-center gap-2 rounded-xl border border-amber-200/80 bg-white px-3.5 py-2 text-[11px] font-bold text-neutral-700">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E5A00D]" />
+            <span>{streamStep}</span>
+          </p>
+        )}
+
         {assistantError && (
           <p
             role="alert"
@@ -945,6 +1221,24 @@ export default function JomveraAiOpportunityPanel({
           >
             {assistantError}
           </p>
+        )}
+
+        {chatHistory.length > 2 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/60 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-neutral-600">
+            <span>
+              Multi-turn chat active ({Math.floor(chatHistory.length / 2)} turns) — ask a follow-up!
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setChatHistory([]);
+                setAssistantAnswer(null);
+              }}
+              className="cursor-pointer font-extrabold text-[#A36D00] hover:underline"
+            >
+              New chat
+            </button>
+          </div>
         )}
 
         {assistantAnswer && (
@@ -971,13 +1265,30 @@ export default function JomveraAiOpportunityPanel({
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => setAssistantAnswer(null)}
-                className="shrink-0 cursor-pointer text-[10px] font-bold text-neutral-500 hover:text-neutral-950"
-              >
-                Clear
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyAssistantAnswer()}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-1 text-[10px] font-bold text-neutral-700 hover:border-neutral-950"
+                >
+                  {copiedAnswer ? (
+                    <Check className="h-3 w-3 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                  <span>{copiedAnswer ? "Copied" : "Copy"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAssistantAnswer(null);
+                    setChatHistory([]);
+                  }}
+                  className="cursor-pointer text-[10px] font-bold text-neutral-500 hover:text-neutral-950"
+                >
+                  Clear
+                </button>
+              </div>
             </div>
             <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-neutral-700">
               {assistantAnswer.bullets.map((bullet) => (
@@ -1296,7 +1607,9 @@ export default function JomveraAiOpportunityPanel({
                                   toggleDeadlineReminder({
                                     id: opp.id,
                                     title: opp.title,
+                                    sponsor: opp.sponsor,
                                     deadline: opp.deadline,
+                                    deadlineAt: opp.deadlineAt,
                                     sourceUrl: opp.sourceUrl,
                                   })
                                 }
@@ -1356,6 +1669,61 @@ export default function JomveraAiOpportunityPanel({
                           <span>Ask Jomvera AI</span>
                         </button>
 
+                        {/* Quick AI Toolkit: SOP, Referee Email, Checklist PDF & Share */}
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDraftState({ match, kind: "sop" })
+                            }
+                            className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-neutral-200 bg-[#FAFAF8] px-2 py-1.5 text-[10.5px] font-bold text-neutral-800 hover:border-neutral-950"
+                          >
+                            <FileText className="h-3 w-3 text-[#E5A00D]" />
+                            <span>Draft SOP</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDraftState({ match, kind: "referee_email" })
+                            }
+                            className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-neutral-200 bg-[#FAFAF8] px-2 py-1.5 text-[10.5px] font-bold text-neutral-800 hover:border-neutral-950"
+                          >
+                            <Mail className="h-3 w-3 text-[#E5A00D]" />
+                            <span>Referee Email</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void exportOpportunityChecklistPdf(match, profile)
+                            }
+                            className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-neutral-200 bg-[#FAFAF8] px-2 py-1.5 text-[10.5px] font-bold text-neutral-800 hover:border-neutral-950"
+                          >
+                            <Download className="h-3 w-3 text-[#E5A00D]" />
+                            <span>Checklist PDF</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={sharingOppId === opp.id}
+                            onClick={() => void handleShareToFeed(match)}
+                            className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[10.5px] font-bold transition ${
+                              sharedOppIds[opp.id]
+                                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                                : "border-neutral-200 bg-[#FAFAF8] text-neutral-800 hover:border-[#FCBC0C]"
+                            }`}
+                          >
+                            {sharingOppId === opp.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : sharedOppIds[opp.id] ? (
+                              <Check className="h-3 w-3" />
+                            ) : (
+                              <Share2 className="h-3 w-3 text-[#E5A00D]" />
+                            )}
+                            <span>
+                              {sharedOppIds[opp.id] ? "Shared!" : "Share"}
+                            </span>
+                          </button>
+                        </div>
+
                         <button
                           type="button"
                           onClick={() => toggleExpand(opp.id)}
@@ -1414,6 +1782,30 @@ export default function JomveraAiOpportunityPanel({
           )}
         </div>
       )}
+
+      {shareToast && (
+        <div
+          role="status"
+          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-[#FCBC0C] shadow-lg"
+        >
+          {shareToast}
+        </div>
+      )}
+
+      <CvStatementReviewModal
+        open={showCvReviewer}
+        onClose={() => setShowCvReviewer(false)}
+        profile={profile}
+        defaultTargetTitle={activeAssistantMatch?.opportunity.title}
+      />
+
+      <DraftDocumentModal
+        key={`${draftState?.match.opportunity.id || ""}-${draftState?.kind || "sop"}`}
+        match={draftState?.match || null}
+        initialKind={draftState?.kind || "sop"}
+        profile={profile}
+        onClose={() => setDraftState(null)}
+      />
     </section>
   );
 }

@@ -4,7 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import {
   isWebPushReady,
   sendPushBroadcast,
+  sendPushToUser,
 } from "@/lib/notifications/web-push-sender";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type EngagementSlot = "9am" | "2pm" | "5pm" | "7pm" | "10pm" | "opps";
 
@@ -198,6 +200,76 @@ async function runEngagementPush(request: NextRequest) {
         title: copy.title,
         body: copy.body,
         ...result,
+      });
+    }
+
+    // Real 7-day & 48-hour saved scholarship deadline reminder alerts (?mode=deadlines)
+    if (slotParam === "deadlines") {
+      const admin = createAdminClient();
+      const nowMs = Date.now();
+      const sevenDaysIso = new Date(
+        nowMs + 7 * 24 * 60 * 60 * 1000
+      ).toISOString();
+      const { data: dueRows, error } = await admin
+        .from("student_ai_reminders")
+        .select(
+          "id, user_id, title, deadline, deadline_at, notified_7d, notified_48h"
+        )
+        .not("deadline_at", "is", null)
+        .gt("deadline_at", now.toISOString())
+        .lte("deadline_at", sevenDaysIso)
+        .limit(200);
+
+      if (error) {
+        return NextResponse.json({
+          success: false,
+          mode: "deadlines",
+          missingTable: /does not exist|schema cache/i.test(
+            error.message || ""
+          ),
+          error: error.message,
+        });
+      }
+
+      let alertsSent = 0;
+      for (const row of dueRows || []) {
+        const msLeft = new Date(row.deadline_at).getTime() - nowMs;
+        const hoursLeft = msLeft / (1000 * 60 * 60);
+
+        if (hoursLeft <= 48 && !row.notified_48h) {
+          const pushRes = await sendPushToUser(row.user_id, {
+            title: "48h Deadline Alert ⏰",
+            body: `${row.title} closes soon (${row.deadline}). Submit early on the official portal!`,
+            url: "/opportunities",
+            tag: `jomvera-deadline-48h-${row.id}`,
+            topic: "opportunities",
+          });
+          alertsSent += pushRes.sent;
+          await admin
+            .from("student_ai_reminders")
+            .update({ notified_48h: true, notified_7d: true })
+            .eq("id", row.id);
+        } else if (hoursLeft <= 24 * 7 && !row.notified_7d) {
+          const pushRes = await sendPushToUser(row.user_id, {
+            title: "7-Day Scholarship Reminder 🎓",
+            body: `${row.title} closes in about ${Math.max(2, Math.ceil(hoursLeft / 24))} days. Finalize your CV & SOP on Jomvera AI!`,
+            url: "/opportunities",
+            tag: `jomvera-deadline-7d-${row.id}`,
+            topic: "opportunities",
+          });
+          alertsSent += pushRes.sent;
+          await admin
+            .from("student_ai_reminders")
+            .update({ notified_7d: true })
+            .eq("id", row.id);
+        }
+      }
+
+      return NextResponse.json({
+        success: true,
+        mode: "deadlines",
+        checked: (dueRows || []).length,
+        alertsSent,
       });
     }
 

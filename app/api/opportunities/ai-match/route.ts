@@ -6,6 +6,7 @@ import {
   type StudentAiProfile,
 } from "@/lib/opportunities/ai-matcher";
 import { generateGeminiMatchInsights } from "@/lib/opportunities/gemini-client";
+import { logAiDemandEvent } from "@/lib/opportunities/ai-analytics";
 import type { OpportunityItem } from "@/lib/jomvera-data";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
@@ -102,6 +103,16 @@ export async function POST(request: NextRequest) {
 
     const catalog = getMergedPillarOneCatalog(liveOpps);
     let matches = evaluateOpportunityMatches(profile, catalog);
+
+    void logAiDemandEvent({
+      eventType: "match",
+      topic: profile.preferredFunding || "Scholarship Match",
+      course: profile.course,
+      country: profile.country,
+      academicLevel: profile.academicLevel,
+      cgpa: profile.cgpa,
+      cgpaScale: profile.cgpaScale,
+    });
 
     // Enrich top matches with Gemini AI explanations + live discovered opportunities
     const geminiInsights = await generateGeminiMatchInsights({
