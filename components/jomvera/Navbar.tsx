@@ -13,7 +13,7 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { label: "Features", href: "/#ecosystem" },
+    { label: "About", href: "/#ecosystem" },
     { label: "Opportunities", href: "/#opportunities" },
     { label: "Discover", href: "/#discover" },
     { label: "Vision", href: "/#vision" },
