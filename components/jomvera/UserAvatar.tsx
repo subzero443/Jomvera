@@ -46,7 +46,7 @@ export default function UserAvatar({
         alt={name}
         loading="lazy"
         onError={() => setFailedSrc(validSrc)}
-        className={`${className} ${radiusClass} shrink-0 bg-neutral-100 object-cover`}
+        className={`${className} ${radiusClass} shrink-0 bg-neutral-100 object-cover object-top`}
       />
     );
   }

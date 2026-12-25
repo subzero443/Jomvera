@@ -1493,11 +1493,13 @@ function CreatorProfileContent({
           </div>
         </div>
 
-        <section className="jomvera-profile-header-card relative mx-2 -mt-10 overflow-hidden rounded-3xl border border-neutral-200/90 bg-white p-4 shadow-[0_8px_28px_-16px_rgba(10,10,13,0.14)] sm:mx-5 sm:-mt-12 sm:p-6">
-          <span
+        <section className="jomvera-profile-header-card relative mx-2 -mt-10 rounded-3xl border border-neutral-200/90 bg-white p-4 shadow-[0_8px_28px_-16px_rgba(10,10,13,0.14)] sm:mx-5 sm:-mt-12 sm:p-6">
+          <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[#FCBC0C]"
-          />
+            className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden rounded-t-3xl"
+          >
+            <span className="block h-1 w-full bg-[#FCBC0C]" />
+          </div>
           <div className="flex items-center justify-between gap-3">
             {/* Square-rounded brand avatar for Verified Business Profiles (X / Moniepoint style), circle for personal/creator accounts */}
             <button
@@ -1517,7 +1519,7 @@ function CreatorProfileContent({
                   width={96}
                   height={96}
                   unoptimized
-                  className={`h-full w-full border border-white/80 bg-white object-cover transition group-hover:brightness-95 ${
+                  className={`h-full w-full border border-white/80 bg-white object-cover object-top transition group-hover:brightness-95 ${
                     profile.isBusinessVerified
                       ? "rounded-[1.25rem]"
                       : "rounded-full"
