@@ -1485,57 +1485,31 @@ export default function HomeFeedPage() {
         <DiscoverBusinessesContent embedded />
       ) : (
         <>
-      {/* Value-First Campus Commons Share Hub (beyond Twitter/IG/FB feeds) */}
+      {/* Clean Compact Share Bar */}
       <div className="mx-auto max-w-6xl px-3 pt-3 sm:px-5">
-        <div className="rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50/75 via-white to-[#FAFAF8] p-4 shadow-2xs">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#A36D00]">
-                Campus Commons · Connect · Collaborate · Grow
-              </p>
-              <p className="mt-0.5 text-sm font-black tracking-tight text-neutral-950">
-                Share projects, opportunities, knowledge &amp; wins
-              </p>
-              <p className="text-[11px] font-medium text-neutral-500">
-                A structured space to build together across universities — not
-                just another meme feed.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setComposeInitialCategory("collaboration");
-                setComposeOpen(true);
-              }}
-              className="shrink-0 cursor-pointer rounded-full bg-neutral-950 px-3.5 py-2 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800"
-            >
-              Contribute
-            </button>
+        <button
+          type="button"
+          onClick={() => {
+            setComposeInitialCategory("opportunity");
+            setComposeOpen(true);
+          }}
+          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-neutral-200/90 bg-white px-3.5 py-2.5 text-left shadow-2xs transition hover:border-[#FCBC0C] sm:px-4"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <UserAvatar
+              src={settings.avatarUrl}
+              name={settings.displayName || currentUsername}
+              handle={currentUsername}
+              className="h-9 w-9 shrink-0"
+            />
+            <span className="truncate text-xs font-medium text-neutral-500 sm:text-sm">
+              Share a scholarship, project, tip, or update...
+            </span>
           </div>
-          <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5">
-            {(
-              [
-                { id: "opportunity", label: "🎓 Share Opportunity" },
-                { id: "project", label: "🚀 Showcase Project" },
-                { id: "collaboration", label: "🤝 Find Collaborator" },
-                { id: "knowledge", label: "💡 Share Knowledge" },
-                { id: "achievement", label: "🏆 Celebrate a Win" },
-              ] as const
-            ).map((action) => (
-              <button
-                key={action.id}
-                type="button"
-                onClick={() => {
-                  setComposeInitialCategory(action.id);
-                  setComposeOpen(true);
-                }}
-                className="shrink-0 cursor-pointer rounded-full border border-neutral-200 bg-[#FAFAF8] px-3 py-1.5 text-[11px] font-bold text-neutral-800 transition hover:border-[#FCBC0C] hover:bg-amber-50"
-              >
-                {action.label}
-              </button>
-            ))}
-          </div>
-        </div>
+          <span className="shrink-0 rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-extrabold text-[#FCBC0C]">
+            Post
+          </span>
+        </button>
       </div>
 
       {/* Purposeful Feed Category Filter Strip */}
@@ -1585,74 +1559,7 @@ export default function HomeFeedPage() {
         </div>
       </div>
 
-      {/* Horizontal "Peers & Builders to Connect With" Strip (replaces Twitter right sidebar) */}
-      {suggestedCampusPeople.length > 0 && (
-        <div className="mx-auto max-w-6xl px-3 pt-2.5 sm:px-5">
-          <div className="rounded-2xl border border-neutral-200/80 bg-white p-3 shadow-2xs">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-700">
-                Peers &amp; Builders Across Campuses
-              </p>
-              <button
-                type="button"
-                disabled={profilesRefreshing}
-                onClick={() => void handleRefreshProfiles()}
-                className="cursor-pointer rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-0.5 text-[10px] font-extrabold text-neutral-700 hover:border-[#FCBC0C] disabled:opacity-50"
-              >
-                {profilesRefreshing ? "Refreshing..." : "Refresh"}
-              </button>
-            </div>
-            <div className="flex gap-2.5 overflow-x-auto pb-1">
-              {suggestedCampusPeople.slice(0, 8).map((person) => {
-                const isFollowingPerson = following.some(
-                  (h) => h.toLowerCase() === person.username.toLowerCase()
-                );
-                const isPending = pendingFollowHandles.includes(
-                  person.username.toLowerCase()
-                );
-                return (
-                  <div
-                    key={person.username}
-                    className="flex w-44 shrink-0 items-center justify-between gap-2 rounded-xl border border-neutral-200/80 bg-[#FAFAF8] p-2"
-                  >
-                    <Link
-                      href={`/${encodeURIComponent(person.username)}/profile`}
-                      className="flex min-w-0 items-center gap-2"
-                    >
-                      <UserAvatar
-                        src={person.avatarUrl}
-                        name={person.displayName || person.username}
-                        handle={person.username}
-                        className="h-8 w-8 shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-[11px] font-black text-neutral-950">
-                          {person.displayName || person.username}
-                        </p>
-                        <p className="truncate text-[10px] font-semibold text-neutral-500">
-                          {person.campus || `@${person.username}`}
-                        </p>
-                      </div>
-                    </Link>
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => handleToggleFollow(person.username)}
-                      className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-extrabold transition ${
-                        isFollowingPerson
-                          ? "border border-neutral-300 bg-white text-neutral-700"
-                          : "bg-neutral-950 text-[#FCBC0C] hover:bg-neutral-800"
-                      }`}
-                    >
-                      {isFollowingPerson ? "Connected" : "Connect"}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Horizontal Peers strip removed from above posts so posts show immediately */}
 
       {/* Optional One-Tap Campus Prompt (for users with no campus saved yet, dismissible with X) */}
       {signedInProfileSynced &&
@@ -1889,16 +1796,83 @@ export default function HomeFeedPage() {
                 {loadingMore
                   ? "Loading..."
                   : remoteFeedLoaded
-                  ? "Load more contributions"
+                  ? "Load more posts"
                   : `Load more (${visiblePosts.length - visibleCount} remaining)`}
               </button>
             ) : (
               <p className="text-xs font-semibold text-neutral-400">
-                You&apos;re all caught up ({paginatedPosts.length} contributions loaded).
+                You&apos;re all caught up ({paginatedPosts.length} posts).
               </p>
             )}
           </div>
           </div>
+
+          {/* Connect with Students — neatly placed below posts */}
+          {suggestedCampusPeople.length > 0 && (
+            <section className="mt-5 rounded-3xl border border-neutral-200/80 bg-white p-4 shadow-2xs">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="text-xs font-black text-neutral-950">
+                  Students to connect with
+                </p>
+                <button
+                  type="button"
+                  disabled={profilesRefreshing}
+                  onClick={() => void handleRefreshProfiles()}
+                  className="cursor-pointer rounded-full border border-neutral-200 bg-[#FAFAF8] px-3 py-1 text-[10.5px] font-bold text-neutral-700 hover:border-[#FCBC0C] disabled:opacity-50"
+                >
+                  {profilesRefreshing ? "Refreshing..." : "See others"}
+                </button>
+              </div>
+              <div className="flex gap-2.5 overflow-x-auto pb-1">
+                {suggestedCampusPeople.slice(0, 8).map((person) => {
+                  const isFollowingPerson = following.some(
+                    (h) => h.toLowerCase() === person.username.toLowerCase()
+                  );
+                  const isPending = pendingFollowHandles.includes(
+                    person.username.toLowerCase()
+                  );
+                  return (
+                    <div
+                      key={person.username}
+                      className="flex w-48 shrink-0 items-center justify-between gap-2 rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] p-2.5"
+                    >
+                      <Link
+                        href={`/${encodeURIComponent(person.username)}/profile`}
+                        className="flex min-w-0 items-center gap-2"
+                      >
+                        <UserAvatar
+                          src={person.avatarUrl}
+                          name={person.displayName || person.username}
+                          handle={person.username}
+                          className="h-9 w-9 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-black text-neutral-950">
+                            {person.displayName || person.username}
+                          </p>
+                          <p className="truncate text-[10.5px] font-medium text-neutral-500">
+                            {person.campus || `@${person.username}`}
+                          </p>
+                        </div>
+                      </Link>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => handleToggleFollow(person.username)}
+                        className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[10.5px] font-extrabold transition ${
+                          isFollowingPerson
+                            ? "border border-neutral-300 bg-white text-neutral-700"
+                            : "bg-neutral-950 text-[#FCBC0C] hover:bg-neutral-800"
+                        }`}
+                      >
+                        {isFollowingPerson ? "Following" : "Follow"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </div>
       )}
         </>

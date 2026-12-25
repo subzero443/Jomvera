@@ -22,7 +22,7 @@ import {
   socialStore,
 } from "@/lib/jomvera-store";
 import { isPostExpired } from "@/lib/media/video-expiry-helpers";
-import { FEED_POST_CATEGORIES, detectPostCategory } from "@/lib/posts/post-categories";
+import { detectPostCategory } from "@/lib/posts/post-categories";
 import type { SocialPost } from "@/lib/jomvera-social";
 import { OPPORTUNITIES } from "@/lib/jomvera-data";
 import { BUSINESS_PROFILE_CATEGORIES } from "@/types/database";
@@ -1789,68 +1789,36 @@ function CreatorProfileContent({
           </div>
         )}
 
-        {/* Ecosystem Contributions Breakdown — shows what this member builds & shares */}
+        {/* Clean One-Line Activity Summary (only shown when user has categorized posts) */}
         {(() => {
-          const breakdown = {
-            opportunity: 0,
-            project: 0,
-            collaboration: 0,
-            knowledge: 0,
-            achievement: 0,
-            business: 0,
-            campus: 0,
-          };
+          const counts = new Map<string, { label: string; count: number }>();
           for (const post of userPosts) {
             const cat = detectPostCategory(post);
-            breakdown[cat.id] += 1;
+            if (cat.id === "campus") continue;
+            const existing = counts.get(cat.id);
+            counts.set(cat.id, {
+              label: cat.shortLabel,
+              count: (existing?.count || 0) + 1,
+            });
           }
-          const highlightStats = FEED_POST_CATEGORIES.filter(
-            (c) => c.id !== "campus"
-          ).map((c) => ({
-            id: c.id,
-            label: c.shortLabel,
-            emoji: c.emoji,
-            count: breakdown[c.id],
-          }));
-          const totalGrowth = highlightStats.reduce((s, x) => s + x.count, 0);
-
+          const summary = Array.from(counts.values());
+          if (summary.length === 0) return null;
           return (
-            <section className="mt-4 rounded-2xl border border-neutral-200/80 bg-white p-3.5 shadow-2xs sm:p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#A36D00]">
-                    Ecosystem Profile
-                  </p>
-                  <p className="mt-0.5 text-xs font-extrabold text-neutral-950">
-                    Connect · Collaborate · Grow
-                  </p>
-                </div>
-                <span className="rounded-full bg-[#FAFAF8] px-2.5 py-1 text-[10.5px] font-bold text-neutral-600">
-                  {totalGrowth} growth{" "}
-                  {totalGrowth === 1 ? "contribution" : "contributions"}
+            <div className="mt-3 flex flex-wrap items-center gap-2 px-1 text-xs font-bold text-neutral-600">
+              {summary.map((item) => (
+                <span
+                  key={item.label}
+                  className="rounded-full border border-neutral-200 bg-white px-3 py-1"
+                >
+                  <strong className="text-neutral-950">{item.count}</strong>{" "}
+                  {item.label}
                 </span>
-              </div>
-              <div className="mt-3 flex gap-2 overflow-x-auto pb-0.5">
-                {highlightStats.map((stat) => (
-                  <div
-                    key={stat.id}
-                    className="flex shrink-0 items-center gap-1.5 rounded-xl border border-neutral-200/80 bg-[#FAFAF8] px-3 py-1.5 text-[11px]"
-                  >
-                    <span>{stat.emoji}</span>
-                    <span className="font-bold text-neutral-700">
-                      {stat.label}
-                    </span>
-                    <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-black text-neutral-950 shadow-2xs">
-                      {stat.count}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
+              ))}
+            </div>
           );
         })()}
 
-        {/* Content Tabs (Ecosystem Growth & Collaboration Labels) */}
+        {/* Clear, Simple Profile Tabs */}
         <div
           ref={postsSectionRef}
           role="tablist"
@@ -1859,9 +1827,9 @@ function CreatorProfileContent({
         >
           {(
             [
-              { id: "posts", label: "Contributions" },
-              { id: "reposts", label: "Amplified" },
-              { id: "likes", label: "Endorsed" },
+              { id: "posts", label: "Posts" },
+              { id: "reposts", label: "Reposts" },
+              { id: "likes", label: "Likes" },
               { id: "saved", label: "Saved" },
             ] as const
           ).map((tab) => {
