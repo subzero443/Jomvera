@@ -46,6 +46,8 @@ import {
   Trash2,
   BarChart3,
   Share2,
+  GraduationCap,
+  Sparkles,
 } from "lucide-react";
 
 interface ExpiredDeletedPostNotice {
@@ -89,7 +91,7 @@ interface InboxConversation {
   unreadCount: number;
 }
 
-type ProfileTab = "posts" | "reposts" | "likes" | "saved";
+type ProfileTab = "posts" | "about" | "reposts" | "likes" | "saved";
 
 const VERIFIED_CREATOR_BANNER_DISMISSED_KEY =
   "jomvera_verified_creator_banner_dismissed";
@@ -174,6 +176,7 @@ function CreatorProfileContent({
       const tabParam = params.get("tab");
       if (
         tabParam === "posts" ||
+        tabParam === "about" ||
         tabParam === "reposts" ||
         tabParam === "likes" ||
         tabParam === "saved"
@@ -1485,14 +1488,18 @@ function CreatorProfileContent({
               </>
             ) : (
               <>
-                <MapPin className="h-3.5 w-3.5 text-[#FCBC0C]" />
-                <span>Campus profile</span>
+                <GraduationCap className="h-3.5 w-3.5 text-[#FCBC0C]" />
+                <span>Student Builder</span>
               </>
             )}
           </div>
         </div>
 
-        <section className="jomvera-profile-header-card relative mx-2 -mt-12 rounded-[2rem] border border-white/75 bg-white/70 p-4 shadow-[0_24px_70px_rgba(15,23,42,0.14)] backdrop-blur-2xl sm:mx-5 sm:-mt-16 sm:p-6">
+        <section className="jomvera-profile-header-card relative mx-2 -mt-10 overflow-hidden rounded-3xl border border-neutral-200/90 bg-white p-4 shadow-[0_8px_28px_-16px_rgba(10,10,13,0.14)] sm:mx-5 sm:-mt-12 sm:p-6">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[#FCBC0C]"
+          />
           <div className="flex items-center justify-between gap-3">
             {/* Square-rounded brand avatar for Verified Business Profiles (X / Moniepoint style), circle for personal/creator accounts */}
             <button
@@ -1634,10 +1641,37 @@ function CreatorProfileContent({
               )}
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-0.5 rounded-full border border-neutral-200 bg-neutral-100 px-3 py-1 text-xs font-extrabold tracking-tight text-neutral-900 sm:text-sm">
+              <span className="inline-flex items-center gap-0.5 rounded-full border border-neutral-200 bg-[#FAFAF8] px-3 py-1 text-xs font-extrabold tracking-tight text-neutral-900">
                 <span className="text-[#C98E00]">@</span>
                 <span>{profile.username}</span>
               </span>
+              {profile.campus && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50/70 px-3 py-1 text-[11px] font-bold text-amber-950">
+                  <MapPin className="h-3 w-3 text-[#E5A00D]" />
+                  <span>{profile.campus}</span>
+                </span>
+              )}
+              {isClientReady &&
+                isOwner &&
+                (() => {
+                  const aiProf = socialStore.getAiOppProfile<{
+                    institution?: string;
+                    academicLevel?: string;
+                    course?: string;
+                    interests?: string;
+                  } | null>(null);
+                  if (!aiProf?.course && !aiProf?.academicLevel) return null;
+                  return (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800">
+                      <GraduationCap className="h-3 w-3" />
+                      <span>
+                        {[aiProf.academicLevel, aiProf.course]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                  );
+                })()}
             </div>
           </div>
 
@@ -1818,16 +1852,17 @@ function CreatorProfileContent({
           );
         })()}
 
-        {/* Clear, Simple Profile Tabs */}
+        {/* Clear, Simple Student Builder Tabs */}
         <div
           ref={postsSectionRef}
           role="tablist"
           aria-label="Profile content sections"
-          className="mt-4 scroll-mt-20 grid grid-cols-4 gap-1.5 rounded-2xl border border-neutral-200/80 bg-white p-1.5 shadow-sm"
+          className="mt-4 scroll-mt-20 grid grid-cols-5 gap-1 rounded-2xl border border-neutral-200/90 bg-white p-1.5 shadow-2xs"
         >
           {(
             [
               { id: "posts", label: "Posts" },
+              { id: "about", label: "About" },
               { id: "reposts", label: "Reposts" },
               { id: "likes", label: "Likes" },
               { id: "saved", label: "Saved" },
@@ -1841,10 +1876,10 @@ function CreatorProfileContent({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex min-w-0 cursor-pointer items-center justify-center rounded-xl px-2 py-2.5 text-xs font-extrabold tracking-tight transition-all duration-200 active:scale-[0.98] sm:text-sm ${
+                className={`flex min-w-0 cursor-pointer items-center justify-center rounded-xl px-1.5 py-2.5 text-[11px] font-extrabold tracking-tight transition-all duration-200 active:scale-[0.98] sm:px-2 sm:text-sm ${
                   active
-                    ? "bg-neutral-950 text-white shadow-sm dark:ring-1 dark:ring-white/20"
-                    : "bg-white text-neutral-950 hover:bg-neutral-950 hover:text-white hover:shadow-xs"
+                    ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
+                    : "bg-white text-neutral-700 hover:bg-[#FAFAF8] hover:text-neutral-950"
                 }`}
               >
                 {tab.label}
@@ -1854,7 +1889,131 @@ function CreatorProfileContent({
         </div>
 
         {/* Content Area with Private Account Protection */}
-        {!canViewContent ? (
+        {activeTab === "about" && canViewContent ? (
+          <div className="mt-4 space-y-4">
+            <div className="rounded-3xl border border-neutral-200/90 bg-white p-5 shadow-2xs sm:p-6">
+              <h2 className="text-xs font-black uppercase tracking-wider text-neutral-500">
+                {profile.isBusinessVerified
+                  ? "Business Overview"
+                  : "Student Builder Snapshot"}
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-neutral-800">
+                {profile.bio ||
+                  "No bio added yet. Share what you're studying, building, or looking to collaborate on."}
+              </p>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] p-3.5">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-neutral-500">
+                    Campus / Location
+                  </p>
+                  <p className="mt-1 flex items-center gap-1.5 text-sm font-bold text-neutral-950">
+                    <MapPin className="h-3.5 w-3.5 text-[#E5A00D]" />
+                    <span>{profile.campus || "Not specified"}</span>
+                  </p>
+                </div>
+
+                {profile.website && (
+                  <div className="rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] p-3.5">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-neutral-500">
+                      Website / Portfolio
+                    </p>
+                    <a
+                      href={profile.website}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-flex items-center gap-1.5 truncate text-sm font-bold text-[#A36D00] hover:underline"
+                    >
+                      <Globe className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">
+                        {profile.website.replace(/^https?:\/\//, "")}
+                      </span>
+                    </a>
+                  </div>
+                )}
+
+                {isClientReady &&
+                  isOwner &&
+                  (() => {
+                    const aiProf = socialStore.getAiOppProfile<{
+                      institution?: string;
+                      academicLevel?: string;
+                      course?: string;
+                      interests?: string;
+                    } | null>(null);
+                    if (!aiProf) return null;
+                    return (
+                      <>
+                        {aiProf.institution && (
+                          <div className="rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] p-3.5">
+                            <p className="text-[10px] font-black uppercase tracking-wider text-neutral-500">
+                              Institution
+                            </p>
+                            <p className="mt-1 text-sm font-bold text-neutral-950">
+                              {aiProf.institution}
+                            </p>
+                          </div>
+                        )}
+                        {(aiProf.course || aiProf.academicLevel) && (
+                          <div className="rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] p-3.5">
+                            <p className="text-[10px] font-black uppercase tracking-wider text-neutral-500">
+                              Field &amp; Level
+                            </p>
+                            <p className="mt-1 text-sm font-bold text-neutral-950">
+                              {[aiProf.course, aiProf.academicLevel]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          </div>
+                        )}
+                        {aiProf.interests && (
+                          <div className="rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] p-3.5 sm:col-span-2">
+                            <p className="text-[10px] font-black uppercase tracking-wider text-neutral-500">
+                              Interests &amp; Goals
+                            </p>
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {aiProf.interests
+                                .split(",")
+                                .map((s) => s.trim())
+                                .filter(Boolean)
+                                .map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="rounded-full border border-amber-200 bg-white px-3 py-1 text-xs font-bold text-neutral-800"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+              </div>
+
+              {isOwner && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200/90 bg-[#FFFCF0] px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-neutral-950">
+                      Power your profile with Jomvera AI
+                    </p>
+                    <p className="text-[11px] font-medium text-neutral-600">
+                      Update your academic details to unlock verified scholarship matches &amp; Auto-Hunt alerts.
+                    </p>
+                  </div>
+                  <Link
+                    href="/opportunities"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Open Jomvera AI</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : !canViewContent ? (
           <div className="p-12 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100">
               <Lock className="h-5 w-5 text-neutral-700" />

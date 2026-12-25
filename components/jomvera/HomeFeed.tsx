@@ -43,6 +43,7 @@ import {
   Search,
   ShieldCheck,
   Cake,
+  Sparkles,
 } from "lucide-react";
 
 const REPORT_REASONS = [
@@ -1461,8 +1462,31 @@ export default function HomeFeedPage() {
         <DiscoverBusinessesContent embedded />
       ) : (
         <>
-      {/* Clean Compact Share Bar */}
-      <div className="mx-auto max-w-6xl px-3 pt-3 sm:px-5">
+      {/* Calm Opportunity Board Header + Jomvera AI Quick Strip */}
+      <div className="mx-auto max-w-3xl space-y-2.5 px-3 pt-3 sm:px-5">
+        <Link
+          href="/opportunities"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200/90 bg-gradient-to-r from-[#FFFCF0] via-white to-[#FAFAF8] px-3.5 py-2.5 shadow-2xs transition hover:border-[#FCBC0C]"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-[#FCBC0C]">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-black text-neutral-950">
+                Jomvera AI · Verified Scholarships
+              </p>
+              <p className="truncate text-[11px] font-medium text-neutral-500">
+                Match by CGPA, compare awards &amp; draft SOPs
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FCBC0C] px-3 py-1.5 text-[11px] font-black text-neutral-950">
+            <span>Open AI</span>
+            <ArrowRight className="h-3 w-3" />
+          </span>
+        </Link>
+
         <button
           type="button"
           onClick={() => {
@@ -1479,11 +1503,11 @@ export default function HomeFeedPage() {
               className="h-9 w-9 shrink-0"
             />
             <span className="truncate text-xs font-medium text-neutral-500 sm:text-sm">
-              Share a scholarship, project, tip, or update...
+              Share a verified scholarship, project, or study win...
             </span>
           </div>
           <span className="shrink-0 rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-extrabold text-[#FCBC0C]">
-            Post
+            Share
           </span>
         </button>
       </div>
