@@ -22,6 +22,7 @@ import {
 import {
   CvStatementReviewModal,
   DraftDocumentModal,
+  ShareScholarshipModal,
 } from "@/components/jomvera/AiToolsModals";
 import { ScholarshipCompareModal } from "@/components/jomvera/ScholarshipCompareModal";
 import { exportOpportunityChecklistPdf } from "@/lib/opportunities/export-checklist-pdf";
@@ -341,7 +342,8 @@ export default function JomveraAiOpportunityPanel({
     kind: "sop" | "referee_email";
   } | null>(null);
   const [copiedAnswer, setCopiedAnswer] = useState(false);
-  const [sharingOppId, setSharingOppId] = useState<string | null>(null);
+  const [shareModalMatch, setShareModalMatch] =
+    useState<AiOpportunityMatch | null>(null);
   const [sharedOppIds, setSharedOppIds] = useState<Record<string, boolean>>({});
   const [shareToast, setShareToast] = useState<string>("");
   const [streamStep, setStreamStep] = useState<string>("");
@@ -681,53 +683,8 @@ export default function JomveraAiOpportunityPanel({
     }
   };
 
-  const handleShareToFeed = async (match: AiOpportunityMatch) => {
-    const opp = match.opportunity;
-    setSharingOppId(opp.id);
-    setShareToast("");
-    const official = resolveOfficialSiteUrl({
-      sourceUrl: opp.sourceUrl,
-      title: opp.title,
-      sponsor: opp.sponsor,
-    });
-    const content = [
-      `Opportunity Drop: ${opp.title}`,
-      `Provider: ${opp.sponsor}`,
-      `Funding: ${opp.reward} · Deadline: ${opp.deadline}`,
-      official?.isDirect ? `Apply: ${official.url}` : "",
-      `Found with Jomvera AI (${match.matchScore}% match) #Scholarships #JomveraAI`,
-    ]
-      .filter(Boolean)
-      .join("\n");
-
-    try {
-      const res = await fetch("/api/posts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          content,
-          content_type: "text",
-          media_items: [],
-        }),
-      });
-      if (res.status === 401) {
-        setShareToast("Sign in to share this scholarship to the Jomvera Feed.");
-        return;
-      }
-      if (!res.ok) {
-        const d = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(d.error || "Unable to share right now.");
-      }
-      setSharedOppIds((prev) => ({ ...prev, [opp.id]: true }));
-      setShareToast(`Shared "${opp.shortTitle || opp.title}" to the Jomvera Feed!`);
-      setTimeout(() => setShareToast(""), 3500);
-    } catch (err: unknown) {
-      setShareToast(
-        err instanceof Error ? err.message : "Unable to share right now."
-      );
-    } finally {
-      setSharingOppId(null);
-    }
+  const handleOpenShareModal = (match: AiOpportunityMatch) => {
+    setShareModalMatch(match);
   };
 
   const filteredMatches = useMemo(() => {
@@ -1792,17 +1749,14 @@ export default function JomveraAiOpportunityPanel({
                           </button>
                           <button
                             type="button"
-                            disabled={sharingOppId === opp.id}
-                            onClick={() => void handleShareToFeed(match)}
+                            onClick={() => handleOpenShareModal(match)}
                             className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[10.5px] font-bold transition ${
                               sharedOppIds[opp.id]
                                 ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                                 : "border-neutral-200 bg-[#FAFAF8] text-neutral-800 hover:border-[#FCBC0C]"
                             }`}
                           >
-                            {sharingOppId === opp.id ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                            ) : sharedOppIds[opp.id] ? (
+                            {sharedOppIds[opp.id] ? (
                               <Check className="h-3 w-3" />
                             ) : (
                               <Share2 className="h-3 w-3 text-[#E5A00D]" />
@@ -1941,6 +1895,16 @@ export default function JomveraAiOpportunityPanel({
         initialKind={draftState?.kind || "sop"}
         profile={profile}
         onClose={() => setDraftState(null)}
+      />
+
+      <ShareScholarshipModal
+        match={shareModalMatch}
+        onClose={() => setShareModalMatch(null)}
+        onSharedToFeed={(oppId) => {
+          setSharedOppIds((prev) => ({ ...prev, [oppId]: true }));
+          setShareToast("Shared to Jomvera Feed!");
+          setTimeout(() => setShareToast(""), 3000);
+        }}
       />
     </section>
   );
