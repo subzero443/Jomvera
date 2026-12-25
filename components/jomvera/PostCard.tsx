@@ -652,150 +652,81 @@ export default function PostCard({
     setCommentStickerOpen(false);
   };
 
-  const isOpportunityPost = useMemo(() => {
-    const detected = detectPostCategory(post);
-    return (
-      detected.id === "opportunity" ||
-      /scholarship|grant|fellowship|internship|deadline|apply:/i.test(
-        displayedCaption
-      )
-    );
-  }, [post, displayedCaption]);
-
-  const { leadLine, bodyRest } = useMemo(() => {
-    const trimmed = displayedCaption.trim();
-    if (!trimmed) return { leadLine: "", bodyRest: "" };
-    const newlineIdx = trimmed.indexOf("\n");
-    if (newlineIdx !== -1) {
-      const first = trimmed.slice(0, newlineIdx).trim();
-      const rest = trimmed.slice(newlineIdx + 1).trim();
-      if (first.length > 0 && first.length <= 120 && rest.length > 0) {
-        return { leadLine: first, bodyRest: rest };
-      }
-    }
-    return { leadLine: "", bodyRest: trimmed };
-  }, [displayedCaption]);
-
   return (
     <article
       ref={cardRef}
-      className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border bg-white transition duration-200 ${
+      className={`group relative overflow-hidden rounded-3xl border bg-white p-4 transition duration-200 sm:p-5 ${
         post.isSponsored
-          ? "jomvera-sponsored-post border-amber-300/80 shadow-[0_6px_22px_-16px_rgba(229,160,13,0.28)]"
-          : isOpportunityPost
-            ? "border-neutral-200/95 shadow-[0_4px_18px_-14px_rgba(10,10,13,0.14)] hover:border-[#FCBC0C]/70"
-            : "border-neutral-200/85 shadow-[0_3px_14px_-12px_rgba(10,10,13,0.12)] hover:border-neutral-300"
+          ? "jomvera-sponsored-post border-amber-200/90 bg-gradient-to-b from-amber-50/50 via-white to-white"
+          : "border-neutral-200/80 shadow-[0_2px_12px_-10px_rgba(10,10,13,0.12)] hover:border-neutral-300"
       }`}
     >
-      {/* Clean subtle gold top accent line on Opportunity & Sponsored board cards */}
-      {(post.isSponsored || isOpportunityPost) && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none block h-1 w-full bg-[#FCBC0C]"
-        />
+      {post.isSponsored && (
+        <div className="jomvera-sponsored-banner mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/80 px-3 py-1.5 text-[11px]">
+          <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-950">
+            <span className="rounded-full bg-[#FCBC0C] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
+              Sponsored
+            </span>
+            <Megaphone className="h-3.5 w-3.5 text-[#E5A00D]" />
+          </span>
+          {post.sponsorMeta && post.sponsorMeta.targetCampuses.length > 0 && (
+            <span className="max-w-full truncate font-semibold text-amber-800">
+              {post.sponsorMeta.targetCampuses.join(", ")}
+            </span>
+          )}
+        </div>
       )}
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        {post.isSponsored && (
-          <div className="jomvera-sponsored-banner mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/75 px-3 py-1.5 text-[11px]">
-            <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-950">
-              <span className="rounded-full bg-[#FCBC0C] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
-                Sponsored
-              </span>
-              <Megaphone className="h-3.5 w-3.5 text-[#E5A00D]" />
-            </span>
-            {post.sponsorMeta && post.sponsorMeta.targetCampuses.length > 0 && (
-              <span className="max-w-full truncate font-semibold text-amber-800">
-                {post.sponsorMeta.targetCampuses.join(", ")}
-              </span>
-            )}
-          </div>
-        )}
+      {/* Tobi Adeyemi layout: Left avatar, clean right column (no campus beside name) */}
+      <div className="flex items-start gap-2.5 sm:gap-3">
+        <Link
+          href={`/${encodeURIComponent(post.authorHandle)}/profile`}
+          className="shrink-0 rounded-full ring-2 ring-[#FCBC0C]/40 transition hover:ring-[#FCBC0C]"
+        >
+          <UserAvatar
+            src={post.authorAvatar}
+            name={post.authorName}
+            handle={post.authorHandle}
+            shape={post.authorBadge === "Business" ? "business" : "circle"}
+            className="h-9 w-9 sm:h-10 sm:w-10"
+          />
+        </Link>
 
-        {/* Single Clean Header Row */}
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Link
-              href={`/${encodeURIComponent(post.authorHandle)}/profile`}
-              className="shrink-0 rounded-full ring-2 ring-[#FCBC0C]/35 transition hover:ring-[#FCBC0C]"
-            >
-              <UserAvatar
-                src={post.authorAvatar}
-                name={post.authorName}
-                handle={post.authorHandle}
-                shape={post.authorBadge === "Business" ? "business" : "circle"}
-                className="h-10 w-10"
-              />
-            </Link>
-
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1">
-                <Link
-                  href={`/${encodeURIComponent(post.authorHandle)}/profile`}
-                  className="truncate text-[13.5px] font-black tracking-[-0.01em] text-neutral-950 hover:underline"
-                >
-                  {post.authorName}
-                </Link>
-
-                {post.authorBadge && (
-                  <VerifiedTick
-                    variant={
-                      post.authorBadge === "Business" ? "business" : "creator"
-                    }
-                    className="h-[17px] w-[17px]"
-                  />
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold text-neutral-500">
-                <span className="truncate">@{post.authorHandle}</span>
-                {post.authorCampus && (
-                  <>
-                    <span>·</span>
-                    <span className="truncate">{post.authorCampus}</span>
-                  </>
-                )}
-                <span>·</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <Link
+                href={`/${encodeURIComponent(post.authorHandle)}/profile`}
+                className="truncate text-[13.5px] font-extrabold tracking-[-0.01em] text-neutral-950 hover:underline sm:text-[14px]"
+              >
+                {post.authorName}
+              </Link>
+              {post.authorBadge && (
+                <VerifiedTick
+                  variant={
+                    post.authorBadge === "Business" ? "business" : "creator"
+                  }
+                  className="h-[15px] w-[15px]"
+                />
+              )}
+              <span className="truncate text-[11.5px] font-semibold text-neutral-500">
+                @{post.authorHandle} ·{" "}
                 <Link
                   href={postPermalinkPath}
                   className="hover:text-neutral-900 hover:underline"
                 >
                   {post.timestampLabel}
                 </Link>
-                {post.audience === "followers" && (
-                  <span className="ml-1 inline-flex items-center rounded-full border border-neutral-200 bg-neutral-100 px-1.5 py-0.5 text-[9.5px] font-bold text-neutral-600">
-                    Followers
-                  </span>
-                )}
-              </div>
+              </span>
+              {post.audience === "followers" && (
+                <span className="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-100 px-1.5 py-0.5 text-[9.5px] font-bold text-neutral-600">
+                  Followers
+                </span>
+              )}
             </div>
-          </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            {!post.isSponsored && !isOwner && (
-              <button
-                type="button"
-                onClick={() => onToggleFollow(post.authorHandle)}
-                className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[11px] font-extrabold transition ${
-                  isFollowing
-                    ? "border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                    : "border border-neutral-200 bg-[#FAFAF8] text-neutral-900 hover:border-[#FCBC0C] hover:bg-amber-50"
-                }`}
-              >
-                {isFollowing ? (
-                  <>
-                    <UserCheck className="h-3 w-3" />
-                    <span className="hidden sm:inline">Connected</span>
-                  </>
-                ) : (
-                  <>
-                    <UserPlus className="h-3 w-3" />
-                    <span>Connect</span>
-                  </>
-                )}
-              </button>
-            )}
-            {/* More-Options Menu */}
+            <div className="flex shrink-0 items-center gap-1">
+              {/* More-Options Menu */}
             <div className="relative">
               <button
                 type="button"
@@ -956,27 +887,14 @@ export default function PostCard({
             </div>
           ) : (
             displayedCaption && (
-              <div
+              <p
                 onClick={canOpenVideoPlayer ? openVideoPlayerPage : undefined}
-                className={`mt-3 space-y-1.5 ${
+                className={`mt-1.5 whitespace-pre-line text-[14px] leading-[1.55] text-neutral-800 ${
                   canOpenVideoPlayer ? "cursor-pointer" : ""
                 }`}
               >
-                {leadLine && (
-                  <p className="text-[15.5px] font-extrabold leading-snug tracking-[-0.015em] text-neutral-950 sm:text-[16px]">
-                    {renderRichCaption(leadLine)}
-                  </p>
-                )}
-                <p
-                  className={`whitespace-pre-line leading-[1.58] ${
-                    leadLine
-                      ? "text-[13.5px] text-neutral-600 sm:text-[14px]"
-                      : "text-[14.5px] text-neutral-800"
-                  }`}
-                >
-                  {renderRichCaption(bodyRest)}
-                </p>
-              </div>
+                {renderRichCaption(displayedCaption)}
+              </p>
             )
           )}
 
@@ -1190,41 +1108,8 @@ export default function PostCard({
             )
           )}
 
-          {/* Clean Opportunity Board Action Bar (calm, readable, purpose-first) */}
-          <div className="mt-auto pt-3.5 border-t border-neutral-100 flex w-full items-center justify-between gap-2 text-xs font-bold text-neutral-600">
-            <div className="flex flex-1 items-center gap-1 sm:gap-1.5">
-            <button
-              type="button"
-              aria-pressed={effectiveSaved}
-              onClick={handleToggleSaveClick}
-              aria-label={effectiveSaved ? "Remove from saved" : "Save post"}
-              title={effectiveSaved ? "Saved to profile" : "Save"}
-              className={`jomvera-action-btn jomvera-btn-save inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition ${
-                effectiveSaved
-                  ? "is-active border-amber-300 bg-amber-50 text-[#A36D00]"
-                  : "border-neutral-200 bg-[#FAFAF8] text-neutral-700 hover:border-[#FCBC0C] hover:bg-amber-50/60"
-              }`}
-            >
-              <Bookmark className="h-3.5 w-3.5 shrink-0" />
-              <span>{effectiveSaved ? "Saved" : "Save"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleToggleCommentsDrawer}
-              aria-expanded={commentsOpen}
-              aria-label={`Comments, ${Math.max(post.commentsCount || 0, displayedComments.length)} comments`}
-              title={commentsOpen ? "Hide comments" : "View comments"}
-              className={`jomvera-action-btn jomvera-btn-comment inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-[#FAFAF8] px-3 py-1.5 text-[11px] font-bold text-neutral-700 transition hover:border-neutral-300 ${
-                commentsOpen ? "is-active" : ""
-              }`}
-            >
-              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-              <span className="tabular-nums">
-                {Math.max(post.commentsCount || 0, displayedComments.length)}
-              </span>
-            </button>
-
+          {/* Clean Minimal Bottom Action Bar (matching Auth backdrop Tobi Adeyemi card) */}
+          <div className="mt-3 flex w-full items-center justify-between pr-1 text-[12px] font-bold text-neutral-500">
             <button
               type="button"
               aria-pressed={isLiked}
@@ -1234,12 +1119,28 @@ export default function PostCard({
                 onToggleLike(post.id);
                 if (!isLiked) trackSponsoredEvent("engagement");
               }}
-              className={`jomvera-action-btn jomvera-btn-like inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-bold transition hover:bg-neutral-100 ${
-                isLiked ? "is-active" : ""
+              className={`jomvera-action-btn jomvera-btn-like inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 transition hover:text-rose-600 ${
+                isLiked ? "is-active text-rose-600" : ""
               }`}
             >
-              <Heart className="h-3.5 w-3.5 shrink-0" />
+              <Heart className={`h-4 w-4 shrink-0 ${isLiked ? "fill-rose-500" : ""}`} />
               <span className="tabular-nums">{post.likesCount}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleCommentsDrawer}
+              aria-expanded={commentsOpen}
+              aria-label={`Comments, ${Math.max(post.commentsCount || 0, displayedComments.length)} comments`}
+              title={commentsOpen ? "Hide comments" : "View comments"}
+              className={`jomvera-action-btn jomvera-btn-comment inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 transition hover:text-sky-600 ${
+                commentsOpen ? "is-active text-sky-600" : ""
+              }`}
+            >
+              <MessageCircle className="h-4 w-4 shrink-0" />
+              <span className="tabular-nums">
+                {Math.max(post.commentsCount || 0, displayedComments.length)}
+              </span>
             </button>
 
             <button
@@ -1251,25 +1152,12 @@ export default function PostCard({
               }}
               aria-label={`Repost, ${post.repostsCount} reposts`}
               title={isReposted ? "Undo repost" : "Repost"}
-              className={`jomvera-action-btn jomvera-btn-repost hidden cursor-pointer items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-bold transition hover:bg-neutral-100 sm:inline-flex ${
-                isReposted ? "is-active" : ""
+              className={`jomvera-action-btn jomvera-btn-repost inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 transition hover:text-emerald-600 ${
+                isReposted ? "is-active text-emerald-600" : ""
               }`}
             >
-              <Repeat2 className="h-3.5 w-3.5 shrink-0" />
+              <Repeat2 className="h-4 w-4 shrink-0" />
               <span className="tabular-nums">{post.repostsCount}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShareOpen(true)}
-              aria-label="Share post"
-              title="Share"
-              className="jomvera-action-btn jomvera-btn-share inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-bold transition hover:bg-neutral-100"
-            >
-              <Share2 className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden tabular-nums sm:inline">
-                {post.sharesCount + localSharesDelta}
-              </span>
             </button>
 
             <button
@@ -1277,25 +1165,38 @@ export default function PostCard({
               onClick={() => router.push(postPermalinkPath)}
               aria-label={`${viewsCount} ${viewsCount === 1 ? "view" : "views"}`}
               title={`${viewsCount.toLocaleString()} ${viewsCount === 1 ? "view" : "views"}`}
-              className="hidden cursor-pointer items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold text-neutral-400 transition hover:text-neutral-700 md:inline-flex"
+              className="hidden cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 transition hover:text-neutral-900 sm:inline-flex"
             >
-              <Eye className="h-3.5 w-3.5 shrink-0" />
+              <Eye className="h-4 w-4 shrink-0" />
               <span className="tabular-nums">
                 {viewsCount >= 1000
                   ? `${(viewsCount / 1000).toFixed(viewsCount >= 10000 ? 0 : 1)}K`
                   : viewsCount}
               </span>
             </button>
-            </div>
-            {!post.isSponsored && !isOwner && (
-              <Link
-                href={`/messages?to=${encodeURIComponent(post.authorHandle)}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800"
-              >
-                <Send className="h-3 w-3" />
-                <span>Message</span>
-              </Link>
-            )}
+
+            <button
+              type="button"
+              aria-pressed={effectiveSaved}
+              onClick={handleToggleSaveClick}
+              aria-label={effectiveSaved ? "Remove from saved" : "Save post"}
+              title={effectiveSaved ? "Saved to profile" : "Save"}
+              className={`jomvera-action-btn jomvera-btn-save inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 transition hover:text-[#C68400] ${
+                effectiveSaved ? "is-active text-[#C68400]" : ""
+              }`}
+            >
+              <Bookmark className={`h-4 w-4 shrink-0 ${effectiveSaved ? "fill-[#FCBC0C]" : ""}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              aria-label="Share post"
+              title="Share"
+              className="jomvera-action-btn jomvera-btn-share inline-flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-1 transition hover:text-neutral-900"
+            >
+              <Share2 className="h-4 w-4 shrink-0" />
+            </button>
           </div>
 
           {downloadError && (
@@ -1519,6 +1420,7 @@ export default function PostCard({
           </form>
         </div>
       )}
+        </div>
       </div>
 
       <SharePostModal

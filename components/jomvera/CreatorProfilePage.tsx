@@ -1489,7 +1489,7 @@ function CreatorProfileContent({
             ) : (
               <>
                 <GraduationCap className="h-3.5 w-3.5 text-[#FCBC0C]" />
-                <span>Student Builder</span>
+                <span>{profile.isVerified ? "Creator Pro" : "Jomvera Profile"}</span>
               </>
             )}
           </div>
@@ -1773,8 +1773,8 @@ function CreatorProfileContent({
                         ? "Manage your Creator Pro renewal or convert your account to a Business Profile."
                         : "Manage your Jomvera Creator Pro subscription and renewal."
                       : BUSINESS_SUBSCRIPTION_ENABLED
-                        ? "Get Creator Pro (₦1,500/mo) or turn this normal account into a Verified Business Profile (₦5,000/mo)."
-                        : "Get verified with the Yellow badge, get more followers, and become a creator on Jomvera with Creator Pro (₦1,500/mo)."}
+                        ? "Upgrade to Creator Pro (₦1,500/mo) for a premium verified profile, higher visibility & wider reach when sharing scholarships, grants & opportunities — or switch to a Business Profile (₦5,000/mo)."
+                        : "Upgrade to Creator Pro (₦1,500/mo) for a premium verified Yellow badge profile, higher visibility & wider reach when posting scholarships, grants & engaging opportunities."}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1852,12 +1852,12 @@ function CreatorProfileContent({
           );
         })()}
 
-        {/* Clear, Simple Student Builder Tabs */}
+        {/* Clean Zainab-style Profile Tabs */}
         <div
           ref={postsSectionRef}
           role="tablist"
           aria-label="Profile content sections"
-          className="mt-4 scroll-mt-20 grid grid-cols-5 gap-1 rounded-2xl border border-neutral-200/90 bg-white p-1.5 shadow-2xs"
+          className="mt-4 scroll-mt-20 grid grid-cols-5 gap-1 rounded-xl bg-neutral-100 p-1"
         >
           {(
             [
@@ -1876,10 +1876,10 @@ function CreatorProfileContent({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex min-w-0 cursor-pointer items-center justify-center rounded-xl px-1.5 py-2.5 text-[11px] font-extrabold tracking-tight transition-all duration-200 active:scale-[0.98] sm:px-2 sm:text-sm ${
+                className={`flex min-w-0 cursor-pointer items-center justify-center rounded-lg px-1.5 py-2 text-[11px] font-extrabold tracking-tight transition-all duration-150 sm:px-2 sm:text-xs ${
                   active
                     ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
-                    : "bg-white text-neutral-700 hover:bg-[#FAFAF8] hover:text-neutral-950"
+                    : "text-neutral-500 hover:text-neutral-950"
                 }`}
               >
                 {tab.label}
@@ -1895,7 +1895,7 @@ function CreatorProfileContent({
               <h2 className="text-xs font-black uppercase tracking-wider text-neutral-500">
                 {profile.isBusinessVerified
                   ? "Business Overview"
-                  : "Student Builder Snapshot"}
+                  : "Profile Snapshot"}
               </h2>
               <p className="mt-2.5 text-sm leading-relaxed text-neutral-800">
                 {profile.bio ||
