@@ -12,7 +12,6 @@ import Link from "next/link";
 import AppShell from "@/components/jomvera/AppShell";
 import DiscoverBusinessesContent from "@/components/jomvera/DiscoverBusinessesContent";
 import {
-  FEED_POST_CATEGORIES,
   FEED_POST_CATEGORY_MAP,
   detectPostCategory,
   type FeedPostCategoryId,
@@ -1510,53 +1509,6 @@ export default function HomeFeedPage() {
             Post
           </span>
         </button>
-      </div>
-
-      {/* Purposeful Feed Category Filter Strip */}
-      <div className="mx-auto max-w-6xl px-3 pt-2.5 pb-1 sm:px-5">
-        <div
-          role="group"
-          aria-label="Filter feed by category"
-          className="flex gap-1.5 overflow-x-auto pb-1"
-        >
-          <button
-            type="button"
-            aria-pressed={activeCategoryFilter === "all"}
-            onClick={() => {
-              setActiveCategoryFilter("all");
-              setVisibleCount(MEDIA_CONFIG.feed.pageSize);
-            }}
-            className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-[11px] font-extrabold transition ${
-              activeCategoryFilter === "all"
-                ? "bg-neutral-950 text-[#FCBC0C]"
-                : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C]"
-            }`}
-          >
-            All Posts
-          </button>
-          {FEED_POST_CATEGORIES.map((cat) => {
-            const active = activeCategoryFilter === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setActiveCategoryFilter(cat.id);
-                  setVisibleCount(MEDIA_CONFIG.feed.pageSize);
-                }}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
-                  active
-                    ? "bg-[#FCBC0C] text-neutral-950 shadow-2xs"
-                    : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] hover:bg-amber-50"
-                }`}
-              >
-                <span>{cat.emoji}</span>
-                <span>{cat.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {/* Horizontal Peers strip removed from above posts so posts show immediately */}
