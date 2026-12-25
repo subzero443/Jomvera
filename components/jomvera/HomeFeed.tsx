@@ -1742,8 +1742,8 @@ export default function HomeFeedPage() {
           </div>
         </div>
       ) : (
-        <div className="mx-auto max-w-6xl px-3 py-4 sm:px-5">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="mx-auto max-w-3xl px-3 py-4 sm:px-5">
+          <div className="flex flex-col gap-4">
           {paginatedPosts.map((post) => {
             const handleLower = post.authorHandle.toLowerCase();
             const isOwnPost = handleLower === currentUsername.toLowerCase();
@@ -1785,7 +1785,7 @@ export default function HomeFeedPage() {
           })}
 
           {/* Explicit Pagination Control */}
-          <div className="rounded-3xl border border-neutral-200/80 bg-white px-4 py-5 text-center shadow-2xs lg:col-span-2">
+          <div className="rounded-3xl border border-neutral-200/80 bg-white px-4 py-5 text-center shadow-2xs">
             {hasMore ? (
               <button
                 type="button"
