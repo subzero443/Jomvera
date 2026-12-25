@@ -751,15 +751,6 @@ export default function PostCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            {!post.isSponsored && (
-              <span
-                className={`hidden items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold sm:inline-flex ${category.badgeClass}`}
-              >
-                <span>{category.emoji}</span>
-                <span>{category.shortLabel}</span>
-              </span>
-            )}
-
             {/* More-Options Menu */}
             <div className="relative">
               <button
