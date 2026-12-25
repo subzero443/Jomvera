@@ -787,10 +787,10 @@ export default function LandingPageClient() {
                 </svg>
               </a>
               <a
-                href="https://x.com"
+                href="https://x.com/Jomveraofficial"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Jomvera on X"
+                aria-label="Jomvera on X (@Jomveraofficial)"
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black text-white transition hover:border-[#FDE047] hover:bg-[#FDE047] hover:text-black"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-current">
