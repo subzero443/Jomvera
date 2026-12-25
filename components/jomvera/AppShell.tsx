@@ -10,7 +10,6 @@ import { AccountEntrySplash } from "@/components/jomvera/JomveraAnimatedSplash";
 import {
   Home,
   GraduationCap,
-  Bell,
   MessageCircle,
   User,
   Settings,
@@ -366,22 +365,16 @@ function AppShellInner({
     }
   };
 
-  const displayUnreadCount =
-    pathname === "/notifications" || pathname.endsWith("/notifications")
-      ? unreadNotifications
-      : fetchedUnreadCount ?? unreadNotifications;
-
   const homeHref = userHref("home");
   const opportunitiesHref = userHref("opportunities");
   const messagesHref = userHref("messages");
-  const activityHref = userHref("activity");
   const profileHref = resolvedUsername
     ? `/${encodeURIComponent(resolvedUsername)}/profile`
     : `/${encodeURIComponent(currentUsername.toLowerCase())}/profile`;
   const subscriptionsHref = userHref("subscriptions");
   const settingsHref = userHref("settings");
 
-  // Primary platform navigation: Home, Opportunities, Inbox, Activity, Profile
+  // Primary platform navigation: Home, Opportunities, Inbox, Profile
   const primaryNav = [
     { label: "Home", section: "home", href: homeHref, icon: Home },
     {
@@ -396,13 +389,6 @@ function AppShellInner({
       href: messagesHref,
       icon: MessageCircle,
       badge: isMessagesPage ? 0 : unreadMessagesCount,
-    },
-    {
-      label: "Activity",
-      section: "activity",
-      href: activityHref,
-      icon: Bell,
-      badge: displayUnreadCount,
     },
     {
       label: "Profile",
@@ -673,11 +659,11 @@ function AppShellInner({
         )}
       </div>
 
-      {/* Mobile Bottom Navigation Bar: Home, Opportunities, Inbox, Activity, Profile */}
+      {/* Mobile Bottom Navigation Bar: Home, Opportunities, Inbox, Profile */}
       <nav
         aria-label="Primary navigation"
         aria-hidden={!bottomNavVisible}
-        className={`fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 gap-1 rounded-2xl border border-neutral-200/80 bg-white/95 p-1.5 shadow-xl shadow-neutral-950/10 backdrop-blur-xl transition-all duration-300 ease-out lg:hidden ${
+        className={`fixed inset-x-3 bottom-3 z-30 grid grid-cols-4 gap-1 rounded-2xl border border-neutral-200/80 bg-white/95 p-1.5 shadow-xl shadow-neutral-950/10 backdrop-blur-xl transition-all duration-300 ease-out lg:hidden ${
           bottomNavVisible
             ? "translate-y-0 opacity-100"
             : "pointer-events-none translate-y-24 opacity-0"
