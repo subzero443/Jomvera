@@ -655,7 +655,7 @@ export default function PostCard({
   return (
     <article
       ref={cardRef}
-      className={`group relative overflow-hidden rounded-3xl border bg-white p-4 transition duration-200 sm:p-5 ${
+      className={`group relative overflow-hidden rounded-3xl border bg-white px-3.5 py-3 transition duration-200 sm:px-4 sm:py-3.5 ${
         post.isSponsored
           ? "jomvera-sponsored-post border-amber-200/90 bg-gradient-to-b from-amber-50/50 via-white to-white"
           : "border-neutral-200/80 shadow-[0_2px_12px_-10px_rgba(10,10,13,0.12)] hover:border-neutral-300"
@@ -678,23 +678,23 @@ export default function PostCard({
       )}
 
       {/* Tobi Adeyemi layout: Left avatar, clean right column (no campus beside name) */}
-      <div className="flex items-start gap-2.5 sm:gap-3">
+      <div className="flex items-start gap-2">
         <Link
           href={`/${encodeURIComponent(post.authorHandle)}/profile`}
-          className="shrink-0 rounded-full ring-2 ring-[#FCBC0C]/40 transition hover:ring-[#FCBC0C]"
+          className="mt-0.5 shrink-0 rounded-full ring-2 ring-[#FCBC0C]/40 transition hover:ring-[#FCBC0C]"
         >
           <UserAvatar
             src={post.authorAvatar}
             name={post.authorName}
             handle={post.authorHandle}
             shape={post.authorBadge === "Business" ? "business" : "circle"}
-            className="h-9 w-9 sm:h-10 sm:w-10"
+            className="h-9 w-9"
           />
         </Link>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <div className="flex items-center justify-between gap-2 leading-tight">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0">
               <Link
                 href={`/${encodeURIComponent(post.authorHandle)}/profile`}
                 className="truncate text-[13.5px] font-extrabold tracking-[-0.01em] text-neutral-950 hover:underline sm:text-[14px]"
@@ -732,7 +732,7 @@ export default function PostCard({
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-label="More options"
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-neutral-200/70 bg-[#FAFAF8] text-neutral-500 transition hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-900"
+                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-900"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </button>
@@ -889,7 +889,7 @@ export default function PostCard({
             displayedCaption && (
               <p
                 onClick={canOpenVideoPlayer ? openVideoPlayerPage : undefined}
-                className={`mt-1.5 whitespace-pre-line text-[14px] leading-[1.55] text-neutral-800 ${
+                className={`mt-0.5 whitespace-pre-line text-[14px] leading-[1.48] text-neutral-800 ${
                   canOpenVideoPlayer ? "cursor-pointer" : ""
                 }`}
               >
@@ -900,7 +900,7 @@ export default function PostCard({
 
           {/* Media: Image / Photo Carousel / Short Video / Long Video */}
           {post.media.length > 0 && (
-            <div className="mt-2 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-950">
+            <div className="mt-1.5 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-950">
               {post.contentType === "image" && (
                 <Link
                   href={`${postPermalinkPath}/image?i=0`}
