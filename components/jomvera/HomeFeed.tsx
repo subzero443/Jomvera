@@ -1764,7 +1764,7 @@ export default function HomeFeedPage() {
             <section className="mt-5 rounded-3xl border border-neutral-200/80 bg-white p-4 shadow-2xs">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <p className="text-xs font-black text-neutral-950">
-                  Students to connect with
+                  People to connect with
                 </p>
                 <button
                   type="button"
