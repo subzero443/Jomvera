@@ -49,23 +49,50 @@ export async function POST(request: NextRequest) {
     };
 
     let liveOpps: Array<
-      OpportunityItem & { deadlineAt?: string | null; posterId?: string | null }
+      OpportunityItem & {
+        deadlineAt?: string | null;
+        posterId?: string | null;
+        linkStatus?: "live" | "check" | "broken" | "unchecked";
+        lastVerifiedAt?: string | null;
+        minCgpa5?: number | null;
+      }
     > = [];
 
     try {
       const admin = createAdminClient();
       const nowIso = new Date().toISOString();
-      const { data } = await admin
+      let { data, error: queryError } = await admin
         .from("opportunities")
         .select(
-          "id, poster_id, pillar, category, emoji, title, short_title, summary, reward, location, sponsor, deadline, deadline_at, external_url, source_name, verified_source, highlights, eligibility, tags, featured"
+          "id, poster_id, pillar, category, emoji, title, short_title, summary, reward, location, sponsor, deadline, deadline_at, external_url, source_name, verified_source, link_status, last_verified_at, min_cgpa_5, highlights, eligibility, tags, featured"
         )
         .eq("status", "open")
         .or(`deadline_at.is.null,deadline_at.gt.${nowIso}`)
         .order("created_at", { ascending: false })
         .limit(80);
 
-      if (Array.isArray(data)) {
+      if (queryError && /does not exist|schema cache/i.test(queryError.message || "")) {
+        const fallback = await admin
+          .from("opportunities")
+          .select(
+            "id, poster_id, pillar, category, emoji, title, short_title, summary, reward, location, sponsor, deadline, deadline_at, external_url, source_name, verified_source, highlights, eligibility, tags, featured"
+          )
+          .eq("status", "open")
+          .or(`deadline_at.is.null,deadline_at.gt.${nowIso}`)
+          .order("created_at", { ascending: false })
+          .limit(80);
+        data = fallback.data
+          ? fallback.data.map((r) => ({
+              ...r,
+              link_status: "unchecked",
+              last_verified_at: null,
+              min_cgpa_5: null,
+            }))
+          : null;
+        queryError = fallback.error;
+      }
+
+      if (!queryError && Array.isArray(data)) {
         liveOpps = data.map((row) => ({
           id: row.id,
           posterId: row.poster_id,
@@ -87,6 +114,14 @@ export async function POST(request: NextRequest) {
           sourceName: row.source_name || row.sponsor,
           sourceUrl: row.external_url || undefined,
           verifiedSource: Boolean(row.verified_source),
+          linkStatus: (row.link_status || "unchecked") as
+            | "live"
+            | "check"
+            | "broken"
+            | "unchecked",
+          lastVerifiedAt: row.last_verified_at || null,
+          minCgpa5:
+            typeof row.min_cgpa_5 === "number" ? row.min_cgpa_5 : undefined,
           highlights: Array.isArray(row.highlights) ? row.highlights : [],
           eligibility:
             Array.isArray(row.eligibility) && row.eligibility.length > 0

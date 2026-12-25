@@ -135,6 +135,8 @@ export interface AiOpportunityMatch {
     deadlineAt?: string | null;
     posterId?: string | null;
     minCgpa5?: number | null;
+    lastVerifiedAt?: string | null;
+    linkStatus?: "live" | "check" | "broken" | "unchecked";
   };
   matchScore: number;
   sourceType: OpportunitySourceType;
@@ -147,6 +149,8 @@ export type ExtendedOpportunityItem = OpportunityItem & {
   deadlineAt?: string | null;
   posterId?: string | null;
   minCgpa5?: number | null;
+  lastVerifiedAt?: string | null;
+  linkStatus?: "live" | "check" | "broken" | "unchecked";
 };
 
 /**
@@ -723,6 +727,8 @@ export function normalizeBaseOpportunity(
     posterId?: string | null;
     aiCategory?: PillarOneCategoryId;
     minCgpa5?: number | null;
+    lastVerifiedAt?: string | null;
+    linkStatus?: "live" | "check" | "broken" | "unchecked";
   }
 ): ExtendedOpportunityItem {
   return {

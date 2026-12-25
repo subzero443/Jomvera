@@ -70,6 +70,8 @@ export async function GET() {
                 "Fully funded scholarships and grants",
             }
           : null,
+        autoHuntEnabled: Boolean(profileRow?.auto_hunt_enabled),
+        autoHuntMinScore: Number(profileRow?.auto_hunt_min_score || 80),
         reminders: Array.isArray(remindersRes.data)
           ? remindersRes.data.map((r) => ({
               id: r.opportunity_id,
@@ -122,24 +124,34 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    const upsertPayload: Record<string, unknown> = {
+      user_id: user.id,
+      country: cleanStr(body.country, 80) || "Nigeria",
+      institution: cleanStr(body.institution, 160),
+      academic_level: cleanStr(body.academicLevel, 60) || "300 level",
+      course: cleanStr(body.course, 140),
+      cgpa: cleanStr(body.cgpa, 12),
+      cgpa_scale: body.cgpaScale === "4.00" ? "4.00" : "5.00",
+      interests: cleanStr(body.interests, 320),
+      preferred_funding:
+        cleanStr(body.preferredFunding, 140) ||
+        "Fully funded scholarships and grants",
+      updated_at: new Date().toISOString(),
+    };
+    if (typeof body.autoHuntEnabled === "boolean") {
+      upsertPayload.auto_hunt_enabled = body.autoHuntEnabled;
+    }
+    if (typeof body.autoHuntMinScore === "number") {
+      upsertPayload.auto_hunt_min_score = Math.max(
+        60,
+        Math.min(95, Math.round(body.autoHuntMinScore))
+      );
+    }
+
     const admin = createAdminClient();
-    const { error } = await admin.from("student_ai_profiles").upsert(
-      {
-        user_id: user.id,
-        country: cleanStr(body.country, 80) || "Nigeria",
-        institution: cleanStr(body.institution, 160),
-        academic_level: cleanStr(body.academicLevel, 60) || "300 level",
-        course: cleanStr(body.course, 140),
-        cgpa: cleanStr(body.cgpa, 12),
-        cgpa_scale: body.cgpaScale === "4.00" ? "4.00" : "5.00",
-        interests: cleanStr(body.interests, 320),
-        preferred_funding:
-          cleanStr(body.preferredFunding, 140) ||
-          "Fully funded scholarships and grants",
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id" }
-    );
+    const { error } = await admin
+      .from("student_ai_profiles")
+      .upsert(upsertPayload, { onConflict: "user_id" });
 
     if (error) {
       if (isMissingTableError(error.message)) {

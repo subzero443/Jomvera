@@ -23,6 +23,7 @@ import {
   CvStatementReviewModal,
   DraftDocumentModal,
 } from "@/components/jomvera/AiToolsModals";
+import { ScholarshipCompareModal } from "@/components/jomvera/ScholarshipCompareModal";
 import { exportOpportunityChecklistPdf } from "@/lib/opportunities/export-checklist-pdf";
 import type { OpportunityItem } from "@/lib/jomvera-data";
 import { socialStore } from "@/lib/jomvera-store";
@@ -55,6 +56,7 @@ import {
   Download,
   Mail,
   Share2,
+  Scale,
 } from "lucide-react";
 
 interface JomveraAiOpportunityPanelProps {
@@ -158,6 +160,10 @@ export default function JomveraAiOpportunityPanel({
   });
   const [showRemindersDrawer, setShowRemindersDrawer] = useState(false);
   const [cloudSynced, setCloudSynced] = useState(false);
+  const [autoHuntEnabled, setAutoHuntEnabled] = useState(false);
+  const [autoHuntSaving, setAutoHuntSaving] = useState(false);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [showCompareModal, setShowCompareModal] = useState(false);
 
   // Sync saved AI profile & deadline reminders with Supabase when logged in
   useEffect(() => {
@@ -172,6 +178,7 @@ export default function JomveraAiOpportunityPanel({
           authenticated?: boolean;
           cloudReady?: boolean;
           profile?: StudentAiProfile | null;
+          autoHuntEnabled?: boolean;
           reminders?: Array<{
             id: string;
             title: string;
@@ -182,6 +189,9 @@ export default function JomveraAiOpportunityPanel({
         } | null;
         if (!active || !data?.authenticated || !data?.cloudReady) return;
         setCloudSynced(true);
+        if (typeof data.autoHuntEnabled === "boolean") {
+          setAutoHuntEnabled(data.autoHuntEnabled);
+        }
         if (data.profile && (data.profile.course || data.profile.institution)) {
           setProfile(data.profile);
           socialStore.saveAiOppProfile(data.profile);
@@ -213,6 +223,60 @@ export default function JomveraAiOpportunityPanel({
       active = false;
     };
   }, []);
+
+  const handleToggleAutoHunt = async () => {
+    const next = !autoHuntEnabled;
+    if (!cloudSynced) {
+      setShareToast("Sign in to enable proactive Auto-Hunt push alerts.");
+      setTimeout(() => setShareToast(""), 3200);
+      return;
+    }
+    setAutoHuntEnabled(next);
+    setAutoHuntSaving(true);
+    try {
+      const res = await fetch("/api/opportunities/ai-state", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...profile,
+          autoHuntEnabled: next,
+          autoHuntMinScore: 80,
+        }),
+      });
+      if (!res.ok) throw new Error("Unable to update Auto-Hunt.");
+      setShareToast(
+        next
+          ? "Auto-Hunt ON! We'll push new 80%+ verified matches directly to you."
+          : "Auto-Hunt paused."
+      );
+      setTimeout(() => setShareToast(""), 3200);
+    } catch {
+      setAutoHuntEnabled(!next);
+      setShareToast("Unable to update Auto-Hunt right now.");
+      setTimeout(() => setShareToast(""), 3200);
+    } finally {
+      setAutoHuntSaving(false);
+    }
+  };
+
+  const toggleCompareId = (id: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((item) => item !== id);
+      if (prev.length >= 3) {
+        setShareToast("Compare up to 3 scholarships side-by-side at a time.");
+        setTimeout(() => setShareToast(""), 2600);
+        return prev;
+      }
+      return [...prev, id];
+    });
+  };
+
+  const compareMatches = useMemo(() => {
+    if (!matches || compareIds.length === 0) return [];
+    return compareIds
+      .map((id) => matches.find((m) => m.opportunity.id === id))
+      .filter((m): m is AiOpportunityMatch => Boolean(m));
+  }, [matches, compareIds]);
 
   const toggleDeadlineReminder = (opp: {
     id: string;
@@ -781,8 +845,19 @@ export default function JomveraAiOpportunityPanel({
               },
             },
             {
-              id: "deadlines",
+              id: "autohunt",
               icon: BellRing,
+              label: autoHuntEnabled ? "Auto-Hunt Alerts: ON" : "Auto-Hunt Alerts: OFF",
+              hint: autoHuntSaving
+                ? "Saving..."
+                : autoHuntEnabled
+                  ? "Watching for 80%+ matches"
+                  : "Push me new matches",
+              onClick: () => void handleToggleAutoHunt(),
+            },
+            {
+              id: "deadlines",
+              icon: Bell,
               label: "Deadline tracking & reminders",
               hint: `${reminders.length} active ${reminders.length === 1 ? "reminder" : "reminders"}`,
               onClick: () => setShowRemindersDrawer((prev) => !prev),
@@ -1464,9 +1539,23 @@ export default function JomveraAiOpportunityPanel({
                           </span>
 
                           {isVerified ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                            <span className="inline-flex flex-wrap items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                               <ShieldCheck className="h-3 w-3" />
-                              <span>Independently Verified</span>
+                              <span>
+                                Independently Verified
+                                {opp.linkStatus === "live" ? " · Live" : ""}
+                              </span>
+                              {opp.lastVerifiedAt && (
+                                <span className="font-semibold text-emerald-700/80">
+                                  · Checked{" "}
+                                  {new Date(
+                                    opp.lastVerifiedAt
+                                  ).toLocaleDateString("en-NG", {
+                                    day: "numeric",
+                                    month: "short",
+                                  })}
+                                </span>
+                              )}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-extrabold text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]">
@@ -1722,6 +1811,23 @@ export default function JomveraAiOpportunityPanel({
                               {sharedOppIds[opp.id] ? "Shared!" : "Share"}
                             </span>
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleCompareId(opp.id)}
+                            aria-pressed={compareIds.includes(opp.id)}
+                            className={`col-span-2 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 py-1.5 text-[10.5px] font-extrabold transition ${
+                              compareIds.includes(opp.id)
+                                ? "border-neutral-950 bg-neutral-950 text-[#FCBC0C]"
+                                : "border-amber-200 bg-amber-50/50 text-amber-950 hover:border-[#FCBC0C]"
+                            }`}
+                          >
+                            <Scale className="h-3 w-3" />
+                            <span>
+                              {compareIds.includes(opp.id)
+                                ? `Selected to Compare (${compareIds.length}/3)`
+                                : "Compare Side-by-Side"}
+                            </span>
+                          </button>
                         </div>
 
                         <button
@@ -1798,6 +1904,36 @@ export default function JomveraAiOpportunityPanel({
         profile={profile}
         defaultTargetTitle={activeAssistantMatch?.opportunity.title}
       />
+
+      {compareMatches.length > 0 && !showCompareModal && (
+        <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-amber-300 bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white shadow-xl">
+          <Scale className="h-4 w-4 text-[#FCBC0C]" />
+          <span>{compareMatches.length} selected</span>
+          <button
+            type="button"
+            disabled={compareMatches.length < 2}
+            onClick={() => setShowCompareModal(true)}
+            className="cursor-pointer rounded-full bg-[#FCBC0C] px-3.5 py-1 text-[11px] font-black text-neutral-950 transition hover:bg-[#e5aa06] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {compareMatches.length < 2 ? "Pick 1 more" : "Compare Now"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setCompareIds([])}
+            className="cursor-pointer text-[11px] font-bold text-neutral-400 hover:text-white"
+          >
+            Clear
+          </button>
+        </div>
+      )}
+
+      {showCompareModal && compareMatches.length >= 2 && (
+        <ScholarshipCompareModal
+          matches={compareMatches}
+          profile={profile}
+          onClose={() => setShowCompareModal(false)}
+        />
+      )}
 
       <DraftDocumentModal
         key={`${draftState?.match.opportunity.id || ""}-${draftState?.kind || "sop"}`}
