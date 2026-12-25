@@ -248,9 +248,7 @@ export default function HomeFeedPage() {
     getHydrationSnapshot,
     getServerHydrationSnapshot
   );
-  const [feedTab, setFeedTab] = useState<"foryou" | "following" | "discover">(
-    "foryou"
-  );
+  const [feedTab, setFeedTab] = useState<"foryou" | "discover">("foryou");
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<
     "all" | FeedPostCategoryId
   >("all");
@@ -778,12 +776,6 @@ export default function HomeFeedPage() {
         return false;
       }
 
-      if (feedTab === "following") {
-        if (!followingLowerSet.has(authorLower)) {
-          return false;
-        }
-      }
-
       if (activeCategoryFilter !== "all" && !post.isSponsored) {
         if (detectPostCategory(post).id !== activeCategoryFilter) {
           return false;
@@ -821,7 +813,6 @@ export default function HomeFeedPage() {
     settings.blockedUsernames,
     currentUsername,
     following,
-    feedTab,
     activeCategoryFilter,
     searchQuery,
   ]);
@@ -1349,7 +1340,7 @@ export default function HomeFeedPage() {
       {/* Segmented Workspace Switcher (distinct from Twitter underline tabs) */}
       <div className="sticky top-12 z-20 border-b border-neutral-200/80 bg-[#FAFAF8]/95 px-3 py-2.5 backdrop-blur-md sm:px-5 lg:top-0">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2.5">
-          <div className="inline-grid flex-1 grid-cols-3 gap-1 rounded-2xl border border-neutral-200 bg-white p-1 shadow-2xs sm:max-w-md">
+          <div className="inline-grid flex-1 grid-cols-2 gap-1 rounded-2xl border border-neutral-200 bg-white p-1 shadow-2xs sm:max-w-xs">
             <button
               type="button"
               onClick={() => {
@@ -1363,20 +1354,6 @@ export default function HomeFeedPage() {
               }`}
             >
               Feed
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFeedTab("following");
-                setVisibleCount(MEDIA_CONFIG.feed.pageSize);
-              }}
-              className={`cursor-pointer rounded-xl py-2 text-xs font-black tracking-tight transition sm:text-[13px] ${
-                feedTab === "following"
-                  ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
-                  : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
-              }`}
-            >
-              Following
             </button>
             <button
               type="button"
@@ -1594,44 +1571,6 @@ export default function HomeFeedPage() {
           </div>
         )}
 
-      {/* Your Network Strip (shown inside the Following tab) */}
-      {feedTab === "following" && (
-        <div className="border-b border-neutral-200/80 bg-white px-3 py-3 sm:px-5">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-950">
-                Your Network ({followingProfiles.length})
-              </p>
-              <p className="text-[11px] font-medium text-neutral-500">
-                Projects, opportunities, collaborations &amp; insights from
-                students, builders, and businesses you connect with.
-              </p>
-            </div>
-          </div>
-          {followingProfiles.length > 0 && (
-            <div className="mt-2.5 flex gap-3 overflow-x-auto pb-1">
-              {followingProfiles.map((person) => (
-                <Link
-                  key={person.handle}
-                  href={`/${encodeURIComponent(person.handle)}/profile`}
-                  className="flex w-16 shrink-0 flex-col items-center gap-1 text-center transition hover:opacity-85"
-                >
-                  <UserAvatar
-                    src={person.avatarUrl}
-                    name={person.fullName || person.handle}
-                    handle={person.handle}
-                    className="h-12 w-12 ring-2 ring-[#FCBC0C]/60"
-                  />
-                  <span className="w-full truncate text-[10.5px] font-bold text-neutral-800">
-                    {person.fullName.split(" ")[0] || person.handle}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Feed Stream */}
       {paginatedPosts.length === 0 ? (
         <div className="bg-white p-12 text-center">
@@ -1647,9 +1586,7 @@ export default function HomeFeedPage() {
               ? "Try a different keyword or clear the search filter."
               : activeCategoryFilter !== "all"
                 ? "Start the conversation and share something valuable with students across Africa."
-                : feedTab === "following"
-                  ? "Connect with students, builders, and businesses to see their projects, opportunities, and insights here."
-                  : "Be the first to share an opportunity, project, or insight."}
+                : "Be the first to share an opportunity, project, or insight."}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {searchQuery.trim() ? (
