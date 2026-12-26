@@ -47,10 +47,12 @@ const ALLOWED_EVENT_CATEGORIES = new Set([
 function resolveSafeCallbackPath(rawPath: unknown): string {
   if (typeof rawPath !== "string") return "/subscriptions";
   const trimmed = rawPath.trim();
+  const basePath = trimmed.split("?")[0];
   if (
     /^\/(?:[a-z0-9_]{3,24}\/)?(?:subscriptions|discover|ads|opportunities)$/i.test(
-      trimmed
-    )
+      basePath
+    ) ||
+    /^\/business\/dashboard$/i.test(basePath)
   ) {
     return trimmed;
   }

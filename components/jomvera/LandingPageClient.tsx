@@ -644,6 +644,12 @@ export default function LandingPageClient() {
                   Become an Ambassador
                 </Link>
                 <Link
+                  href="/business"
+                  className="transition hover:text-[#FDE047]"
+                >
+                  Business Portal
+                </Link>
+                <Link
                   href="/partners"
                   className="transition hover:text-[#FDE047]"
                 >

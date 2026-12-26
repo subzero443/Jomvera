@@ -572,6 +572,15 @@ function PartnersContent() {
                   </>
                 )}
               </button>
+              <p className="pt-2 text-xs font-medium text-neutral-600">
+                Want to launch a self-serve campus business listing or sponsored ad immediately with Paystack?{" "}
+                <Link
+                  href="/business"
+                  className="font-extrabold text-[#A36D00] underline hover:text-neutral-950 dark:text-[#FCBC0C]"
+                >
+                  Open the Jomvera Business &amp; Ads Portal →
+                </Link>
+              </p>
             </form>
           </div>
         </section>
