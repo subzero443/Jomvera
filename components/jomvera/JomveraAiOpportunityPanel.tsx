@@ -211,6 +211,54 @@ const CHAT_PROMPTS: Array<{
   },
 ];
 
+const SHOWCASE_MTN_MATCH: AiOpportunityMatch = {
+  opportunity: {
+    id: "mtn-foundation-science-tech",
+    emoji: "🎓",
+    title: "MTN Foundation Science & Technology Scholarship",
+    shortTitle: "MTN Foundation Scholarship",
+    pillar: "education",
+    aiCategory: "scholarships",
+    categoryLabel: "Local Scholarship",
+    reward: "₦300,000 / academic session",
+    location: "All Public Universities, Nigeria",
+    sponsor: "MTN Foundation Nigeria",
+    deadline: "Closes Soon · Annual Cohort",
+    summary:
+      "Annual merit scholarship supporting high-performing 300-level Nigerian undergraduates in public universities across science, technology, engineering, and related disciplines.",
+    highlights: [
+      "₦300,000 renewable annual tuition & study grant",
+      "Access to employability workshops & leadership bootcamps",
+      "Open to Federal & State university students (FUTA, UNILAG, OAU, UI & more)",
+    ],
+    eligibility: [
+      "Nigerian citizen in 300 level at a public university",
+      "Minimum 3.5 / 5.00 CGPA (First Class or Second Class Upper)",
+      "Science, Technology, Engineering, or Environmental/Planning courses",
+    ],
+    tags: ["Nigeria", "300 level", "Grant", "Technology", "Scholarship"],
+    sourceName: "MTN Nigeria Foundation",
+    sourceUrl: "https://www.mtn.ng/foundation/scholarships/",
+    verifiedSource: true,
+    featured: true,
+    minCgpa5: 3.5,
+  },
+  matchScore: 94,
+  sourceType: "verified",
+  eligibilityExplanation:
+    "Your 4.2 / 5.00 CGPA exceeds the 3.50 minimum and Engineering qualifies under MTN Foundation STEM disciplines.",
+  criteria: [
+    {
+      id: "cgpa",
+      label: "Minimum CGPA",
+      status: "match",
+      detail: "4.20 / 5.00 meets the 3.50 minimum cutoff.",
+      score: 20,
+      maxScore: 20,
+    },
+  ],
+};
+
 function detectChatIntent(question: string): ChatIntent {
   const q = question.toLowerCase();
   if (/\b(cv|resume|résumé)\b/.test(q)) return "cv";
@@ -1279,45 +1327,207 @@ export default function JomveraAiOpportunityPanel({
           className="max-h-[680px] min-h-[260px] space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
         >
           {messages.length === 0 && !assistantLoading ? (
-            <div className="mx-auto max-w-4xl">
-              <div className="mb-4 text-center">
-                <span className="mx-auto mb-2.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-neutral-950 text-[#FCBC0C] shadow-xs dark:bg-[#FCBC0C] dark:text-neutral-950">
-                  <MessageSquareText className="h-5 w-5" />
-                </span>
-                <h3 className="text-base font-black text-neutral-950 sm:text-lg dark:text-white">
-                  What can Jomvera AI help you with?
-                </h3>
-                <p className="mx-auto mt-1 max-w-md text-xs font-medium text-neutral-600 dark:text-neutral-400">
-                  Tap any prompt to start chatting right away — answers are
-                  tailored to your profile with live web search and direct tools.
-                </p>
+            <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
+              {/* Left: Welcome Heading + Guided Prompt Cards */}
+              <div className="lg:col-span-6">
+                <div className="mb-4 text-center lg:text-left">
+                  <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]">
+                    <Sparkles className="h-3 w-3" />
+                    <span>30-Second AI Demo</span>
+                  </span>
+                  <h3 className="text-lg font-black leading-tight text-neutral-950 sm:text-2xl dark:text-white">
+                    What can Jomvera AI help you with?
+                  </h3>
+                  <p className="mt-1.5 text-xs font-medium leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-400">
+                    Tap a prompt or click the preview cards to check
+                    eligibility, view verified scholarships, and draft your A4
+                    SOP in PDF or Word.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {CHAT_PROMPTS.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        disabled={assistantLoading}
+                        onClick={() => void askJomveraAi(item.prompt)}
+                        className="group flex cursor-pointer items-start gap-2.5 rounded-2xl border border-neutral-200/90 bg-white p-3 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-[#FCBC0C] hover:bg-amber-50/40 disabled:opacity-60 dark:border-neutral-800 dark:bg-[#1b1b20] dark:hover:border-[#FCBC0C] dark:hover:bg-[#232018]"
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-[#A36D00] transition group-hover:bg-[#FCBC0C] group-hover:text-neutral-950 dark:bg-amber-500/15 dark:text-[#FCBC0C]">
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-xs font-extrabold leading-snug text-neutral-950 dark:text-white">
+                            {item.label}
+                          </span>
+                          <span className="mt-0.5 block text-[10.5px] font-medium leading-snug text-neutral-500 dark:text-neutral-400">
+                            {item.hint}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                {CHAT_PROMPTS.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      disabled={assistantLoading}
-                      onClick={() => void askJomveraAi(item.prompt)}
-                      className="group flex cursor-pointer items-start gap-2.5 rounded-2xl border border-neutral-200/90 bg-white p-3.5 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-[#FCBC0C] hover:bg-amber-50/40 disabled:opacity-60 dark:border-neutral-800 dark:bg-[#1b1b20] dark:hover:border-[#FCBC0C] dark:hover:bg-[#232018]"
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-[#A36D00] transition group-hover:bg-[#FCBC0C] group-hover:text-neutral-950 dark:bg-amber-500/15 dark:text-[#FCBC0C]">
-                        <Icon className="h-4 w-4" />
+              {/* Right: Live Interactive Demo Flyer Showcase (MTN, NNPC & A4 SOP) */}
+              <div className="relative pb-4 lg:col-span-6">
+                <div className="pointer-events-none absolute -inset-2 rounded-[2rem] bg-gradient-to-br from-[#FCBC0C]/20 via-transparent to-emerald-400/15 blur-xl" />
+
+                <div className="relative overflow-hidden rounded-3xl border border-amber-200/80 bg-white shadow-lg dark:border-neutral-700 dark:bg-[#1b1b20]">
+                  {/* Showcase Top Bar */}
+                  <div className="flex items-center justify-between border-b border-amber-100 bg-[#FFFDF5] px-4 py-3 dark:border-neutral-800 dark:bg-[#211e15]">
+                    <div className="flex items-center gap-2 text-xs font-black text-neutral-950 sm:text-sm dark:text-white">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950">
+                        <Sparkles className="h-3.5 w-3.5" />
                       </span>
-                      <span className="min-w-0">
-                        <span className="block text-xs font-extrabold leading-snug text-neutral-950 dark:text-white">
-                          {item.label}
+                      <span>Jomvera AI</span>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      Verified Matches
+                    </span>
+                  </div>
+
+                  {/* Showcase Body */}
+                  <div className="space-y-3 bg-[#FAFAF8] p-4 dark:bg-[#141418]">
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void askJomveraAi(
+                            "Find scholarships matching 4.2 CGPA in Engineering"
+                          )
+                        }
+                        className="max-w-[88%] cursor-pointer rounded-2xl rounded-br-sm bg-neutral-950 px-3.5 py-2 text-left text-[11.5px] font-bold text-white shadow-sm transition hover:bg-neutral-800 sm:text-xs dark:bg-[#FCBC0C] dark:text-neutral-950"
+                      >
+                        Scholarships matching 4.2 CGPA in Engineering
+                      </button>
+                    </div>
+
+                    <div className="space-y-2.5 rounded-2xl rounded-tl-sm border border-amber-200/80 bg-white p-3 shadow-2xs dark:border-neutral-700 dark:bg-[#1b1b20]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-black text-neutral-950 dark:text-white">
+                          Eligible Scholarships Found
                         </span>
-                        <span className="mt-0.5 block text-[10.5px] font-medium leading-snug text-neutral-500 dark:text-neutral-400">
-                          {item.hint}
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          Checked in 30s
                         </span>
+                      </div>
+
+                      {/* MTN Scholarship Card */}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void askJomveraAi(
+                            "Tell me about the MTN Foundation Science & Technology Scholarship eligibility, deadline, and how to apply with a 4.2 CGPA in Engineering."
+                          )
+                        }
+                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-200 bg-[#FAFAF8] p-2.5 text-left transition hover:border-[#FCBC0C] hover:bg-amber-50/40 dark:border-neutral-700 dark:bg-[#141418] dark:hover:border-[#FCBC0C]"
+                      >
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFCC00] text-[10px] font-black tracking-tight text-neutral-950 shadow-2xs">
+                          MTN
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-extrabold text-neutral-950 dark:text-white">
+                            MTN Science &amp; Tech Scholarship
+                          </span>
+                          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                              94% Match
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                              <ShieldCheck className="h-2.5 w-2.5" />
+                              Verified
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-400">
+                              <CheckCircle2 className="h-2.5 w-2.5" />
+                              4.2 CGPA Qualifies
+                            </span>
+                          </span>
+                        </span>
+                      </button>
+
+                      {/* NNPC Scholarship Card */}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void askJomveraAi(
+                            "Tell me about the NNPC / JV Undergraduate Scholarship eligibility, deadline, and how to apply for Engineering students."
+                          )
+                        }
+                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-200 bg-[#FAFAF8] p-2.5 text-left transition hover:border-[#FCBC0C] hover:bg-amber-50/40 dark:border-neutral-700 dark:bg-[#141418] dark:hover:border-[#FCBC0C]"
+                      >
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#006837] text-[9.5px] font-black tracking-tight text-white shadow-2xs">
+                          NNPC
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-extrabold text-neutral-950 dark:text-white">
+                            NNPC / JV Undergraduate Award
+                          </span>
+                          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                              91% Match
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                              <ShieldCheck className="h-2.5 w-2.5" />
+                              Verified
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-400">
+                              <CheckCircle2 className="h-2.5 w-2.5" />
+                              Engineering Fit
+                            </span>
+                          </span>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Floating A4 SOP Preview Card — opens real PDF/DOCX drafter */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftState({
+                      match: activeAssistantMatch || SHOWCASE_MTN_MATCH,
+                      kind: "sop",
+                    })
+                  }
+                  className="relative z-10 -mt-3 ml-auto block w-[86%] cursor-pointer rounded-2xl border-2 border-[#FCBC0C] bg-white p-3.5 text-left shadow-xl transition hover:rotate-0 hover:-translate-y-0.5 sm:w-[80%] sm:rotate-[1.2deg] dark:bg-white dark:text-neutral-950"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-[#FCBC0C] pb-2">
+                    <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-black text-neutral-950">
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-[#A36D00]" />
+                      <span className="truncate">
+                        A4 Statement of Purpose — Engineering
                       </span>
-                    </button>
-                  );
-                })}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-black text-[#A36D00]">
+                      READY
+                    </span>
+                  </div>
+                  <div className="mt-2 space-y-1.5">
+                    <div className="h-1.5 w-2/5 rounded-full bg-[#FCBC0C]" />
+                    <div className="h-1.5 w-[94%] rounded-full bg-neutral-400/70" />
+                    <div className="h-1.5 w-[88%] rounded-full bg-neutral-200" />
+                    <div className="h-1.5 w-[95%] rounded-full bg-neutral-200" />
+                  </div>
+                  <div className="mt-2.5 flex items-center gap-1.5">
+                    <span className="rounded-md bg-rose-100 px-2 py-0.5 text-[9.5px] font-black text-rose-800">
+                      PDF · A4
+                    </span>
+                    <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[9.5px] font-black text-blue-800">
+                      .DOCX
+                    </span>
+                    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-neutral-950 px-2.5 py-0.5 text-[9.5px] font-black text-[#FCBC0C]">
+                      <Sparkles className="h-2.5 w-2.5" />
+                      Drafted in 30s
+                    </span>
+                  </div>
+                </button>
               </div>
             </div>
           ) : (
