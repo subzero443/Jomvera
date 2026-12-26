@@ -335,7 +335,7 @@ export interface GeminiAssistantResult {
 }
 
 function buildConversationalSystemPrompt(params: {
-  profile: StudentAiProfile;
+  profile?: StudentAiProfile | null;
   opportunity: {
     title?: string;
     sponsor?: string;
@@ -349,17 +349,19 @@ function buildConversationalSystemPrompt(params: {
   } | null;
 }): string {
   const { profile, opportunity } = params;
-  const profileParts = [
-    profile.country ? `Country: ${profile.country}` : "",
-    profile.institution ? `Institution: ${profile.institution}` : "",
-    profile.academicLevel ? `Level: ${profile.academicLevel}` : "",
-    profile.course ? `Course: ${profile.course}` : "",
-    profile.cgpa ? `CGPA: ${profile.cgpa}/${profile.cgpaScale}` : "",
-    profile.interests ? `Interests: ${profile.interests}` : "",
-    profile.preferredFunding
-      ? `Funding preference: ${profile.preferredFunding}`
-      : "",
-  ].filter(Boolean);
+  const profileParts = profile
+    ? [
+        profile.country ? `Country: ${profile.country}` : "",
+        profile.institution ? `Institution: ${profile.institution}` : "",
+        profile.academicLevel ? `Level: ${profile.academicLevel}` : "",
+        profile.course ? `Course: ${profile.course}` : "",
+        profile.cgpa ? `CGPA: ${profile.cgpa}/${profile.cgpaScale}` : "",
+        profile.interests ? `Interests: ${profile.interests}` : "",
+        profile.preferredFunding
+          ? `Funding preference: ${profile.preferredFunding}`
+          : "",
+      ].filter(Boolean)
+    : [];
 
   return [
     "You are Jomvera AI — a warm, sharp, deeply intelligent conversational assistant and trusted friend built by Jomvera for young people and students across Nigeria and Africa.",
@@ -373,8 +375,8 @@ function buildConversationalSystemPrompt(params: {
     "- Use clean, light Markdown only when it improves readability: short paragraphs, **bold** for key highlights, `-` bullet lists or `1.` numbered steps when listing items, and inline `code` when showing code or commands. Keep casual chat simple and concise with zero unnecessary lists.",
     "- Never output JSON, code-fence wrappers around your reply, or robotic labels like 'Heading:' or 'Tip:'. Just speak naturally.",
     profileParts.length > 0
-      ? `\nOptional background about this user (reference ONLY when relevant to their message):\n${profileParts.join(" · ")}`
-      : "",
+      ? `\nSession details explicitly shared by this user (reference ONLY when relevant to their message):\n${profileParts.join(" · ")}`
+      : "\nStart completely fresh with ZERO assumptions about this user's school, course, academic level, CGPA, or location. Do NOT guess or fabricate their profile — learn and adapt naturally ONLY from what the user actually shares during this conversation.",
     opportunity?.title
       ? `\nActive opportunity context (reference ONLY if the user asks about it): ${opportunity.title} by ${opportunity.sponsor || "provider"} (${opportunity.reward || "funding"}, deadline: ${opportunity.deadline || "active"}).`
       : "",
@@ -404,7 +406,7 @@ function buildGeminiTurns(
 
 export async function generateGeminiAssistantAnswer(params: {
   question: string;
-  profile: StudentAiProfile;
+  profile?: StudentAiProfile | null;
   opportunity: {
     title?: string;
     sponsor?: string;
@@ -476,7 +478,7 @@ export async function generateGeminiAssistantAnswer(params: {
 export async function streamGeminiAssistantResponse(
   params: {
     question: string;
-    profile: StudentAiProfile;
+    profile?: StudentAiProfile | null;
     opportunity: {
       title?: string;
       sponsor?: string;

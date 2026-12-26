@@ -86,14 +86,14 @@ const STATUS_OPTIONS: Array<{
 ];
 
 const EMPTY_PROFILE: StudentAiProfile = {
-  country: "Nigeria",
+  country: "",
   institution: "",
-  academicLevel: "300 level",
+  academicLevel: "",
   course: "",
   cgpa: "",
   cgpaScale: "5.00",
   interests: "",
-  preferredFunding: FUNDING_PREFERENCE_OPTIONS[0],
+  preferredFunding: "",
 };
 
 function getScoreBadgeClasses(score: number): string {
@@ -298,9 +298,9 @@ export default function JomveraAiOpportunityPanel({
   onUpdateStatus,
   onSelectOpportunity,
 }: JomveraAiOpportunityPanelProps) {
-  const [profile, setProfile] = useState<StudentAiProfile>(() =>
-    socialStore.getAiOppProfile<StudentAiProfile>(EMPTY_PROFILE)
-  );
+  // Start every Jomvera AI chat fresh — never pre-load saved profile settings into chat
+  const [profile, setProfile] = useState<StudentAiProfile>(EMPTY_PROFILE);
+  const [sessionProfileSubmitted, setSessionProfileSubmitted] = useState(false);
   const [greetingName] = useState<string>(() => {
     const s = socialStore.getSettings();
     const rawUser = (s.currentUsername || "").trim();
@@ -386,10 +386,8 @@ export default function JomveraAiOpportunityPanel({
         if (typeof data.autoHuntEnabled === "boolean") {
           setAutoHuntEnabled(data.autoHuntEnabled);
         }
-        if (data.profile && (data.profile.course || data.profile.institution)) {
-          setProfile(data.profile);
-          socialStore.saveAiOppProfile(data.profile);
-        }
+        // Do not inject saved student_ai_profiles into new chat sessions;
+        // the AI adapts purely from what the user shares in the conversation.
         if (Array.isArray(data.reminders) && data.reminders.length > 0) {
           const mapped = data.reminders.map((r) => ({
             id: r.id,
@@ -600,6 +598,7 @@ export default function JomveraAiOpportunityPanel({
 
   const handleReset = () => {
     setProfile(EMPTY_PROFILE);
+    setSessionProfileSubmitted(false);
     setMatches(null);
     setMeta(null);
     setError("");
@@ -668,6 +667,7 @@ export default function JomveraAiOpportunityPanel({
 
     setError("");
     setLoading(true);
+    setSessionProfileSubmitted(true);
     socialStore.saveAiOppProfile(activeProfile);
     if (cloudSynced) {
       void fetch("/api/opportunities/ai-state", {
@@ -784,30 +784,36 @@ export default function JomveraAiOpportunityPanel({
         ? "Checking verified scholarships..."
         : "Jomvera AI is typing..."
     );
-    const profileIncomplete = !profile.course.trim() || !profile.cgpa.trim();
+    const activeSessionProfile = sessionProfileSubmitted ? profile : null;
+    const profileIncomplete =
+      !activeSessionProfile?.course.trim() ||
+      !activeSessionProfile?.cgpa.trim();
     const matchPromise = wantsScholarshipCards
-      ? fetchMatchingOpportunities(profile).catch(() => null)
+      ? fetchMatchingOpportunities(activeSessionProfile || EMPTY_PROFILE).catch(
+          () => null
+        )
       : Promise.resolve(null);
+    const explicitOpportunity = targetMatchOverride || null;
     try {
       const res = await fetch("/api/opportunities/ai-assistant?stream=1", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: q,
-          profile,
+          profile: activeSessionProfile,
           history: chatHistory.slice(-12),
-          opportunity: target
+          opportunity: explicitOpportunity
             ? {
-                title: target.opportunity.title,
-                sponsor: target.opportunity.sponsor,
-                reward: target.opportunity.reward,
-                location: target.opportunity.location,
-                deadline: target.opportunity.deadline,
-                eligibility: target.opportunity.eligibility,
-                highlights: target.opportunity.highlights,
-                verifiedSource: target.sourceType === "verified",
-                matchScore: target.matchScore,
-                sourceUrl: target.opportunity.sourceUrl,
+                title: explicitOpportunity.opportunity.title,
+                sponsor: explicitOpportunity.opportunity.sponsor,
+                reward: explicitOpportunity.opportunity.reward,
+                location: explicitOpportunity.opportunity.location,
+                deadline: explicitOpportunity.opportunity.deadline,
+                eligibility: explicitOpportunity.opportunity.eligibility,
+                highlights: explicitOpportunity.opportunity.highlights,
+                verifiedSource: explicitOpportunity.sourceType === "verified",
+                matchScore: explicitOpportunity.matchScore,
+                sourceUrl: explicitOpportunity.opportunity.sourceUrl,
               }
             : null,
         }),
@@ -1029,6 +1035,9 @@ export default function JomveraAiOpportunityPanel({
     setChatHistory([]);
     setAssistantError("");
     setAssistantQuestion("");
+    setAssistantTargetOppId("");
+    setProfile(EMPTY_PROFILE);
+    setSessionProfileSubmitted(false);
   };
 
   // One-tap follow-up tools shown under relevant Jomvera AI replies
@@ -1139,7 +1148,10 @@ export default function JomveraAiOpportunityPanel({
           ? "statement"
           : "cv"
       );
-      formData.append("profile", JSON.stringify(profile));
+      formData.append(
+        "profile",
+        JSON.stringify(sessionProfileSubmitted ? profile : EMPTY_PROFILE)
+      );
       if (activeAssistantMatch?.opportunity.title) {
         formData.append(
           "targetOpportunity",
@@ -1254,7 +1266,7 @@ export default function JomveraAiOpportunityPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           kind,
-          profile,
+          profile: sessionProfileSubmitted ? profile : EMPTY_PROFILE,
           opportunity: {
             title: opp.title,
             sponsor: opp.sponsor,
@@ -1340,10 +1352,11 @@ export default function JomveraAiOpportunityPanel({
     const key = `${msgId}-${format}`;
     setExportingKey(key);
     try {
+      const exportProfile = sessionProfileSubmitted ? profile : EMPTY_PROFILE;
       if (format === "pdf") {
-        await exportDraftPdf(draftDoc, profile);
+        await exportDraftPdf(draftDoc, exportProfile);
       } else {
-        await exportDraftDocx(draftDoc, profile);
+        await exportDraftDocx(draftDoc, exportProfile);
       }
     } catch {
       setAssistantError(
@@ -2052,6 +2065,7 @@ export default function JomveraAiOpportunityPanel({
                                   }
                                   className="w-full rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                                 >
+                                  <option value="">Select level</option>
                                   {ACADEMIC_LEVEL_OPTIONS.map((lvl) => (
                                     <option key={lvl} value={lvl}>
                                       {lvl}

@@ -31,7 +31,7 @@ function sanitizeText(value: unknown, maxLen: number): string {
 
 function buildTailoredAnswer(
   question: string,
-  profile: StudentAiProfile,
+  profile: StudentAiProfile | null,
   opp: AssistantOpportunityContext | null
 ): { reply?: string; heading: string; bullets: string[]; tip: string } {
   const q = question.toLowerCase().trim();
@@ -96,15 +96,20 @@ function buildTailoredAnswer(
       tip: "",
     };
   }
-  const country = profile.country || "Nigeria";
-  const institution = profile.institution || "your institution";
-  const level = profile.academicLevel || "your current level";
-  const course = profile.course || "your course of study";
-  const cgpaText = profile.cgpa
+  const country = profile?.country || "";
+  const institution = profile?.institution || "";
+  const level = profile?.academicLevel || "";
+  const course = profile?.course || "";
+  const cgpaText = profile?.cgpa
     ? `${profile.cgpa}/${profile.cgpaScale}`
-    : "your current CGPA";
-  const interests = profile.interests || "your career goals";
-  const oppTitle = opp?.title || "your top matched scholarships and grants";
+    : "";
+  const interests = profile?.interests || "your career goals";
+  const profileLine =
+    [level, course].filter(Boolean).join(" ") || "student";
+  const institutionPhrase = institution ? ` at ${institution}` : "";
+  const cgpaPhrase = cgpaText ? ` (${cgpaText})` : "";
+  const countryLabel = country || "your country";
+  const oppTitle = opp?.title || "your target scholarships and grants";
   const sponsor = opp?.sponsor || "the official provider";
   const isInternational = Boolean(
     opp?.location &&
@@ -117,12 +122,14 @@ function buildTailoredAnswer(
     )
   ) {
     return {
-      heading: `CV & Personal Statement Guide for ${course} (${level})`,
+      heading: course
+        ? `CV & Personal Statement Guide for ${course}${level ? ` (${level})` : ""}`
+        : "CV & Personal Statement Guide",
       bullets: [
-        `Headline Summary: "High-achieving ${level} ${course} student at ${institution} (${cgpaText}) passionate about ${interests}."`,
+        `Headline Summary: "Ambitious ${profileLine}${institutionPhrase}${cgpaPhrase} focused on ${interests}."`,
         `CV Bullet Formula: Start with an action verb + what you built/researched + measurable outcome (e.g. campus project, competition, leadership, or internship).`,
-        `Personal Statement Opening: Open with a real problem in ${country} or Africa connected to ${course} that sparked your ambition.`,
-        `Proof & Merit Section: Highlight your ${cgpaText} standing, relevant coursework, technical/leadership skills, and community impact.`,
+        `Personal Statement Opening: Open with a real problem${country ? ` in ${country}` : " you care about"} connected to ${course || "your field"} that sparked your ambition.`,
+        `Proof & Merit Section: Highlight your ${cgpaText ? `${cgpaText} standing` : "academic achievements"}, relevant coursework, technical/leadership skills, and community impact.`,
         `Future Vision: Explain clearly how ${oppTitle} bridges where you are today to the measurable impact you will deliver over the next 3–5 years.`,
       ],
       tip: `Keep your academic CV to 1–2 crisp pages (PDF) and tailor the final paragraph of your Statement of Purpose specifically to ${sponsor}'s mission.`,
@@ -131,12 +138,14 @@ function buildTailoredAnswer(
 
   if (/internship|career|job|remote role|graduate|employ/.test(q)) {
     return {
-      heading: `Internship & Career Pathways for ${course}`,
+      heading: course
+        ? `Internship & Career Pathways for ${course}`
+        : "Internship & Career Pathways",
       bullets: [
-        `Target Remote & Pan-African Internships: Combine your ${course} fundamentals with ${interests} to apply for both local Nigerian firms and global remote cohorts.`,
+        `Target Remote & Pan-African Internships: Combine your ${course || "core"} fundamentals with ${interests} to apply for both local and global remote cohorts.`,
         `Build a Proof-of-Work Portfolio: Publish 2–3 real projects, case studies, or research summaries directly in Jomvera's Project Showcase to stand out to recruiters.`,
-        `Leverage Graduate & Fellowship Pipelines: Start applying for structured internships and leadership fellowships from ${level} onward.`,
-        `Target High-Growth Sectors: Sustainability, smart cities/GIS, fintech, product design, data analysis, and entrepreneurship programmes actively recruit strong ${cgpaText} students.`,
+        `Leverage Graduate & Fellowship Pipelines: Start applying for structured internships and leadership fellowships early${level ? ` (from ${level} onward)` : ""}.`,
+        `Target High-Growth Sectors: Sustainability, fintech, product design, data analysis, engineering, and entrepreneurship programmes actively recruit strong${cgpaText ? ` (${cgpaText})` : ""} candidates.`,
         `Collaborate Across Campuses: Use Jomvera's Collaborate posts to join interdisciplinary hackathon or startup teams.`,
       ],
       tip: `Apply early to rolling internship cohorts and link a clean portfolio or GitHub/LinkedIn right inside your Jomvera profile.`,
@@ -147,9 +156,9 @@ function buildTailoredAnswer(
     /document|paper|require|upload|transcript|reference|passport/.test(q)
   ) {
     const baseDocs = [
-      `Official academic transcript or current semester result sheet showing ${cgpaText} from ${institution}.`,
-      `Proof of enrollment / student ID card (confirming ${level} in ${course}).`,
-      `Tailored Statement of Purpose (1–2 pages) linking ${course} and your interests in ${interests}.`,
+      `Official academic transcript or current semester result sheet${cgpaText ? ` showing ${cgpaText}` : ""}${institutionPhrase}.`,
+      `Proof of enrollment / student ID card${course || level ? ` (confirming ${[level, course].filter(Boolean).join(" in ")})` : ""}.`,
+      `Tailored Statement of Purpose (1–2 pages) linking ${course || "your background"} and ${interests}.`,
       `Updated academic CV highlighting projects, leadership, campus initiatives, or entrepreneurship.`,
       `2 recommendation letters from lecturers, academic advisers, or project supervisors.`,
     ];
@@ -162,7 +171,7 @@ function buildTailoredAnswer(
       );
     } else {
       baseDocs.push(
-        `Valid national ID (NIN/Voter's Card/Passport) confirming ${country} residency and a recent passport photograph.`
+        `Valid national ID confirming ${countryLabel} residency and a recent passport photograph.`
       );
     }
     return {
@@ -178,22 +187,26 @@ function buildTailoredAnswer(
     return {
       heading: `How to prepare your application for ${oppTitle}`,
       bullets: [
-        `Align your personal story: connect your ${course} background at ${institution} with real-world impact in ${interests}.`,
-        `Quantify achievements early: highlight your ${cgpaText} academic standing, campus leadership, or any community/startup projects.`,
+        `Align your personal story: connect your ${course || "academic"} background${institutionPhrase} with real-world impact in ${interests}.`,
+        `Quantify achievements early: highlight your ${cgpaText ? `${cgpaText} academic standing` : "academic record"}, campus leadership, or any community/startup projects.`,
         `Build a clean document folder (PDF format, clearly named files) at least 7–10 days before the deadline (${opp?.deadline || "check official closing date"}).`,
         `Ask 2 referees early (at least 2 weeks ahead) and send them your CV plus a short summary of ${oppTitle}.`,
         `Proofread every essay answer for clarity, specific goals, and direct answers to each prompt — then submit 48 hours early to avoid portal congestion.`,
       ],
       tip: isInternational
         ? `For international awards, start gathering transcripts, referee contacts, and passport validity months before the portal opens.`
-        : `Keep a reusable master CV and Statement of Purpose template so you can tailor applications for Nigerian and international grants quickly.`,
+        : `Keep a reusable master CV and Statement of Purpose template so you can tailor applications for local and international grants quickly.`,
     };
   }
 
   const qualPoints = [
-    `Academic standing: As a ${level} ${course} student${profile.cgpa ? ` with a ${cgpaText} CGPA` : ""} at ${institution}, you fit the core academic profile sought by ${oppTitle}.`,
-    `Nationality & location: Your ${country} profile qualifies for both Nigerian national awards and pan-African/international scholarships open to ${country} applicants.`,
-    `Interest & goal alignment: Your focus on ${interests} strengthens your fit for merit scholarships, grants, fellowships, and innovation programmes.`,
+    profile && (course || level || cgpaText || institution)
+      ? `Academic standing: As a ${profileLine}${cgpaText ? ` with a ${cgpaText} CGPA` : ""}${institutionPhrase}, you fit the core academic profile sought by ${oppTitle}.`
+      : `Share your course, level, school, and CGPA right here in chat and I'll check exactly how well you qualify for ${oppTitle}.`,
+    country
+      ? `Nationality & location: Your ${country} profile qualifies for both local national awards and pan-African/international scholarships open to ${country} applicants.`
+      : `Nationality & eligibility: Most awards filter by nationality, degree level, and minimum CGPA — tell me yours anytime and I'll narrow them down.`,
+    `Interest & goal alignment: Connecting your application to ${interests} strengthens your fit for merit scholarships, grants, fellowships, and innovation programmes.`,
   ];
 
   if (opp?.eligibility && opp.eligibility.length > 0) {
@@ -208,7 +221,7 @@ function buildTailoredAnswer(
   return {
     heading: `Why you may qualify for ${oppTitle}${opp?.matchScore ? ` (${opp.matchScore}% match)` : ""}`,
     bullets: qualPoints,
-    tip: `Stand out by pairing your ${cgpaText} record with measurable impact stories (campus projects, leadership, or entrepreneurship initiatives) linked directly to ${oppTitle}.`,
+    tip: `Stand out by pairing your ${cgpaText ? `${cgpaText} record` : "achievements"} with measurable impact stories (campus projects, leadership, or entrepreneurship initiatives) linked directly to ${oppTitle}.`,
   };
 }
 
@@ -234,20 +247,36 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const profileRaw = (record.profile || {}) as Record<string, unknown>;
-    const profile: StudentAiProfile = {
-      country: sanitizeText(profileRaw.country, 80) || "Nigeria",
-      institution: sanitizeText(profileRaw.institution, 160),
-      academicLevel: sanitizeText(profileRaw.academicLevel, 60) || "300 level",
-      course: sanitizeText(profileRaw.course, 140),
-      cgpa: sanitizeText(profileRaw.cgpa, 12),
-      cgpaScale:
-        sanitizeText(profileRaw.cgpaScale, 8) === "4.00" ? "4.00" : "5.00",
-      interests: sanitizeText(profileRaw.interests, 320),
-      preferredFunding:
-        sanitizeText(profileRaw.preferredFunding, 140) ||
-        "Fully funded scholarships and grants",
-    };
+    const profileRaw =
+      record.profile && typeof record.profile === "object"
+        ? (record.profile as Record<string, unknown>)
+        : null;
+    const parsedProfile: StudentAiProfile | null = profileRaw
+      ? {
+          country: sanitizeText(profileRaw.country, 80),
+          institution: sanitizeText(profileRaw.institution, 160),
+          academicLevel: sanitizeText(profileRaw.academicLevel, 60),
+          course: sanitizeText(profileRaw.course, 140),
+          cgpa: sanitizeText(profileRaw.cgpa, 12),
+          cgpaScale:
+            sanitizeText(profileRaw.cgpaScale, 8) === "4.00" ? "4.00" : "5.00",
+          interests: sanitizeText(profileRaw.interests, 320),
+          preferredFunding: sanitizeText(profileRaw.preferredFunding, 140),
+        }
+      : null;
+    const hasProfileData = Boolean(
+      parsedProfile &&
+        (parsedProfile.country ||
+          parsedProfile.institution ||
+          parsedProfile.academicLevel ||
+          parsedProfile.course ||
+          parsedProfile.cgpa ||
+          parsedProfile.interests ||
+          parsedProfile.preferredFunding)
+    );
+    const profile: StudentAiProfile | null = hasProfileData
+      ? parsedProfile
+      : null;
 
     const oppRaw = record.opportunity as Record<string, unknown> | undefined;
     const opportunity: AssistantOpportunityContext | null = oppRaw
@@ -294,11 +323,11 @@ export async function POST(request: NextRequest) {
     void logAiDemandEvent({
       eventType: "assistant",
       topic: question.slice(0, 100),
-      course: profile.course,
-      country: profile.country,
-      academicLevel: profile.academicLevel,
-      cgpa: profile.cgpa,
-      cgpaScale: profile.cgpaScale,
+      course: profile?.course || "",
+      country: profile?.country || "",
+      academicLevel: profile?.academicLevel || "",
+      cgpa: profile?.cgpa || "",
+      cgpaScale: profile?.cgpaScale || "5.00",
       providerDomain: matchKnownProviderDomain(
         question,
         opportunity?.sponsor,
