@@ -223,7 +223,7 @@ export async function POST(request: NextRequest) {
     }
 
     const record = body as Record<string, unknown>;
-    const question = sanitizeText(record.question, 600);
+    const question = sanitizeText(record.question, 1200);
     if (!question) {
       return NextResponse.json(
         {
@@ -284,11 +284,11 @@ export async function POST(request: NextRequest) {
             if (!item || typeof item !== "object") return null;
             const r = item as Record<string, unknown>;
             const role = r.role === "assistant" ? "assistant" : "user";
-            const content = sanitizeText(r.content, 600);
+            const content = sanitizeText(r.content, 1200);
             return content ? ({ role, content } as ChatTurn) : null;
           })
           .filter((x): x is ChatTurn => x !== null)
-          .slice(-6)
+          .slice(-12)
       : [];
 
     void logAiDemandEvent({
@@ -321,13 +321,11 @@ export async function POST(request: NextRequest) {
           };
 
           try {
-            let chunkCount = 0;
             const geminiAnswer = await streamGeminiAssistantResponse(
               { question, profile, opportunity, history },
-              () => {
-                chunkCount += 1;
-                if (chunkCount % 2 === 1) {
-                  send({ type: "progress", chunks: chunkCount });
+              (delta) => {
+                if (delta) {
+                  send({ type: "delta", text: delta });
                 }
               }
             );

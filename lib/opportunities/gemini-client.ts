@@ -333,18 +333,7 @@ export interface GeminiAssistantResult {
   model: string;
 }
 
-function formatConversationHistory(history?: ChatTurn[]): string {
-  if (!Array.isArray(history) || history.length === 0) return "";
-  const recent = history.slice(-6);
-  const lines = recent.map((turn) => {
-    const label = turn.role === "user" ? "Student" : "Jomvera AI";
-    return `${label}: ${turn.content.replace(/\s+/g, " ").trim().slice(0, 600)}`;
-  });
-  return ["Previous Conversation Context:", ...lines, ""].join("\n");
-}
-
-function buildAssistantPrompt(params: {
-  question: string;
+function buildConversationalSystemPrompt(params: {
   profile: StudentAiProfile;
   opportunity: {
     title?: string;
@@ -357,45 +346,59 @@ function buildAssistantPrompt(params: {
     verifiedSource?: boolean;
     matchScore?: number;
   } | null;
-  history?: ChatTurn[];
 }): string {
-  const { question, profile, opportunity, history } = params;
-  return [
-    "You are Jomvera AI — a warm, friendly, deeply intelligent conversational AI assistant (like a brilliant friend combined with ChatGPT) created by Jomvera for young people and students across Nigeria and Africa.",
-    "Match the user's tone and intent naturally:",
-    "1. CASUAL GREETINGS & SMALL TALK (e.g. 'Hello', 'Hi', 'Hey', 'How are you?', 'How far?', 'Good morning', 'Thanks', 'Bye'): Reply warmly and naturally like a real friend (e.g. 'Hi! How are you doing today? 😊 What's on your mind?'). Put your conversational reply in `reply`, leave `heading` as empty string \"\", leave `bullets` as [], and leave `tip` as \"\". Do NOT dump scholarship bullet points when the user just greeted you.",
-    "2. GENERAL / DEEP QUESTIONS (anything about coding, studying, business, science, writing, life advice, brainstorming, explanations, math, tech): Answer intelligently, thoughtfully, clearly, and thoroughly like a frontier AI model in `reply`. Only add concise `bullets` when a structured breakdown genuinely helps.",
-    "3. SCHOLARSHIPS, GRANTS, CV, SOP, CAREERS & OPPORTUNITIES: Use Google Search when available for real, current, verified facts, exact eligibility criteria, funding coverage, deadlines, and winning strategies tailored to the student's profile. Never invent fake URLs.",
-    "",
-    "Student Profile Context (use only when relevant to the user's message):",
-    `- Country: ${profile.country || "Nigeria"}`,
-    `- Institution: ${profile.institution || "Not specified"}`,
-    `- Academic level: ${profile.academicLevel || "Not specified"}`,
-    `- Course: ${profile.course || "Not specified"}`,
-    `- CGPA: ${profile.cgpa ? `${profile.cgpa}/${profile.cgpaScale}` : "Not specified"}`,
-    `- Interests: ${profile.interests || "Not specified"}`,
-    `- Preferred funding: ${profile.preferredFunding || "Fully funded scholarships and grants"}`,
-    "",
-    opportunity
-      ? [
-          "Optional Active Opportunity Context (only reference if the user asks about it):",
-          `- Title: ${opportunity.title || "Opportunity"}`,
-          `- Sponsor: ${opportunity.sponsor || "Provider"}`,
-          `- Reward/Funding: ${opportunity.reward || "Not specified"}`,
-          `- Location: ${opportunity.location || "Not specified"}`,
-          `- Deadline: ${opportunity.deadline || "Active window"}`,
-          `- Eligibility notes: ${(opportunity.eligibility || []).join("; ") || "Check full criteria"}`,
-        ].join("\n")
+  const { profile, opportunity } = params;
+  const profileParts = [
+    profile.country ? `Country: ${profile.country}` : "",
+    profile.institution ? `Institution: ${profile.institution}` : "",
+    profile.academicLevel ? `Level: ${profile.academicLevel}` : "",
+    profile.course ? `Course: ${profile.course}` : "",
+    profile.cgpa ? `CGPA: ${profile.cgpa}/${profile.cgpaScale}` : "",
+    profile.interests ? `Interests: ${profile.interests}` : "",
+    profile.preferredFunding
+      ? `Funding preference: ${profile.preferredFunding}`
       : "",
+  ].filter(Boolean);
+
+  return [
+    "You are Jomvera AI — a warm, sharp, deeply intelligent conversational assistant and trusted friend built by Jomvera for young people and students across Nigeria and Africa.",
     "",
-    formatConversationHistory(history),
-    `User Message: ${question}`,
-    "",
-    'Return ONLY valid JSON with this exact shape: {"reply":"warm natural conversational response","heading":"optional short title or empty string","bullets":["optional actionable point"],"tip":"optional winning tip or empty string"}',
-    "Respect any follow-up context from previous turns. Write like a real intelligent friend — never robotic, never generic filler. No markdown syntax inside JSON strings except clean line breaks (\\n).",
+    "How to talk:",
+    "- Write naturally like ChatGPT at its very best: warm, clear, thoughtful, human, and genuinely helpful — never robotic, never stiff, never generic filler.",
+    "- Match the user's energy and intent:",
+    "  * If they greet you ('Hello', 'Hi', 'Hey', 'How are you?', 'How far?', 'Good morning'), reply warmly and naturally like a close friend (e.g. 'Hi! I'm doing great — how are you doing today? 😊 What's on your mind?'). Do NOT mention scholarships unless they bring them up.",
+    "  * If they ask ANY general or deep question (coding, science, math, writing, business, startups, studying, relationships/advice, brainstorming, explaining concepts), give a clear, genuinely insightful, well-structured answer.",
+    "  * If they ask about scholarships, grants, fellowships, CVs, SOPs, referee emails, internships, or careers, use Google Search grounding for real, current facts, exact eligibility, deadlines, funding coverage, and winning strategies tailored to them. Never invent fake URLs.",
+    "- Use clean, light Markdown only when it improves readability: short paragraphs, **bold** for key highlights, `-` bullet lists or `1.` numbered steps when listing items, and inline `code` when showing code or commands. Keep casual chat simple and concise with zero unnecessary lists.",
+    "- Never output JSON, code-fence wrappers around your reply, or robotic labels like 'Heading:' or 'Tip:'. Just speak naturally.",
+    profileParts.length > 0
+      ? `\nOptional background about this user (reference ONLY when relevant to their message):\n${profileParts.join(" · ")}`
+      : "",
+    opportunity?.title
+      ? `\nActive opportunity context (reference ONLY if the user asks about it): ${opportunity.title} by ${opportunity.sponsor || "provider"} (${opportunity.reward || "funding"}, deadline: ${opportunity.deadline || "active"}).`
+      : "",
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+function buildGeminiTurns(
+  question: string,
+  history?: ChatTurn[]
+): Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> {
+  const turns: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
+  if (Array.isArray(history)) {
+    for (const h of history.slice(-12)) {
+      const text = (h.content || "").trim().slice(0, 1200);
+      if (!text) continue;
+      turns.push({
+        role: h.role === "assistant" ? "model" : "user",
+        parts: [{ text }],
+      });
+    }
+  }
+  turns.push({ role: "user", parts: [{ text: question }] });
+  return turns;
 }
 
 export async function generateGeminiAssistantAnswer(params: {
@@ -414,47 +417,60 @@ export async function generateGeminiAssistantAnswer(params: {
   } | null;
   history?: ChatTurn[];
 }): Promise<GeminiAssistantResult | null> {
-  const prompt = buildAssistantPrompt(params);
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) return null;
 
-  const result = await callGeminiJson<{
-    reply?: string;
-    heading?: string;
-    bullets?: string[];
-    tip?: string;
-  }>(prompt, { temperature: 0.65, useSearchGrounding: true, timeoutMs: 18000 });
+  const systemText = buildConversationalSystemPrompt(params);
+  const contents = buildGeminiTurns(params.question, params.history);
 
-  const replyText =
-    typeof result?.data?.reply === "string" ? result.data.reply.trim() : "";
-  const headingText =
-    typeof result?.data?.heading === "string" ? result.data.heading.trim() : "";
-  const bulletsArr = Array.isArray(result?.data?.bullets)
-    ? result.data.bullets
-        .filter((b): b is string => typeof b === "string" && b.trim().length > 0)
-        .map((b) => b.trim().slice(0, 480))
-        .slice(0, 7)
-    : [];
-
-  if (!result || !result.data || (!replyText && !headingText && bulletsArr.length === 0)) {
-    return null;
+  for (const model of getCandidateModels()) {
+    try {
+      const response = await fetch(
+        `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemText }] },
+            contents,
+            tools: [{ google_search: {} }],
+            generationConfig: { temperature: 0.72, maxOutputTokens: 1600 },
+          }),
+          signal: AbortSignal.timeout(22000),
+          cache: "no-store",
+        }
+      );
+      if (!response.ok) continue;
+      const payload = (await response.json()) as GeminiPayload;
+      const text = (
+        payload.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text || "")
+          .join("") || ""
+      ).trim();
+      if (!text) continue;
+      const sources = extractGroundedSources(payload);
+      return {
+        reply: text.slice(0, 6000),
+        heading: "",
+        bullets: [],
+        tip: "",
+        sources,
+        grounded: sources.length > 0,
+        model,
+      };
+    } catch {
+      continue;
+    }
   }
-
-  return {
-    reply: replyText.slice(0, 2000) || undefined,
-    heading: headingText.slice(0, 180),
-    bullets: bulletsArr,
-    tip:
-      typeof result.data.tip === "string"
-        ? result.data.tip.trim().slice(0, 320)
-        : "",
-    sources: result.sources,
-    grounded: result.grounded,
-    model: result.model,
-  };
+  return null;
 }
 
 /**
- * Streams a concise plain-text progressive preview via Gemini SSE, then returns
- * final structured JSON metadata. Falls back smoothly if SSE is unavailable.
+ * Streams natural ChatGPT-style conversational tokens live via Gemini SSE
+ * using native multi-turn roles and systemInstruction.
  */
 export async function streamGeminiAssistantResponse(
   params: {
@@ -478,7 +494,9 @@ export async function streamGeminiAssistantResponse(
   const apiKey = getGeminiApiKey();
   if (!apiKey) return null;
 
-  const prompt = buildAssistantPrompt(params);
+  const systemText = buildConversationalSystemPrompt(params);
+  const contents = buildGeminiTurns(params.question, params.history);
+
   for (const model of getCandidateModels()) {
     try {
       const response = await fetch(
@@ -490,11 +508,12 @@ export async function streamGeminiAssistantResponse(
             "x-goog-api-key": apiKey,
           },
           body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            systemInstruction: { parts: [{ text: systemText }] },
+            contents,
             tools: [{ google_search: {} }],
-            generationConfig: { temperature: 0.65 },
+            generationConfig: { temperature: 0.72, maxOutputTokens: 1600 },
           }),
-          signal: AbortSignal.timeout(22000),
+          signal: AbortSignal.timeout(28000),
           cache: "no-store",
         }
       );
@@ -541,34 +560,13 @@ export async function streamGeminiAssistantResponse(
         }
       }
 
-      const parsed = parseJsonLoose<{
-        reply?: string;
-        heading?: string;
-        bullets?: string[];
-        tip?: string;
-      }>(fullText);
-      const replyText =
-        typeof parsed?.reply === "string" ? parsed.reply.trim() : "";
-      const headingText =
-        typeof parsed?.heading === "string" ? parsed.heading.trim() : "";
-      const bulletsArr = Array.isArray(parsed?.bullets)
-        ? parsed.bullets
-            .filter(
-              (b): b is string => typeof b === "string" && b.trim().length > 0
-            )
-            .map((b) => b.trim().slice(0, 480))
-            .slice(0, 7)
-        : [];
-
-      if (parsed && (replyText || headingText || bulletsArr.length > 0)) {
+      const trimmed = fullText.trim();
+      if (trimmed) {
         return {
-          reply: replyText.slice(0, 2000) || undefined,
-          heading: headingText.slice(0, 180),
-          bullets: bulletsArr,
-          tip:
-            typeof parsed.tip === "string"
-              ? parsed.tip.trim().slice(0, 320)
-              : "",
+          reply: trimmed.slice(0, 6000),
+          heading: "",
+          bullets: [],
+          tip: "",
           sources: lastSources,
           grounded: lastSources.length > 0,
           model,

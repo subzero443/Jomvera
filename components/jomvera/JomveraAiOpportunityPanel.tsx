@@ -20,6 +20,7 @@ import {
   OpportunityLogoTile,
 } from "@/components/jomvera/OpportunityBrandVisual";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
+import FormattedAiMessage from "@/components/jomvera/FormattedAiMessage";
 import {
   CvStatementReviewModal,
   DraftDocumentModal,
@@ -533,6 +534,7 @@ export default function JomveraAiOpportunityPanel({
   const [sharedOppIds, setSharedOppIds] = useState<Record<string, boolean>>({});
   const [shareToast, setShareToast] = useState<string>("");
   const [streamStep, setStreamStep] = useState<string>("");
+  const [streamingText, setStreamingText] = useState<string>("");
   const [chatHistory, setChatHistory] = useState<
     Array<{ role: "user" | "assistant"; content: string }>
   >([]);
@@ -549,8 +551,8 @@ export default function JomveraAiOpportunityPanel({
   useEffect(() => {
     const el = chatThreadRef.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [messages.length, assistantLoading]);
+    el.scrollTo({ top: el.scrollHeight, behavior: streamingText ? "auto" : "smooth" });
+  }, [messages.length, assistantLoading, streamingText]);
 
   const toggleInterestChip = (interest: string) => {
     setProfile((prev) => {
@@ -766,6 +768,7 @@ export default function JomveraAiOpportunityPanel({
     setAssistantQuestion("");
     setAssistantError("");
     setAssistantLoading(true);
+    setStreamingText("");
     const intent = detectChatIntent(q);
     const wantsScholarshipCards =
       intent === "scholarships" ||
@@ -789,7 +792,7 @@ export default function JomveraAiOpportunityPanel({
         body: JSON.stringify({
           question: q,
           profile,
-          history: chatHistory.slice(-6),
+          history: chatHistory.slice(-12),
           opportunity: target
             ? {
                 title: target.opportunity.title,
@@ -831,11 +834,14 @@ export default function JomveraAiOpportunityPanel({
               try {
                 const evt = JSON.parse(line.slice(5).trim()) as {
                   type?: string;
+                  text?: string;
                   chunks?: number;
                   payload?: Record<string, unknown>;
                   error?: string;
                 };
-                if (evt.type === "progress") {
+                if (evt.type === "delta" && typeof evt.text === "string") {
+                  setStreamingText((prev) => prev + evt.text);
+                } else if (evt.type === "progress") {
                   setStreamStep(
                     `Drafting tailored answer (${evt.chunks || 1} chunks)...`
                   );
@@ -981,7 +987,7 @@ export default function JomveraAiOpportunityPanel({
               replyStr ||
               `${headingStr}: ${bulletsArr.slice(0, 3).join(" | ")}`,
           },
-        ].slice(-8)
+        ].slice(-12)
       );
     } catch (err: unknown) {
       setAssistantError(
@@ -991,6 +997,7 @@ export default function JomveraAiOpportunityPanel({
       );
     } finally {
       setAssistantLoading(false);
+      setStreamingText("");
       setStreamStep("");
     }
   };
@@ -1379,11 +1386,12 @@ export default function JomveraAiOpportunityPanel({
                       <div className="p-3.5 sm:p-4">
                         {answer?.reply && (
                           <div className="flex items-start justify-between gap-2">
-                            <p className="whitespace-pre-line text-[13.5px] font-medium leading-[1.6] text-neutral-900 sm:text-[14.5px] dark:text-neutral-100">
-                              {answer.reply}
-                            </p>
+                            <div className="min-w-0 flex-1">
+                              <FormattedAiMessage content={answer.reply} />
+                            </div>
                             <button
                               type="button"
+                              aria-label="Copy reply"
                               onClick={() => void handleCopyAssistantAnswer(msg)}
                               className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2 py-1 text-[10px] font-bold text-neutral-600 hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
                             >
@@ -1898,14 +1906,20 @@ export default function JomveraAiOpportunityPanel({
                       className="h-full w-full object-contain"
                     />
                   </div>
-                  <div className="flex items-center gap-2 rounded-[22px] rounded-tl-md bg-white px-4 py-3 text-xs font-bold text-neutral-600 shadow-xs dark:bg-[#1b1b20] dark:text-neutral-300">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D]" />
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D] [animation-delay:120ms]" />
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D] [animation-delay:240ms]" />
-                    </span>
-                    <span>{streamStep || "Jomvera AI is typing..."}</span>
-                  </div>
+                  {streamingText ? (
+                    <div className="min-w-0 max-w-[90%] flex-1 rounded-[22px] rounded-tl-md bg-white p-3.5 shadow-xs sm:max-w-[82%] sm:p-4 dark:bg-[#1b1b20]">
+                      <FormattedAiMessage content={streamingText} streaming />
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 rounded-[22px] rounded-tl-md bg-white px-4 py-3 text-xs font-bold text-neutral-600 shadow-xs dark:bg-[#1b1b20] dark:text-neutral-300">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D]" />
+                        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D] [animation-delay:120ms]" />
+                        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D] [animation-delay:240ms]" />
+                      </span>
+                      <span>{streamStep || "Jomvera AI is typing..."}</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
