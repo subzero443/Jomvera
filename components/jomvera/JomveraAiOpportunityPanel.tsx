@@ -139,6 +139,8 @@ type ChatMessage = {
   text: string;
   answer?: AssistantAnswer;
   intent?: ChatIntent;
+  showMatchForm?: boolean;
+  scholarships?: AiOpportunityMatch[];
 };
 
 type ChatIcon = React.ComponentType<{ className?: string }>;
@@ -247,7 +249,6 @@ export default function JomveraAiOpportunityPanel({
     "all" | "verified" | "ai_recommendation" | "tracked"
   >("all");
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
-  const [formCollapsed, setFormCollapsed] = useState(false);
 
   // Deadline Tracking & Reminders (persisted locally for every student)
   const [reminders, setReminders] = useState<
@@ -500,21 +501,90 @@ export default function JomveraAiOpportunityPanel({
     });
   };
 
+  const openInlineMatchForm = () => {
+    setError("");
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `f-${Date.now()}`,
+        role: "assistant",
+        text: "Share a few quick details below and I'll match verified scholarships, grants & fellowships tailored to you:",
+        intent: "scholarships",
+        showMatchForm: true,
+      },
+    ]);
+    document
+      .getElementById("jomvera-ai-assistant")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const handleLoadExample = () => {
     setProfile(EXAMPLE_STUDENT_AI_PROFILE);
     setError("");
+    void runMatch(undefined, EXAMPLE_STUDENT_AI_PROFILE, true);
   };
 
   const handleReset = () => {
     setProfile(EMPTY_PROFILE);
     setMatches(null);
     setMeta(null);
-    setFormCollapsed(false);
     setError("");
     socialStore.saveAiOppProfile(EMPTY_PROFILE);
   };
 
-  const runMatch = async (e?: React.FormEvent, override?: StudentAiProfile) => {
+  const fetchMatchingOpportunities = async (
+    activeProfile: StudentAiProfile
+  ): Promise<{
+    nextMatches: AiOpportunityMatch[];
+    nextMeta: {
+      verifiedCount: number;
+      aiRecommendedCount: number;
+      topAverageScore: number;
+      generatedAt: string;
+      poweredBy: "gemini" | "builtin";
+      aiNote: string;
+    };
+  }> => {
+    const safeProfile: StudentAiProfile = {
+      ...activeProfile,
+      country: activeProfile.country.trim() || "Nigeria",
+    };
+    const res = await fetch("/api/opportunities/ai-match", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(safeProfile),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Unable to generate AI matches.");
+    }
+    const nextMatches = Array.isArray(data.matches)
+      ? (data.matches as AiOpportunityMatch[])
+      : [];
+    const nextMeta = {
+      verifiedCount: Number(data.verifiedCount || 0),
+      aiRecommendedCount: Number(data.aiRecommendedCount || 0),
+      topAverageScore: Number(data.topAverageScore || 0),
+      generatedAt: data.generatedAt || new Date().toISOString(),
+      poweredBy: (data.poweredBy === "gemini" ? "gemini" : "builtin") as
+        | "gemini"
+        | "builtin",
+      aiNote: typeof data.aiNote === "string" ? data.aiNote : "",
+    };
+    setMatches(nextMatches);
+    setMeta(nextMeta);
+    if (nextMatches[0]?.opportunity?.id) {
+      setExpandedIds({ [nextMatches[0].opportunity.id]: true });
+    }
+    setSourceFilter("all");
+    return { nextMatches, nextMeta };
+  };
+
+  const runMatch = async (
+    e?: React.FormEvent,
+    override?: StudentAiProfile,
+    postToChat = true
+  ) => {
     if (e) e.preventDefault();
     const activeProfile = override || profile;
     if (!activeProfile.country.trim()) {
@@ -533,33 +603,47 @@ export default function JomveraAiOpportunityPanel({
       }).catch(() => {});
     }
 
+    if (postToChat) {
+      const summaryParts = [
+        activeProfile.course || "All courses",
+        activeProfile.academicLevel,
+        activeProfile.cgpa
+          ? `${activeProfile.cgpa}/${activeProfile.cgpaScale}`
+          : "",
+        activeProfile.country,
+      ].filter(Boolean);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `u-m-${Date.now()}`,
+          role: "user",
+          text: `Find scholarships matching my profile: ${summaryParts.join(" · ")}`,
+        },
+      ]);
+      document
+        .getElementById("jomvera-ai-assistant")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
     try {
-      const res = await fetch("/api/opportunities/ai-match", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(activeProfile),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Unable to generate AI matches.");
+      const { nextMatches, nextMeta } =
+        await fetchMatchingOpportunities(activeProfile);
+      if (postToChat) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `a-m-${Date.now()}`,
+            role: "assistant",
+            text:
+              nextMatches.length > 0
+                ? `Found ${nextMatches.length} matched opportunities (${nextMeta.verifiedCount} independently verified). Here are your top matches with logos, deadlines & eligibility:`
+                : "I couldn't find exact matches for those details yet. Try broadening your course or interests below.",
+            intent: "scholarships",
+            scholarships: nextMatches.slice(0, 6),
+            showMatchForm: nextMatches.length === 0,
+          },
+        ]);
       }
-      const nextMatches = Array.isArray(data.matches)
-        ? (data.matches as AiOpportunityMatch[])
-        : [];
-      setMatches(nextMatches);
-      setMeta({
-        verifiedCount: Number(data.verifiedCount || 0),
-        aiRecommendedCount: Number(data.aiRecommendedCount || 0),
-        topAverageScore: Number(data.topAverageScore || 0),
-        generatedAt: data.generatedAt || new Date().toISOString(),
-        poweredBy: data.poweredBy === "gemini" ? "gemini" : "builtin",
-        aiNote: typeof data.aiNote === "string" ? data.aiNote : "",
-      });
-      if (nextMatches[0]?.opportunity?.id) {
-        setExpandedIds({ [nextMatches[0].opportunity.id]: true });
-      }
-      setSourceFilter("all");
-      setFormCollapsed(true);
     } catch (err: unknown) {
       setError(
         err instanceof Error
@@ -609,6 +693,17 @@ export default function JomveraAiOpportunityPanel({
     setAssistantError("");
     setAssistantLoading(true);
     setStreamStep("Searching live opportunities...");
+    const intent = detectChatIntent(q);
+    const wantsScholarshipCards =
+      intent === "scholarships" ||
+      intent === "eligibility" ||
+      intent === "abroad" ||
+      intent === "deadlines" ||
+      intent === "careers";
+    const profileIncomplete = !profile.course.trim() || !profile.cgpa.trim();
+    const matchPromise = wantsScholarshipCards
+      ? fetchMatchingOpportunities(profile).catch(() => null)
+      : Promise.resolve(null);
     try {
       const res = await fetch("/api/opportunities/ai-assistant?stream=1", {
         method: "POST",
@@ -757,6 +852,16 @@ export default function JomveraAiOpportunityPanel({
         grounded: Boolean(data.grounded),
         sources,
       };
+      const matchResult = await matchPromise;
+      const attachedScholarships =
+        matchResult && matchResult.nextMatches.length > 0
+          ? matchResult.nextMatches.slice(0, 4)
+          : undefined;
+      const shouldShowForm =
+        wantsScholarshipCards &&
+        (intent === "eligibility" ||
+          profileIncomplete ||
+          /\b(match|profile|check my|for me|form)\b/i.test(q));
       setMessages((prev) => [
         ...prev,
         {
@@ -764,7 +869,9 @@ export default function JomveraAiOpportunityPanel({
           role: "assistant",
           text: headingStr,
           answer,
-          intent: detectChatIntent(q),
+          intent,
+          scholarships: attachedScholarships,
+          showMatchForm: shouldShowForm,
         },
       ]);
 
@@ -864,17 +971,16 @@ export default function JomveraAiOpportunityPanel({
       });
     }
     if (
-      (intent === "scholarships" ||
-        intent === "eligibility" ||
-        intent === "abroad" ||
-        intent === "deadlines") &&
-      !matches
+      intent === "scholarships" ||
+      intent === "eligibility" ||
+      intent === "abroad" ||
+      intent === "deadlines"
     ) {
       actions.push({
         id: "match",
-        label: "Get my matched scholarship list",
+        label: matches ? "Update my profile matches" : "Match by my CGPA & course",
         icon: Target,
-        onClick: () => void runMatch(),
+        onClick: () => openInlineMatchForm(),
       });
     }
     return actions;
@@ -946,25 +1052,11 @@ export default function JomveraAiOpportunityPanel({
             <button
               type="button"
               onClick={handleLoadExample}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-white px-3.5 py-2 text-[11px] font-extrabold text-amber-950 transition hover:bg-amber-50 dark:border-amber-500/40 dark:text-[#FCBC0C]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-white px-3.5 py-2 text-[11px] font-extrabold text-amber-950 transition hover:bg-amber-50 dark:border-amber-500/40 dark:bg-neutral-900 dark:text-[#FCBC0C]"
             >
               <Wand2 className="h-3.5 w-3.5 text-[#E5A00D]" />
-              <span>Load Example (FUTA 300L)</span>
+              <span>Try Example (FUTA 300L)</span>
             </button>
-            {matches && (
-              <button
-                type="button"
-                onClick={() => setFormCollapsed((prev) => !prev)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-neutral-950 px-3.5 py-2 text-[11px] font-extrabold text-white transition hover:bg-neutral-800"
-              >
-                <span>{formCollapsed ? "Edit Profile" : "Hide Form"}</span>
-                {formCollapsed ? (
-                  <ChevronDown className="h-3.5 w-3.5 text-[#FCBC0C]" />
-                ) : (
-                  <ChevronUp className="h-3.5 w-3.5 text-[#FCBC0C]" />
-                )}
-              </button>
-            )}
           </div>
         </div>
 
@@ -975,8 +1067,8 @@ export default function JomveraAiOpportunityPanel({
               id: "match",
               icon: Target,
               label: "Scholarship & grant matching",
-              hint: "Run profile matcher",
-              onClick: () => void runMatch(),
+              hint: "Open quick matcher in chat",
+              onClick: () => openInlineMatchForm(),
             },
             {
               id: "eligibility",
@@ -1184,7 +1276,7 @@ export default function JomveraAiOpportunityPanel({
         {/* Chat Thread */}
         <div
           ref={chatThreadRef}
-          className="max-h-[520px] min-h-[260px] space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
+          className="max-h-[680px] min-h-[260px] space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
         >
           {messages.length === 0 && !assistantLoading ? (
             <div className="mx-auto max-w-4xl">
@@ -1350,6 +1442,399 @@ export default function JomveraAiOpportunityPanel({
                             </div>
                           </div>
                         )}
+
+                        {/* Rich Scholarship Cards right inside the chat */}
+                        {msg.scholarships && msg.scholarships.length > 0 && (
+                          <div className="mt-3.5 space-y-2.5 border-t border-neutral-100 pt-3.5 dark:border-neutral-800">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#A36D00] dark:text-[#FCBC0C]">
+                              Available Scholarships &amp; Matches ({msg.scholarships.length})
+                            </p>
+                            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
+                              {msg.scholarships.map((match) => {
+                                const opp = match.opportunity;
+                                const visual = resolveOpportunityVisual({
+                                  mediaImage: opp.mediaImage,
+                                  aiCategory: opp.aiCategory,
+                                  title: opp.title,
+                                  sponsor: opp.sponsor,
+                                  sourceUrl: opp.sourceUrl,
+                                });
+                                const officialSite = resolveOfficialSiteUrl({
+                                  title: opp.title,
+                                  sponsor: opp.sponsor,
+                                  sourceUrl: opp.sourceUrl,
+                                });
+                                const officialUrl =
+                                  officialSite?.url || opp.sourceUrl || "";
+                                const isSaved = savedOppIds.includes(opp.id);
+                                const isReminded = reminders.some(
+                                  (r) => r.id === opp.id
+                                );
+                                return (
+                                  <div
+                                    key={`${msg.id}-${opp.id}`}
+                                    className="flex flex-col justify-between rounded-2xl border border-neutral-200/90 bg-[#FAFAF8] p-3 transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-[#141418]"
+                                  >
+                                    <div>
+                                      <div className="flex items-start gap-2.5">
+                                        <OpportunityLogoTile
+                                          visual={visual}
+                                          alt={`${opp.sponsor} logo`}
+                                          size="sm"
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                            <span
+                                              className={`inline-flex rounded-full border px-2 py-0.5 text-[9.5px] font-black ${getScoreBadgeClasses(match.matchScore)}`}
+                                            >
+                                              {match.matchScore}% Match
+                                            </span>
+                                            {match.sourceType === "verified" && (
+                                              <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                                                <ShieldCheck className="h-2.5 w-2.5" />
+                                                Verified
+                                              </span>
+                                            )}
+                                          </div>
+                                          <h4 className="mt-1 text-xs font-extrabold leading-snug text-neutral-950 dark:text-white">
+                                            {opp.title}
+                                          </h4>
+                                          <p className="text-[10.5px] font-semibold text-neutral-500">
+                                            {opp.sponsor}
+                                          </p>
+                                        </div>
+                                      </div>
+
+                                      <div className="mt-2.5 space-y-1 text-[11px]">
+                                        <p className="font-extrabold text-[#A36D00] dark:text-[#FCBC0C]">
+                                          {opp.reward}
+                                        </p>
+                                        <p className="flex items-center gap-1.5 font-semibold text-neutral-700 dark:text-neutral-300">
+                                          <Clock className="h-3 w-3 shrink-0 text-[#E5A00D]" />
+                                          <span>Deadline: {opp.deadline}</span>
+                                        </p>
+                                        <p className="flex items-center gap-1.5 text-neutral-600 dark:text-neutral-400">
+                                          <MapPin className="h-3 w-3 shrink-0 text-neutral-400" />
+                                          <span className="truncate">
+                                            {opp.location}
+                                          </span>
+                                        </p>
+                                        <p className="line-clamp-3 pt-0.5 text-[10.5px] leading-relaxed text-neutral-600 dark:text-neutral-300">
+                                          <strong className="font-extrabold text-neutral-800 dark:text-white">
+                                            Eligibility:
+                                          </strong>{" "}
+                                          {opp.eligibility}
+                                        </p>
+                                      </div>
+                                    </div>
+
+                                    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-neutral-200/70 pt-2.5 dark:border-neutral-800">
+                                      {officialUrl && (
+                                        <a
+                                          href={officialUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-2.5 py-1 text-[10px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 dark:bg-[#FCBC0C] dark:text-neutral-950"
+                                        >
+                                          <span>Apply</span>
+                                          <ExternalLink className="h-2.5 w-2.5" />
+                                        </a>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setDraftState({ match, kind: "sop" })
+                                        }
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[10px] font-bold text-neutral-800 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                                      >
+                                        <FileText className="h-2.5 w-2.5 text-[#E5A00D]" />
+                                        <span>Draft SOP</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          toggleDeadlineReminder({
+                                            id: opp.id,
+                                            title: opp.title,
+                                            deadline: opp.deadline,
+                                            sourceUrl: officialUrl || undefined,
+                                            sponsor: opp.sponsor,
+                                            deadlineAt: opp.deadlineAt,
+                                          })
+                                        }
+                                        aria-label={
+                                          isReminded
+                                            ? "Remove deadline reminder"
+                                            : "Set deadline reminder"
+                                        }
+                                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-bold transition ${
+                                          isReminded
+                                            ? "border-[#FCBC0C] bg-[#FCBC0C] text-neutral-950"
+                                            : "border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                                        }`}
+                                      >
+                                        <Bell className="h-2.5 w-2.5" />
+                                        <span>{isReminded ? "Set" : "Remind"}</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => onToggleSave(opp.id)}
+                                        aria-label={
+                                          isSaved
+                                            ? "Unsave scholarship"
+                                            : "Save scholarship"
+                                        }
+                                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-bold transition ${
+                                          isSaved
+                                            ? "border-neutral-950 bg-neutral-950 text-[#FCBC0C]"
+                                            : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                                        }`}
+                                      >
+                                        <Bookmark className="h-2.5 w-2.5" />
+                                        <span>{isSaved ? "Saved" : "Save"}</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleOpenShareModal(match)
+                                        }
+                                        aria-label="Share scholarship"
+                                        className="inline-flex cursor-pointer items-center rounded-full border border-neutral-200 bg-white p-1 text-neutral-700 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                                      >
+                                        <Share2 className="h-2.5 w-2.5" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Inline Interactive Profile Matcher Form right inside the chat */}
+                        {msg.showMatchForm && (
+                          <form
+                            onSubmit={(e) => void runMatch(e, undefined, true)}
+                            className="mt-3.5 space-y-3 rounded-2xl border border-amber-200/90 bg-amber-50/40 p-3.5 dark:border-amber-500/30 dark:bg-[#141418]"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-[11px] font-black text-neutral-950 dark:text-white">
+                                Personalize your scholarship matches
+                              </p>
+                              <button
+                                type="button"
+                                onClick={handleLoadExample}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-extrabold text-[#A36D00] border border-amber-200 hover:bg-amber-50 dark:bg-neutral-900 dark:border-amber-500/40 dark:text-[#FCBC0C]"
+                              >
+                                <Wand2 className="h-2.5 w-2.5" />
+                                <span>Example</span>
+                              </button>
+                            </div>
+
+                            {error && (
+                              <p
+                                role="alert"
+                                className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-800"
+                              >
+                                {error}
+                              </p>
+                            )}
+
+                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                              <label className="block">
+                                <span className="mb-0.5 block text-[10.5px] font-bold text-neutral-700 dark:text-neutral-300">
+                                  Country *
+                                </span>
+                                <input
+                                  type="text"
+                                  required
+                                  value={profile.country}
+                                  onChange={(e) =>
+                                    setProfile((prev) => ({
+                                      ...prev,
+                                      country: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="e.g. Nigeria"
+                                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                                />
+                              </label>
+
+                              <label className="block sm:col-span-1 lg:col-span-2">
+                                <span className="mb-0.5 block text-[10.5px] font-bold text-neutral-700 dark:text-neutral-300">
+                                  Institution / University
+                                </span>
+                                <input
+                                  type="text"
+                                  value={profile.institution}
+                                  onChange={(e) =>
+                                    setProfile((prev) => ({
+                                      ...prev,
+                                      institution: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="e.g. FUTA, UNILAG, OAU"
+                                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                                />
+                              </label>
+
+                              <label className="block">
+                                <span className="mb-0.5 block text-[10.5px] font-bold text-neutral-700 dark:text-neutral-300">
+                                  Academic Level
+                                </span>
+                                <select
+                                  value={profile.academicLevel}
+                                  onChange={(e) =>
+                                    setProfile((prev) => ({
+                                      ...prev,
+                                      academicLevel: e.target.value,
+                                    }))
+                                  }
+                                  className="w-full rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                                >
+                                  {ACADEMIC_LEVEL_OPTIONS.map((lvl) => (
+                                    <option key={lvl} value={lvl}>
+                                      {lvl}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+
+                              <label className="block">
+                                <span className="mb-0.5 block text-[10.5px] font-bold text-neutral-700 dark:text-neutral-300">
+                                  Course of Study
+                                </span>
+                                <input
+                                  type="text"
+                                  value={profile.course}
+                                  onChange={(e) =>
+                                    setProfile((prev) => ({
+                                      ...prev,
+                                      course: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="e.g. Computer Science"
+                                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                                />
+                              </label>
+
+                              <div className="block">
+                                <span className="mb-0.5 block text-[10.5px] font-bold text-neutral-700 dark:text-neutral-300">
+                                  CGPA
+                                </span>
+                                <div className="flex gap-1.5">
+                                  <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={profile.cgpa}
+                                    onChange={(e) =>
+                                      setProfile((prev) => ({
+                                        ...prev,
+                                        cgpa: e.target.value,
+                                      }))
+                                    }
+                                    placeholder="e.g. 4.5"
+                                    className="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                                  />
+                                  <select
+                                    aria-label="CGPA Scale"
+                                    value={profile.cgpaScale}
+                                    onChange={(e) =>
+                                      setProfile((prev) => ({
+                                        ...prev,
+                                        cgpaScale:
+                                          e.target.value === "4.00"
+                                            ? "4.00"
+                                            : "5.00",
+                                      }))
+                                    }
+                                    className="w-20 shrink-0 rounded-xl border border-neutral-200 bg-white px-1.5 py-1.5 text-xs font-bold outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                                  >
+                                    <option value="5.00">/ 5.00</option>
+                                    <option value="4.00">/ 4.00</option>
+                                  </select>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div>
+                              <span className="mb-1 block text-[10.5px] font-bold text-neutral-700 dark:text-neutral-300">
+                                Interests
+                              </span>
+                              <div className="flex flex-wrap gap-1">
+                                {INTEREST_SUGGESTIONS.slice(0, 6).map((chip) => {
+                                  const selected = profile.interests
+                                    .toLowerCase()
+                                    .includes(chip.toLowerCase());
+                                  return (
+                                    <button
+                                      key={chip}
+                                      type="button"
+                                      onClick={() => toggleInterestChip(chip)}
+                                      className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                                        selected
+                                          ? "bg-[#FCBC0C] text-neutral-950"
+                                          : "border border-neutral-200 bg-white text-neutral-600 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                                      }`}
+                                    >
+                                      {chip}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <label className="block">
+                              <span className="mb-0.5 block text-[10.5px] font-bold text-neutral-700 dark:text-neutral-300">
+                                Preferred Funding
+                              </span>
+                              <select
+                                value={profile.preferredFunding}
+                                onChange={(e) =>
+                                  setProfile((prev) => ({
+                                    ...prev,
+                                    preferredFunding: e.target.value,
+                                  }))
+                                }
+                                className="w-full rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                              >
+                                {FUNDING_PREFERENCE_OPTIONS.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={handleReset}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[10.5px] font-bold text-neutral-600 hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                <span>Clear</span>
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={loading}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-[11px] font-black text-[#FCBC0C] shadow-xs transition hover:bg-neutral-800 disabled:opacity-60 dark:bg-[#FCBC0C] dark:text-neutral-950"
+                              >
+                                {loading ? (
+                                  <>
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    <span>Matching...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Sparkles className="h-3.5 w-3.5" />
+                                    <span>Find My Matching Scholarships</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </form>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1429,224 +1914,6 @@ export default function JomveraAiOpportunityPanel({
           </form>
         </div>
       </div>
-
-      {/* Student Profile Form */}
-      {!formCollapsed && (
-        <form onSubmit={runMatch} className="space-y-4 p-4 sm:p-6">
-          {error && (
-            <p
-              role="alert"
-              className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800"
-            >
-              {error}
-            </p>
-          )}
-
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-neutral-700">
-                Country *
-              </span>
-              <input
-                type="text"
-                required
-                value={profile.country}
-                onChange={(e) =>
-                  setProfile((prev) => ({ ...prev, country: e.target.value }))
-                }
-                placeholder="e.g. Nigeria"
-                className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs font-medium outline-none focus:border-neutral-950 focus:bg-white sm:text-sm"
-              />
-            </label>
-
-            <label className="block lg:col-span-2">
-              <span className="mb-1 block text-xs font-bold text-neutral-700">
-                Institution / University
-              </span>
-              <input
-                type="text"
-                value={profile.institution}
-                onChange={(e) =>
-                  setProfile((prev) => ({
-                    ...prev,
-                    institution: e.target.value,
-                  }))
-                }
-                placeholder="e.g. Federal University of Technology, Akure"
-                className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs font-medium outline-none focus:border-neutral-950 focus:bg-white sm:text-sm"
-              />
-            </label>
-
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-neutral-700">
-                Academic Level
-              </span>
-              <select
-                value={profile.academicLevel}
-                onChange={(e) =>
-                  setProfile((prev) => ({
-                    ...prev,
-                    academicLevel: e.target.value,
-                  }))
-                }
-                className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2.5 text-xs font-bold outline-none focus:border-neutral-950 focus:bg-white sm:text-sm"
-              >
-                {ACADEMIC_LEVEL_OPTIONS.map((lvl) => (
-                  <option key={lvl} value={lvl}>
-                    {lvl}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-neutral-700">
-                Course of Study
-              </span>
-              <input
-                type="text"
-                value={profile.course}
-                onChange={(e) =>
-                  setProfile((prev) => ({ ...prev, course: e.target.value }))
-                }
-                placeholder="e.g. Urban and Regional Planning"
-                className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs font-medium outline-none focus:border-neutral-950 focus:bg-white sm:text-sm"
-              />
-            </label>
-
-            <div className="block">
-              <span className="mb-1 block text-xs font-bold text-neutral-700">
-                CGPA
-              </span>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={profile.cgpa}
-                  onChange={(e) =>
-                    setProfile((prev) => ({ ...prev, cgpa: e.target.value }))
-                  }
-                  placeholder="e.g. 4.9"
-                  className="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs font-medium outline-none focus:border-neutral-950 focus:bg-white sm:text-sm"
-                />
-                <select
-                  aria-label="CGPA Scale"
-                  value={profile.cgpaScale}
-                  onChange={(e) =>
-                    setProfile((prev) => ({
-                      ...prev,
-                      cgpaScale: e.target.value === "4.00" ? "4.00" : "5.00",
-                    }))
-                  }
-                  className="w-24 shrink-0 rounded-xl border border-neutral-200 bg-[#FAFAF8] px-2.5 py-2.5 text-xs font-bold outline-none focus:border-neutral-950 focus:bg-white"
-                >
-                  <option value="5.00">/ 5.00</option>
-                  <option value="4.00">/ 4.00</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
-            <div>
-              <label className="block">
-                <span className="mb-1 block text-xs font-bold text-neutral-700">
-                  Interests &amp; Career Goals
-                </span>
-                <input
-                  type="text"
-                  value={profile.interests}
-                  onChange={(e) =>
-                    setProfile((prev) => ({
-                      ...prev,
-                      interests: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g. Technology, entrepreneurship and international education"
-                  className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs font-medium outline-none focus:border-neutral-950 focus:bg-white sm:text-sm"
-                />
-              </label>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {INTEREST_SUGGESTIONS.map((chip) => {
-                  const selected = profile.interests
-                    .toLowerCase()
-                    .includes(chip.toLowerCase());
-                  return (
-                    <button
-                      key={chip}
-                      type="button"
-                      onClick={() => toggleInterestChip(chip)}
-                      className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                        selected
-                          ? "bg-[#FCBC0C] text-neutral-950"
-                          : "border border-neutral-200 bg-white text-neutral-600 hover:border-[#FCBC0C]"
-                      }`}
-                    >
-                      {chip}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-neutral-700">
-                Preferred Funding &amp; Opportunity Type
-              </span>
-              <select
-                value={profile.preferredFunding}
-                onChange={(e) =>
-                  setProfile((prev) => ({
-                    ...prev,
-                    preferredFunding: e.target.value,
-                  }))
-                }
-                className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2.5 text-xs font-bold outline-none focus:border-neutral-950 focus:bg-white sm:text-sm"
-              >
-                {FUNDING_PREFERENCE_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
-                Evaluates: 1. Academic eligibility · 2. Nationality &amp;
-                residency · 3. Course &amp; degree · 4. Minimum CGPA · 5.
-                Application deadlines · 6. Funding coverage &amp; benefits.
-              </p>
-            </label>
-          </div>
-
-          <div className="flex flex-col gap-2.5 border-t border-neutral-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-neutral-600 hover:border-neutral-950 hover:text-neutral-950 sm:w-auto"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Clear Form</span>
-            </button>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 py-3 text-xs font-black text-[#FCBC0C] shadow-sm transition hover:bg-neutral-800 disabled:opacity-60 sm:text-sm"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Analysing Profile &amp; Matching...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4" />
-                  <span>Generate AI Opportunity Matches</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      )}
 
       {/* AI Matching Results */}
       {matches && meta && (
