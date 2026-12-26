@@ -239,6 +239,7 @@ export async function callGeminiJson<T>(
     useSearchGrounding?: boolean;
     timeoutMs?: number;
     inlinePdfBase64?: string;
+    inlineMimeType?: string;
   } = {}
 ): Promise<{
   data: T;
@@ -260,7 +261,7 @@ export async function callGeminiJson<T>(
         if (options.inlinePdfBase64) {
           parts.push({
             inlineData: {
-              mimeType: "application/pdf",
+              mimeType: options.inlineMimeType || "application/pdf",
               data: options.inlinePdfBase64,
             },
           });
@@ -895,9 +896,11 @@ export async function reviewStudentDocumentWithGemini(params: {
   docType: "cv" | "statement";
   text?: string;
   pdfBase64?: string;
+  fileMimeType?: string;
   targetOpportunity?: string;
   profile: StudentAiProfile;
 }): Promise<DocumentReviewResult | null> {
+  const isImage = Boolean(params.fileMimeType?.startsWith("image/"));
   const prompt = [
     `You are Jomvera AI, an elite scholarship & career reviewer evaluating a student's ${params.docType === "cv" ? "Academic CV / Resume" : "Personal Statement / Statement of Purpose"}.`,
     params.targetOpportunity
@@ -906,7 +909,9 @@ export async function reviewStudentDocumentWithGemini(params: {
     `Student Profile: ${params.profile.academicLevel}, ${params.profile.course || "General"} at ${params.profile.institution || params.profile.country}, CGPA ${params.profile.cgpa || "N/A"}/${params.profile.cgpaScale}, interests: ${params.profile.interests || "N/A"}.`,
     params.text
       ? `\nDocument Text:\n${params.text.slice(0, 9000)}`
-      : "\nReview the attached PDF document carefully.",
+      : isImage
+        ? "\nReview the attached document photo/screenshot carefully — read all visible text, layout, formatting, clarity, and structure."
+        : "\nReview the attached PDF document carefully.",
     "",
     'Return ONLY valid JSON: {"overallScore":78,"summary":"2 crisp sentences","strengths":["strength 1","strength 2","strength 3"],"improvements":["specific fix 1","specific fix 2","specific fix 3","specific fix 4"],"keywordGaps":["keyword 1","keyword 2","keyword 3"],"rewrittenSample":"one upgraded high-impact paragraph or 3 rewritten CV bullet lines"}',
     "Score realistically out of 100. Give concrete, sharp rewrites with measurable impact verbs.",
@@ -924,6 +929,7 @@ export async function reviewStudentDocumentWithGemini(params: {
     useSearchGrounding: false,
     timeoutMs: 22000,
     inlinePdfBase64: params.pdfBase64,
+    inlineMimeType: params.fileMimeType || "application/pdf",
   });
 
   if (!result?.data || typeof result.data.overallScore !== "number") {

@@ -22,10 +22,13 @@ import {
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import FormattedAiMessage from "@/components/jomvera/FormattedAiMessage";
 import {
-  CvStatementReviewModal,
-  DraftDocumentModal,
   ShareScholarshipModal,
 } from "@/components/jomvera/AiToolsModals";
+import {
+  exportDraftDocx,
+  exportDraftPdf,
+  type DraftDocPayload,
+} from "@/lib/opportunities/export-draft-docs";
 import { ScholarshipCompareModal } from "@/components/jomvera/ScholarshipCompareModal";
 import { exportOpportunityChecklistPdf } from "@/lib/opportunities/export-checklist-pdf";
 import type { OpportunityItem } from "@/lib/jomvera-data";
@@ -60,6 +63,7 @@ import {
   Scale,
   Globe,
   PenLine,
+  Paperclip,
 } from "lucide-react";
 
 interface JomveraAiOpportunityPanelProps {
@@ -143,6 +147,8 @@ type ChatMessage = {
   intent?: ChatIntent;
   showMatchForm?: boolean;
   scholarships?: AiOpportunityMatch[];
+  draftDoc?: DraftDocPayload;
+  attachmentLabel?: string;
 };
 
 function formatNowTime(): string {
@@ -522,12 +528,9 @@ export default function JomveraAiOpportunityPanel({
     }
   };
 
-  // Modal & Utility States
-  const [showCvReviewer, setShowCvReviewer] = useState(false);
-  const [draftState, setDraftState] = useState<{
-    match: AiOpportunityMatch;
-    kind: "sop" | "referee_email";
-  } | null>(null);
+  // Inline Document Review & Export States (zero popup modals!)
+  const docInputRef = useRef<HTMLInputElement | null>(null);
+  const [exportingKey, setExportingKey] = useState<string>("");
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [shareModalMatch, setShareModalMatch] =
     useState<AiOpportunityMatch | null>(null);
@@ -1039,17 +1042,17 @@ export default function JomveraAiOpportunityPanel({
     if (intent === "cv" || intent === "sop") {
       actions.push({
         id: "review",
-        label: intent === "cv" ? "Review my CV (upload PDF)" : "Review my statement",
-        icon: FileText,
-        onClick: () => setShowCvReviewer(true),
+        label: intent === "cv" ? "Upload CV (PDF or photo)" : "Upload draft (PDF or photo)",
+        icon: Paperclip,
+        onClick: () => handleOpenFilePicker(),
       });
     }
     if (intent === "sop" && activeAssistantMatch) {
       actions.push({
         id: "draft-sop",
-        label: `Draft A4 SOP for ${activeAssistantMatch.opportunity.shortTitle}`,
+        label: `Draft SOP for ${activeAssistantMatch.opportunity.shortTitle}`,
         icon: PenLine,
-        onClick: () => setDraftState({ match: activeAssistantMatch, kind: "sop" }),
+        onClick: () => void handleDraftInlineInChat(activeAssistantMatch, "sop"),
       });
     }
     if (intent === "referee" && activeAssistantMatch) {
@@ -1058,7 +1061,7 @@ export default function JomveraAiOpportunityPanel({
         label: "Draft referee email",
         icon: Mail,
         onClick: () =>
-          setDraftState({ match: activeAssistantMatch, kind: "referee_email" }),
+          void handleDraftInlineInChat(activeAssistantMatch, "referee_email"),
       });
     }
     if (intent === "deadlines") {
@@ -1090,6 +1093,265 @@ export default function JomveraAiOpportunityPanel({
       });
     }
     return actions;
+  };
+
+  const handleOpenFilePicker = () => {
+    const el = document.getElementById(
+      "jomvera-ai-file-input"
+    ) as HTMLInputElement | null;
+    el?.click();
+  };
+
+  const handleReviewUploadedFile = async (file: File) => {
+    if (file.size > 4 * 1024 * 1024) {
+      setAssistantError("Please upload a PDF or image smaller than 4 MB.");
+      return;
+    }
+
+    const isImage =
+      file.type.startsWith("image/") || /\.(png|jpe?g|webp)$/i.test(file.name);
+    const sizeKb = Math.max(1, Math.round(file.size / 1024));
+    const attachmentLabel = `${file.name} (${sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`})`;
+
+    setAssistantError("");
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `u-file-${Date.now()}`,
+        role: "user",
+        text: isImage
+          ? `Please review this document photo: ${file.name}`
+          : `Please review my uploaded document: ${file.name}`,
+        attachmentLabel,
+        timestamp: formatNowTime(),
+      },
+    ]);
+    setAssistantLoading(true);
+    setStreamingText("");
+    setStreamStep(`Jomvera AI is reviewing ${file.name}...`);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append(
+        "docType",
+        /\b(sop|statement|essay|motivation)\b/i.test(file.name)
+          ? "statement"
+          : "cv"
+      );
+      formData.append("profile", JSON.stringify(profile));
+      if (activeAssistantMatch?.opportunity.title) {
+        formData.append(
+          "targetOpportunity",
+          activeAssistantMatch.opportunity.title
+        );
+      }
+
+      const res = await fetch("/api/opportunities/ai-review-doc", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        docType?: string;
+        review?: {
+          overallScore: number;
+          summary: string;
+          strengths: string[];
+          improvements: string[];
+          keywordGaps: string[];
+          rewrittenSample: string;
+        };
+      };
+      if (!res.ok || !data.review) {
+        throw new Error(data.error || "Unable to review that document right now.");
+      }
+
+      const r = data.review;
+      const mdReply = [
+        `### ${data.docType === "statement" ? "Statement Review" : "CV / Document Review"} — **${r.overallScore}/100**`,
+        r.summary,
+        r.strengths.length > 0
+          ? `**What works well**\n${r.strengths.map((s) => `- ${s}`).join("\n")}`
+          : "",
+        r.improvements.length > 0
+          ? `**How to make it stronger**\n${r.improvements.map((s) => `- ${s}`).join("\n")}`
+          : "",
+        r.keywordGaps.length > 0
+          ? `**Keywords to add:** ${r.keywordGaps.map((k) => `\`${k}\``).join("  ")}`
+          : "",
+        r.rewrittenSample
+          ? `**Upgraded sample rewrite**\n${r.rewrittenSample}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-rev-${Date.now()}`,
+          role: "assistant",
+          text: mdReply,
+          timestamp: formatNowTime(),
+          intent: "cv",
+          answer: {
+            question: file.name,
+            reply: mdReply,
+            heading: "",
+            bullets: [],
+            tip: "",
+          },
+        },
+      ]);
+      setChatHistory((prev) =>
+        [
+          ...prev,
+          { role: "user" as const, content: `Uploaded ${file.name} for review.` },
+          { role: "assistant" as const, content: mdReply.slice(0, 1000) },
+        ].slice(-12)
+      );
+    } catch (err: unknown) {
+      setAssistantError(
+        err instanceof Error ? err.message : "Unable to review that document."
+      );
+    } finally {
+      setAssistantLoading(false);
+      setStreamStep("");
+      if (docInputRef.current) docInputRef.current.value = "";
+    }
+  };
+
+  const handleDraftInlineInChat = async (
+    match: AiOpportunityMatch,
+    kind: "sop" | "referee_email"
+  ) => {
+    const opp = match.opportunity;
+    const isSop = kind === "sop";
+    setAssistantError("");
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `u-draft-${Date.now()}`,
+        role: "user",
+        text: isSop
+          ? `Draft an A4 Statement of Purpose for ${opp.title}`
+          : `Write a referee request email for ${opp.title}`,
+        timestamp: formatNowTime(),
+      },
+    ]);
+    setAssistantLoading(true);
+    setStreamingText("");
+    setStreamStep(
+      isSop
+        ? "Jomvera AI is drafting your A4 SOP..."
+        : "Jomvera AI is drafting your referee email..."
+    );
+
+    try {
+      const res = await fetch("/api/opportunities/ai-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind,
+          profile,
+          opportunity: {
+            title: opp.title,
+            sponsor: opp.sponsor,
+            reward: opp.reward,
+            deadline: opp.deadline,
+          },
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        draft?: {
+          subject?: string;
+          body?: string;
+          tips?: string[];
+        };
+      };
+      if (!res.ok || !data.draft?.body) {
+        throw new Error(data.error || "Unable to draft document right now.");
+      }
+
+      const subject =
+        data.draft.subject ||
+        `${isSop ? "Statement of Purpose" : "Recommendation Request"} — ${opp.title}`;
+      const bodyText = data.draft.body.trim();
+      const draftDoc: DraftDocPayload = {
+        kind,
+        subject,
+        body: bodyText,
+        opportunityTitle: opp.title,
+        sponsor: opp.sponsor,
+        deadline: opp.deadline,
+      };
+      const mdReply = [
+        `### ${subject}`,
+        bodyText,
+        Array.isArray(data.draft.tips) && data.draft.tips.length > 0
+          ? `**Quick polish tips**\n${data.draft.tips.map((t) => `- ${t}`).join("\n")}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-draft-${Date.now()}`,
+          role: "assistant",
+          text: mdReply,
+          timestamp: formatNowTime(),
+          intent: isSop ? "sop" : "referee",
+          draftDoc,
+          answer: {
+            question: subject,
+            reply: mdReply,
+            heading: "",
+            bullets: [],
+            tip: "",
+          },
+        },
+      ]);
+      setChatHistory((prev) =>
+        [
+          ...prev,
+          { role: "user" as const, content: `Draft ${kind} for ${opp.title}` },
+          { role: "assistant" as const, content: mdReply.slice(0, 1000) },
+        ].slice(-12)
+      );
+    } catch (err: unknown) {
+      setAssistantError(
+        err instanceof Error ? err.message : "Unable to draft right now."
+      );
+    } finally {
+      setAssistantLoading(false);
+      setStreamStep("");
+    }
+  };
+
+  const handleDownloadInlineDraft = async (
+    msgId: string,
+    draftDoc: DraftDocPayload,
+    format: "pdf" | "docx"
+  ) => {
+    const key = `${msgId}-${format}`;
+    setExportingKey(key);
+    try {
+      if (format === "pdf") {
+        await exportDraftPdf(draftDoc, profile);
+      } else {
+        await exportDraftDocx(draftDoc, profile);
+      }
+    } catch {
+      setAssistantError(
+        `Unable to export ${format.toUpperCase()} right now. Please try again.`
+      );
+    } finally {
+      setExportingKey("");
+    }
   };
 
   const handleOpenShareModal = (match: AiOpportunityMatch) => {
@@ -1318,14 +1580,14 @@ export default function JomveraAiOpportunityPanel({
                 })}
               </div>
 
-              {/* Compact Quick Action: Open A4 SOP Preview */}
+              {/* Compact Quick Action: Draft A4 SOP right in chat */}
               <button
                 type="button"
                 onClick={() =>
-                  setDraftState({
-                    match: activeAssistantMatch || SHOWCASE_MTN_MATCH,
-                    kind: "sop",
-                  })
+                  void handleDraftInlineInChat(
+                    activeAssistantMatch || SHOWCASE_MTN_MATCH,
+                    "sop"
+                  )
                 }
                 className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-200/90 bg-white px-4 py-2 text-xs font-extrabold text-neutral-900 shadow-2xs transition hover:border-[#FCBC0C] hover:bg-amber-50/50 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-white"
               >
@@ -1346,7 +1608,13 @@ export default function JomveraAiOpportunityPanel({
                   return (
                     <div key={msg.id} className="flex flex-col items-end">
                       <div className="max-w-[85%] rounded-[22px] rounded-br-md bg-neutral-950 px-4 py-2.5 text-[13px] font-medium leading-relaxed text-white shadow-xs sm:max-w-[75%] sm:text-[14px] dark:bg-[#FCBC0C] dark:text-neutral-950">
-                        {msg.text}
+                        {msg.attachmentLabel && (
+                          <div className="mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold dark:bg-black/15">
+                            <Paperclip className="h-3 w-3 shrink-0" />
+                            <span className="truncate">{msg.attachmentLabel}</span>
+                          </div>
+                        )}
+                        <p>{msg.text}</p>
                       </div>
                       {msg.timestamp && (
                         <span className="mr-1 mt-1 text-[10px] font-semibold text-neutral-400">
@@ -1447,6 +1715,49 @@ export default function JomveraAiOpportunityPanel({
                           <p className="mt-3 rounded-xl bg-amber-50/80 px-3 py-2 text-[11px] font-semibold text-amber-950 dark:bg-amber-500/10 dark:text-[#FCBC0C]">
                             {answer.tip}
                           </p>
+                        )}
+
+                        {msg.draftDoc && (
+                          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+                            <button
+                              type="button"
+                              disabled={exportingKey === `${msg.id}-pdf`}
+                              onClick={() =>
+                                void handleDownloadInlineDraft(
+                                  msg.id,
+                                  msg.draftDoc!,
+                                  "pdf"
+                                )
+                              }
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 disabled:opacity-60 dark:bg-[#FCBC0C] dark:text-neutral-950"
+                            >
+                              {exportingKey === `${msg.id}-pdf` ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Download className="h-3 w-3" />
+                              )}
+                              <span>Download PDF (A4)</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={exportingKey === `${msg.id}-docx`}
+                              onClick={() =>
+                                void handleDownloadInlineDraft(
+                                  msg.id,
+                                  msg.draftDoc!,
+                                  "docx"
+                                )
+                              }
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-neutral-900 transition hover:border-[#FCBC0C] disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                            >
+                              {exportingKey === `${msg.id}-docx` ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <FileText className="h-3 w-3 text-[#A36D00] dark:text-[#FCBC0C]" />
+                              )}
+                              <span>Download .DOCX</span>
+                            </button>
+                          </div>
                         )}
 
                         {actions.length > 0 && (
@@ -1592,7 +1903,7 @@ export default function JomveraAiOpportunityPanel({
                                       <button
                                         type="button"
                                         onClick={() =>
-                                          setDraftState({ match, kind: "sop" })
+                                          void handleDraftInlineInChat(match, "sop")
                                         }
                                         className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[10px] font-bold text-neutral-800 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
                                       >
@@ -1943,14 +2254,26 @@ export default function JomveraAiOpportunityPanel({
             }}
             className="flex items-center gap-2"
           >
+            <input
+              id="jomvera-ai-file-input"
+              ref={docInputRef}
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,application/pdf,image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleReviewUploadedFile(file);
+              }}
+            />
             <button
               type="button"
-              onClick={() => setShowCvReviewer(true)}
-              aria-label="Review CV or personal statement"
-              title="Review CV or Statement"
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#F5F5F7] text-neutral-700 transition hover:border-[#FCBC0C] hover:text-neutral-950 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-300"
+              disabled={assistantLoading}
+              onClick={handleOpenFilePicker}
+              aria-label="Upload PDF or document photo for Jomvera AI review"
+              title="Upload PDF or document photo"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#F5F5F7] text-neutral-700 transition hover:border-[#FCBC0C] hover:text-neutral-950 disabled:opacity-50 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-300"
             >
-              <FileText className="h-4 w-4" />
+              <Paperclip className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -2244,7 +2567,7 @@ export default function JomveraAiOpportunityPanel({
                           <button
                             type="button"
                             onClick={() =>
-                              setDraftState({ match, kind: "sop" })
+                              void handleDraftInlineInChat(match, "sop")
                             }
                             className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-neutral-200 bg-[#FAFAF8] px-2 py-1.5 text-[10.5px] font-bold text-neutral-800 hover:border-neutral-950"
                           >
@@ -2254,7 +2577,7 @@ export default function JomveraAiOpportunityPanel({
                           <button
                             type="button"
                             onClick={() =>
-                              setDraftState({ match, kind: "referee_email" })
+                              void handleDraftInlineInChat(match, "referee_email")
                             }
                             className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-neutral-200 bg-[#FAFAF8] px-2 py-1.5 text-[10.5px] font-bold text-neutral-800 hover:border-neutral-950"
                           >
@@ -2376,13 +2699,6 @@ export default function JomveraAiOpportunityPanel({
         </div>
       )}
 
-      <CvStatementReviewModal
-        open={showCvReviewer}
-        onClose={() => setShowCvReviewer(false)}
-        profile={profile}
-        defaultTargetTitle={activeAssistantMatch?.opportunity.title}
-      />
-
       {compareMatches.length > 0 && !showCompareModal && (
         <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-amber-300 bg-neutral-950 px-4 py-2 text-xs font-extrabold text-white shadow-xl">
           <Scale className="h-4 w-4 text-[#FCBC0C]" />
@@ -2412,14 +2728,6 @@ export default function JomveraAiOpportunityPanel({
           onClose={() => setShowCompareModal(false)}
         />
       )}
-
-      <DraftDocumentModal
-        key={`${draftState?.match.opportunity.id || ""}-${draftState?.kind || "sop"}`}
-        match={draftState?.match || null}
-        initialKind={draftState?.kind || "sop"}
-        profile={profile}
-        onClose={() => setDraftState(null)}
-      />
 
       <ShareScholarshipModal
         match={shareModalMatch}

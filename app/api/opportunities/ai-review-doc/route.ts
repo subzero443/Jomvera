@@ -77,6 +77,7 @@ export async function POST(request: NextRequest) {
     let docType: "cv" | "statement" = "cv";
     let text = "";
     let pdfBase64: string | undefined;
+    let fileMimeType: string | undefined;
     let targetOpportunity = "";
     let profile: StudentAiProfile = {
       country: "Nigeria",
@@ -130,6 +131,20 @@ export async function POST(request: NextRequest) {
 
         if (mime === "application/pdf" || name.endsWith(".pdf")) {
           pdfBase64 = buf.toString("base64");
+          fileMimeType = "application/pdf";
+        } else if (
+          mime === "image/png" ||
+          mime === "image/jpeg" ||
+          mime === "image/webp" ||
+          /\.(png|jpe?g|webp)$/i.test(name)
+        ) {
+          pdfBase64 = buf.toString("base64");
+          fileMimeType =
+            mime === "image/png" || name.endsWith(".png")
+              ? "image/png"
+              : mime === "image/webp" || name.endsWith(".webp")
+                ? "image/webp"
+                : "image/jpeg";
         } else if (
           mime.startsWith("text/") ||
           name.endsWith(".txt") ||
@@ -138,7 +153,10 @@ export async function POST(request: NextRequest) {
           text = `${text}\n${buf.toString("utf8")}`.trim().slice(0, 12000);
         } else {
           return NextResponse.json(
-            { error: "Upload a PDF, TXT, or Markdown file — or paste your text directly." },
+            {
+              error:
+                "Upload a PDF, image (PNG/JPG/WEBP), TXT, or Markdown file — or paste your text directly.",
+            },
             { status: 400, headers: NO_STORE_HEADERS }
           );
         }
@@ -196,6 +214,7 @@ export async function POST(request: NextRequest) {
       docType,
       text: text || undefined,
       pdfBase64,
+      fileMimeType,
       targetOpportunity: targetOpportunity || undefined,
       profile,
     });
