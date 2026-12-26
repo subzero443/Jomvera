@@ -138,6 +138,13 @@ export default function SettingsPage() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [accountSaving, setAccountSaving] = useState(false);
   const [accountSaveError, setAccountSaveError] = useState("");
+  const [savedEmail, setSavedEmail] = useState(
+    () => (settings.email || "").trim().toLowerCase()
+  );
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [emailSaving, setEmailSaving] = useState(false);
+  const [emailMessage, setEmailMessage] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [blockInput, setBlockInput] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState("");
@@ -167,6 +174,7 @@ export default function SettingsPage() {
         const response = await fetch("/api/auth/me", { cache: "no-store" });
         if (!response.ok) return;
         const result: {
+          user?: { email?: string | null; pending_email?: string | null };
           profile?: Parameters<typeof mergeAuthenticatedProfile>[1];
         } = await response.json();
         if (!active || !result.profile) return;
@@ -175,10 +183,45 @@ export default function SettingsPage() {
           socialStore.getSettings(),
           result.profile
         );
+        const confirmedEmail = (
+          result.user?.email ||
+          merged.email ||
+          ""
+        )
+          .trim()
+          .toLowerCase();
+        if (confirmedEmail) {
+          merged.email = confirmedEmail;
+          setSavedEmail(confirmedEmail);
+        }
+        setPendingEmail(
+          typeof result.user?.pending_email === "string" &&
+            result.user.pending_email.trim()
+            ? result.user.pending_email.trim().toLowerCase()
+            : null
+        );
         syncedHandleRef.current = merged.currentUsername.toLowerCase();
         setSavedUsername(merged.currentUsername.toLowerCase());
         socialStore.saveSettings(merged);
         setSettings(merged);
+
+        if (typeof window !== "undefined") {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get("email_updated") === "1") {
+            setEmailMessage(
+              `Your email address has been verified and updated to ${confirmedEmail || merged.email}.`
+            );
+            setPendingEmail(null);
+            showSavedToast("Email address updated!");
+            params.delete("email_updated");
+            const nextQuery = params.toString();
+            window.history.replaceState(
+              null,
+              "",
+              `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}`
+            );
+          }
+        }
       } catch {
         // Keep local settings silently
       }
@@ -226,7 +269,7 @@ export default function SettingsPage() {
     return () => {
       active = false;
     };
-  }, [settings.email]);
+  }, [savedEmail]);
 
   const persist = (next: typeof settings, message: string) => {
     setSettings(next);
@@ -407,6 +450,55 @@ export default function SettingsPage() {
       );
     } finally {
       setProfileSaving(false);
+    }
+  };
+
+  const handleRequestEmailChange = async () => {
+    const nextEmail = (settings.email || "").trim().toLowerCase();
+    setEmailError("");
+    setEmailMessage("");
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+      setEmailError("Please enter a valid email address.");
+      return;
+    }
+    if (nextEmail === savedEmail) {
+      setEmailError("Enter a different email address to update.");
+      return;
+    }
+
+    setEmailSaving(true);
+    try {
+      const response = await fetch("/api/auth/change-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: nextEmail }),
+      });
+      const result = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        message?: string;
+        pendingEmail?: string;
+      };
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to send verification link.");
+      }
+
+      const pending = result.pendingEmail || nextEmail;
+      setPendingEmail(pending);
+      setEmailMessage(
+        result.message ||
+          `Confirmation link sent to ${pending}. Click it to complete your email change.`
+      );
+      showSavedToast("Verification link sent!");
+    } catch (error: unknown) {
+      const msg =
+        error instanceof Error
+          ? error.message
+          : "Unable to send verification link.";
+      setEmailError(msg);
+      showErrorToast(msg);
+    } finally {
+      setEmailSaving(false);
     }
   };
 
@@ -947,15 +1039,58 @@ export default function SettingsPage() {
               >
                 Email Address
               </label>
-              <input
-                id="settings-email"
-                type="email"
-                value={settings.email}
-                onChange={(e) =>
-                  setSettings({ ...settings, email: e.target.value })
-                }
-                className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-sm outline-none transition focus:border-neutral-950 focus:bg-white"
-              />
+              <div className="flex gap-2">
+                <input
+                  id="settings-email"
+                  type="email"
+                  value={settings.email}
+                  onChange={(e) => {
+                    setEmailError("");
+                    setSettings({ ...settings, email: e.target.value });
+                  }}
+                  className="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-sm outline-none transition focus:border-neutral-950 focus:bg-white"
+                />
+                <button
+                  type="button"
+                  disabled={
+                    emailSaving ||
+                    (settings.email || "").trim().toLowerCase() === savedEmail
+                  }
+                  onClick={() => void handleRequestEmailChange()}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#FCBC0C] px-3.5 py-2.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#e5aa06] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {emailSaving && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  <span>{emailSaving ? "Sending..." : "Update Email"}</span>
+                </button>
+              </div>
+              {emailError && (
+                <p
+                  role="alert"
+                  className="mt-1.5 text-[11px] font-semibold text-rose-700"
+                >
+                  {emailError}
+                </p>
+              )}
+              {emailMessage && (
+                <p className="mt-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                  {emailMessage}
+                </p>
+              )}
+              {!emailMessage && pendingEmail && (
+                <p className="mt-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-[#FCBC0C]">
+                  Verification pending for <strong>{pendingEmail}</strong>. Check
+                  your inbox to confirm switching from{" "}
+                  <strong>{savedEmail}</strong>.
+                </p>
+              )}
+              {!emailMessage && !pendingEmail && !emailError && (
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  Sends a secure verification link before switching your login
+                  email.
+                </p>
+              )}
             </div>
 
             <div>

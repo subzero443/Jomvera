@@ -4,6 +4,7 @@ import {
   REMEMBER_ME_COOKIE_NAME,
   REMEMBER_ME_MAX_AGE_SECONDS,
 } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveAuthSiteUrl } from "@/lib/supabase/site-url";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -114,11 +115,24 @@ export async function GET(request: NextRequest) {
         }
       }
 
+      // Keep public.profiles.email synced with confirmed Supabase Auth email
+      if (verifiedType === "email_change" && user.email) {
+        try {
+          const admin = createAdminClient();
+          await admin
+            .from("profiles")
+            .update({ email: user.email })
+            .eq("id", user.id);
+        } catch {
+          // Non-fatal: Auth email is already updated
+        }
+      }
+
       const destination =
         verifiedType === "email_change"
           ? handle
-            ? `/${encodeURIComponent(handle)}/settings`
-            : "/settings"
+            ? `/${encodeURIComponent(handle)}/settings?email_updated=1`
+            : "/settings?email_updated=1"
           : handle
             ? `/${encodeURIComponent(handle)}/home`
             : "/home";

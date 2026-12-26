@@ -89,10 +89,12 @@ export async function GET() {
         user: {
           id: user.id,
           email: user.email || null,
+          pending_email: user.new_email || null,
         },
         profile: {
           ...profile,
           id: profile.id || user.id,
+          email: user.email || profile.email,
           is_verified:
             Boolean(profile.is_verified) || hasPersonalPaidSubscription,
           subscription_tier: effectiveSubscriptionTier,
