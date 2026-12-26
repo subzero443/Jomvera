@@ -18,6 +18,7 @@ import {
 } from "@/lib/subscriptions";
 import {
   CAMPUS_BUSINESS_PLANS,
+  resolveSponsoredEventTier,
   SPONSORED_AD_CAMPAIGNS,
   SUBSCRIPTION_PLANS,
   type CampusBusinessPlanTier,
@@ -28,10 +29,6 @@ import {
   normalizeDestinationUrl,
   normalizeTargetCampusInput,
 } from "@/lib/sponsored-ads";
-import {
-  SPONSORED_EVENT_DURATION_DAYS,
-  SPONSORED_EVENT_WEEKLY_AMOUNT_NGN,
-} from "@/lib/payments/paystack-fulfillment";
 
 const ALLOWED_EVENT_CATEGORIES = new Set([
   "Concert",
@@ -403,6 +400,10 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      const selectedEventTier = resolveSponsoredEventTier(body.eventTierId);
+      const eventAmount = selectedEventTier.amount;
+      const eventDurationDays = selectedEventTier.durationDays;
+
       const imageUrl =
         typeof body.imageUrl === "string" &&
         /^https?:\/\//i.test(body.imageUrl.trim())
@@ -415,7 +416,7 @@ export async function POST(request: NextRequest) {
       const { error: payInsertError } = await admin.from("payments").insert([
         {
           user_id: user.id,
-          amount: SPONSORED_EVENT_WEEKLY_AMOUNT_NGN,
+          amount: eventAmount,
           currency: "NGN",
           reference,
           status: "pending",
@@ -431,7 +432,9 @@ export async function POST(request: NextRequest) {
             description,
             registrationUrl,
             imageUrl,
-            durationDays: SPONSORED_EVENT_DURATION_DAYS,
+            eventTierId: selectedEventTier.id,
+            reservedSeatsLabel: selectedEventTier.reservedSeatsLabel,
+            durationDays: eventDurationDays,
             user_id: user.id,
             billing_email: billingEmail,
           },
@@ -469,7 +472,7 @@ export async function POST(request: NextRequest) {
             status: "pending_payment",
             payment_reference: reference,
             payment_status: "pending",
-            amount_paid: SPONSORED_EVENT_WEEKLY_AMOUNT_NGN,
+            amount_paid: eventAmount,
           },
         ])
         .select("id")
@@ -500,7 +503,7 @@ export async function POST(request: NextRequest) {
       try {
         paystackResponse = await initializePaystackTransaction({
           email: billingEmail,
-          amount: SPONSORED_EVENT_WEEKLY_AMOUNT_NGN,
+          amount: eventAmount,
           reference,
           callback_url: callbackUrl.toString(),
           metadata: {
@@ -509,7 +512,9 @@ export async function POST(request: NextRequest) {
             eventId: createdEvent?.id || null,
             title,
             campus,
-            durationDays: SPONSORED_EVENT_DURATION_DAYS,
+            eventTierId: selectedEventTier.id,
+            reservedSeatsLabel: selectedEventTier.reservedSeatsLabel,
+            durationDays: eventDurationDays,
           },
         });
       } catch (initError: unknown) {
@@ -528,12 +533,14 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        message: "Redirecting to Paystack for ₦10,000 weekly Sponsored Event checkout...",
+        message: `Redirecting to Paystack for ₦${eventAmount.toLocaleString()} Sponsored Event checkout (${selectedEventTier.reservedSeatsLabel})...`,
         mode: getPaystackKeyMode(),
         purpose: "sponsored_event",
         eventId: createdEvent?.id || null,
-        durationDays: SPONSORED_EVENT_DURATION_DAYS,
-        amount: SPONSORED_EVENT_WEEKLY_AMOUNT_NGN,
+        eventTierId: selectedEventTier.id,
+        reservedSeatsLabel: selectedEventTier.reservedSeatsLabel,
+        durationDays: eventDurationDays,
+        amount: eventAmount,
         currency: "NGN",
         authorization_url: paystackResponse.data.authorization_url,
         reference: paystackResponse.data.reference,

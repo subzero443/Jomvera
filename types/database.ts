@@ -766,6 +766,83 @@ export const SPONSORED_AD_CAMPAIGNS: Record<
   },
 };
 
+export type SponsoredEventTierId =
+  | "EVENT_50K"
+  | "EVENT_150K"
+  | "EVENT_300K"
+  | "EVENT_500K";
+
+export interface SponsoredEventTierPlan {
+  id: SponsoredEventTierId;
+  label: string;
+  amount: number;
+  currency: "NGN";
+  durationDays: number;
+  reservedSeatsLabel: string;
+  summary: string;
+}
+
+export const SPONSORED_EVENT_TIER_IDS = [
+  "EVENT_50K",
+  "EVENT_150K",
+  "EVENT_300K",
+  "EVENT_500K",
+] as const;
+
+export const SPONSORED_EVENT_TIERS: Record<
+  SponsoredEventTierId,
+  SponsoredEventTierPlan
+> = {
+  EVENT_50K: {
+    id: "EVENT_50K",
+    label: "Starter Hall",
+    amount: 50000,
+    currency: "NGN",
+    durationDays: 7,
+    reservedSeatsLabel: "Up to 250 reserved seats",
+    summary: "7-day Sponsored Event placement for departmental events & meetups.",
+  },
+  EVENT_150K: {
+    id: "EVENT_150K",
+    label: "Campus Main",
+    amount: 150000,
+    currency: "NGN",
+    durationDays: 14,
+    reservedSeatsLabel: "Up to 1,000 reserved seats",
+    summary: "14-day featured event spotlight across selected campuses.",
+  },
+  EVENT_300K: {
+    id: "EVENT_300K",
+    label: "Multi-Campus Arena",
+    amount: 300000,
+    currency: "NGN",
+    durationDays: 21,
+    reservedSeatsLabel: "Up to 3,000 reserved seats",
+    summary: "21-day high-visibility campaign for major tech fests & concerts.",
+  },
+  EVENT_500K: {
+    id: "EVENT_500K",
+    label: "Grand Stadium / National",
+    amount: 500000,
+    currency: "NGN",
+    durationDays: 30,
+    reservedSeatsLabel: "10,000+ large reserved seats",
+    summary: "30-day flagship nationwide placement with large reserved audience capacity.",
+  },
+};
+
+export function resolveSponsoredEventTier(
+  rawTierId: unknown
+): SponsoredEventTierPlan {
+  if (
+    typeof rawTierId === "string" &&
+    rawTierId in SPONSORED_EVENT_TIERS
+  ) {
+    return SPONSORED_EVENT_TIERS[rawTierId as SponsoredEventTierId];
+  }
+  return SPONSORED_EVENT_TIERS.EVENT_50K;
+}
+
 export type SponsoredAdDestinationType = "website" | "whatsapp" | "contact";
 
 export type SponsoredAdStatus =

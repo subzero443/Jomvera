@@ -14,6 +14,9 @@ import { socialStore } from "@/lib/jomvera-store";
 import {
   ALL_NIGERIA_CAMPUSES_VALUE,
   SPONSORED_AD_CAMPUSES,
+  SPONSORED_EVENT_TIER_IDS,
+  SPONSORED_EVENT_TIERS,
+  type SponsoredEventTierId,
 } from "@/types/database";
 import {
   CheckCircle2,
@@ -91,8 +94,11 @@ function CampusEventsSectionInner({
   const [statusBanner, setStatusBanner] = useState("");
   const [statusError, setStatusError] = useState("");
 
-  // Paid Weekly Sponsored Campus Event Modal (₦10,000 one-time Paystack, auto-deletes after 7 days)
+  // Paid Sponsored Campus Event Modal (₦50,000 – ₦500,000 by budget & large reserved seats via Paystack)
   const [eventModalOpen, setEventModalOpen] = useState(false);
+  const [eventTierId, setEventTierId] =
+    useState<SponsoredEventTierId>("EVENT_50K");
+  const selectedEventTier = SPONSORED_EVENT_TIERS[eventTierId];
   const [evtTitle, setEvtTitle] = useState("");
   const [evtCategory, setEvtCategory] =
     useState<CampusEventCategory>("Hackathon");
@@ -173,7 +179,7 @@ function CampusEventsSectionInner({
     };
   }, []);
 
-  // Verify Paystack redirect callback for ₦10,000 Weekly Sponsored Campus Event Ad
+  // Verify Paystack redirect callback for Sponsored Campus Event (₦50,000 – ₦500,000)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const reference = params.get("reference");
@@ -289,6 +295,7 @@ function CampusEventsSectionInner({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           purpose: "sponsored_event",
+          eventTierId,
           title: evtTitle.trim(),
           category: evtCategory,
           campus: evtCampus.trim() || ALL_NIGERIA_CAMPUSES_VALUE,
@@ -305,7 +312,7 @@ function CampusEventsSectionInner({
       const data = await res.json();
       if (res.status === 401) {
         throw new Error(
-          "Sign in to pay ₦10,000 and publish your Sponsored Event Ad."
+          `Sign in to pay ₦${selectedEventTier.amount.toLocaleString()} and publish your Sponsored Event (${selectedEventTier.reservedSeatsLabel}).`
         );
       }
       if (!res.ok || typeof data.authorization_url !== "string") {
@@ -370,12 +377,11 @@ function CampusEventsSectionInner({
           </span>
           <div className="min-w-0">
             <p className="text-xs font-extrabold text-neutral-950 sm:text-sm">
-              Promote Your Campus Event — ₦10,000 Weekly Sponsored Ad
+              Promote Your Campus Event — ₦50,000 to ₦500,000
             </p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-600">
-              One-time Paystack payment of ₦10,000 promotes your event for 7 days
-              across Jomvera campuses. Once 7 days pass, the event ad is
-              automatically deleted.
+              Choose your campaign budget and large reserved audience seats via
+              Paystack (7 to 30 days across Jomvera campuses).
             </p>
           </div>
         </div>
@@ -388,7 +394,7 @@ function CampusEventsSectionInner({
           className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2.5 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#eab00a] sm:w-auto sm:py-2"
         >
           <CreditCard className="h-3.5 w-3.5" />
-          <span>Promote Event · ₦10,000</span>
+          <span>Promote Event · ₦50k–₦500k</span>
         </button>
       </div>
 
@@ -432,7 +438,8 @@ function CampusEventsSectionInner({
           </p>
           <p className="mt-1 text-xs text-neutral-500">
             Try clearing your search filter or be the first to promote an
-            upcoming campus event for ₦10,000/week.
+            upcoming campus event (₦50,000 – ₦500,000 depending on budget &amp;
+            reserved audience seats).
           </p>
           <button
             type="button"
@@ -443,7 +450,7 @@ function CampusEventsSectionInner({
             className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2 text-xs font-extrabold text-neutral-950 hover:bg-[#eab00a]"
           >
             <CreditCard className="h-3.5 w-3.5" />
-            <span>Promote Event · ₦10,000</span>
+            <span>Promote Event · From ₦50,000</span>
           </button>
         </div>
       ) : (
@@ -550,7 +557,7 @@ function CampusEventsSectionInner({
         </div>
       )}
 
-      {/* PUBLISH / PROMOTE CAMPUS EVENT MODAL (PAID ₦10,000 WEEKLY SPONSORED AD VIA PAYSTACK) */}
+      {/* PUBLISH / PROMOTE CAMPUS EVENT MODAL (₦50,000 – ₦500,000 BY BUDGET & RESERVED SEATS) */}
       {eventModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/65 p-0 backdrop-blur-xs sm:items-center sm:p-4"
@@ -565,15 +572,14 @@ function CampusEventsSectionInner({
               <div className="min-w-0">
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#FCBC0C] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
                   <Megaphone className="h-3 w-3" />
-                  <span>Sponsored Event Ad · ₦10,000 / 7 Days</span>
+                  <span>Sponsored Event · ₦50,000 – ₦500,000</span>
                 </span>
                 <h3 className="mt-1.5 text-base font-extrabold text-neutral-950 sm:text-lg">
                   Publish &amp; Promote Campus Event
                 </h3>
                 <p className="mt-0.5 text-[11px] text-neutral-500">
-                  One-time weekly Paystack payment of <strong>₦10,000</strong>.
-                  Your event ad runs for 7 days and is automatically deleted
-                  once it reaches 7 days.
+                  Select your budget tier below based on campaign duration and
+                  large reserved audience seats.
                 </p>
               </div>
               <button
@@ -752,14 +758,58 @@ function CampusEventsSectionInner({
               </label>
             </div>
 
+            {/* Event Budget & Reserved Audience Seats Selector */}
+            <div className="space-y-2">
+              <span className="block text-xs font-extrabold text-neutral-900">
+                Select Budget &amp; Reserved Audience Seats *
+              </span>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {SPONSORED_EVENT_TIER_IDS.map((tid) => {
+                  const tier = SPONSORED_EVENT_TIERS[tid];
+                  const active = eventTierId === tid;
+                  return (
+                    <button
+                      key={tid}
+                      type="button"
+                      onClick={() => setEventTierId(tid)}
+                      className={`cursor-pointer rounded-2xl border p-3 text-left transition ${
+                        active
+                          ? "border-[#FCBC0C] bg-amber-50 ring-1 ring-[#FCBC0C]"
+                          : "border-neutral-200 bg-[#FAFAF8] hover:border-neutral-400"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-black text-neutral-950">
+                          {tier.label}
+                        </span>
+                        <span className="text-sm font-black text-[#A36D00]">
+                          ₦{tier.amount.toLocaleString()}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[10.5px] font-bold text-neutral-700">
+                        {tier.reservedSeatsLabel} · {tier.durationDays} days
+                      </p>
+                      <p className="mt-0.5 text-[10px] leading-snug text-neutral-500">
+                        {tier.summary}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs space-y-1">
               <div className="flex items-center justify-between gap-2 font-extrabold text-neutral-950">
-                <span>Weekly Sponsored Event Ad (One-Time)</span>
-                <span className="shrink-0 text-base font-black">₦10,000</span>
+                <span>
+                  {selectedEventTier.label} ({selectedEventTier.durationDays} days)
+                </span>
+                <span className="shrink-0 text-base font-black">
+                  ₦{selectedEventTier.amount.toLocaleString()}
+                </span>
               </div>
               <p className="text-[11px] font-semibold text-amber-900">
-                Runs for 7 days across campuses with a visible Sponsored label.
-                Automatically deleted once 7 days elapse.
+                {selectedEventTier.reservedSeatsLabel} · Visible Sponsored label
+                across Jomvera campuses.
               </p>
             </div>
 
@@ -776,7 +826,10 @@ function CampusEventsSectionInner({
               ) : (
                 <>
                   <CreditCard className="h-4 w-4" />
-                  <span>Pay ₦10,000 &amp; Publish 7-Day Event Ad</span>
+                  <span>
+                    Pay ₦{selectedEventTier.amount.toLocaleString()} &amp; Publish{" "}
+                    {selectedEventTier.durationDays}-Day Event
+                  </span>
                 </>
               )}
             </button>

@@ -99,10 +99,12 @@ export default function TermsOfServicePage() {
                 Campus Business Profiles (Basic ₦8,000/month or Premium
                 ₦12,000/month), Sponsored Ads (1-day ₦2,000 · 3-day ₦5,000 ·
                 7-day ₦10,000 · 14-day ₦20,000 · 30-day ₦35,000), and Sponsored
-                Weekly Campus Events (₦10,000 one-time 7-day listing inside
-                Discover) are paid via Paystack. Sponsored placements carry a
-                visible <strong>Sponsored</strong> label, and weekly campus
-                event promotions expire automatically after 7 days.
+                Sponsored Campus Events (₦50,000 – ₦500,000 depending on budget
+                selected and large reserved audience seats inside Discover) are
+                paid via Paystack. Sponsored placements carry a visible{" "}
+                <strong>Sponsored</strong> label, and campus event promotions
+                expire automatically after the selected campaign duration (7–30
+                days).
               </p>
             </section>
 

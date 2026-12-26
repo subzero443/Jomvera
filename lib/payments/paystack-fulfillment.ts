@@ -5,6 +5,7 @@ import {
   isSponsoredAdCampaignId,
 } from "@/lib/subscriptions";
 import {
+  resolveSponsoredEventTier,
   SPONSORED_AD_CAMPAIGNS,
   SUBSCRIPTION_PLANS,
 } from "@/types/database";
@@ -629,7 +630,7 @@ export type SponsoredEventFulfillmentResult =
       error: string;
     };
 
-export const SPONSORED_EVENT_WEEKLY_AMOUNT_NGN = 10000;
+export const SPONSORED_EVENT_WEEKLY_AMOUNT_NGN = 50000;
 export const SPONSORED_EVENT_DURATION_DAYS = 7;
 
 export async function fulfillSponsoredEventPayment(
@@ -637,7 +638,22 @@ export async function fulfillSponsoredEventPayment(
   payment: StoredPaymentRecord,
   charge: VerifiedChargePayload
 ): Promise<SponsoredEventFulfillmentResult> {
-  const expectedKobo = SPONSORED_EVENT_WEEKLY_AMOUNT_NGN * 100;
+  const metadata = asRecord(payment.metadata);
+  const selectedTier = resolveSponsoredEventTier(metadata.eventTierId);
+  const expectedAmountNgn =
+    Number(payment.amount) >= SPONSORED_EVENT_WEEKLY_AMOUNT_NGN
+      ? Number(payment.amount)
+      : selectedTier.amount;
+  const durationDays =
+    Number(metadata.durationDays) > 0
+      ? Number(metadata.durationDays)
+      : selectedTier.durationDays;
+  const reservedSeatsLabel =
+    typeof metadata.reservedSeatsLabel === "string" &&
+    metadata.reservedSeatsLabel.trim()
+      ? metadata.reservedSeatsLabel.trim()
+      : selectedTier.reservedSeatsLabel;
+  const expectedKobo = expectedAmountNgn * 100;
   const paidKobo = Number(charge.amount);
   const currency =
     typeof charge.currency === "string"
@@ -660,8 +676,7 @@ export async function fulfillSponsoredEventPayment(
     return {
       ok: false,
       statusCode: 400,
-      error:
-        "Payment amount or currency did not match the ₦10,000 weekly Sponsored Event Ad fee.",
+      error: `Payment amount or currency did not match the ₦${expectedAmountNgn.toLocaleString()} Sponsored Event fee.`,
     };
   }
 
@@ -674,12 +689,10 @@ export async function fulfillSponsoredEventPayment(
     ? new Date()
     : startDate;
   const expiresAt = new Date(
-    validStartDate.getTime() +
-      SPONSORED_EVENT_DURATION_DAYS * 24 * 60 * 60 * 1000
+    validStartDate.getTime() + durationDays * 24 * 60 * 60 * 1000
   );
 
   const wasAlreadyPaid = payment.status === "success";
-  const metadata = asRecord(payment.metadata);
 
   const { error: paymentUpdateError } = await admin
     .from("payments")
@@ -757,7 +770,7 @@ export async function fulfillSponsoredEventPayment(
         status: "published",
         is_sponsored: true,
         payment_status: "paid",
-        amount_paid: SPONSORED_EVENT_WEEKLY_AMOUNT_NGN,
+        amount_paid: expectedAmountNgn,
         starts_at: validStartDate.toISOString(),
         expires_at: expiresAt.toISOString(),
       })
@@ -783,7 +796,7 @@ export async function fulfillSponsoredEventPayment(
           status: "published",
           payment_reference: payment.reference,
           payment_status: "paid",
-          amount_paid: SPONSORED_EVENT_WEEKLY_AMOUNT_NGN,
+          amount_paid: expectedAmountNgn,
           starts_at: validStartDate.toISOString(),
           expires_at: expiresAt.toISOString(),
         },
@@ -795,7 +808,7 @@ export async function fulfillSponsoredEventPayment(
 
   if (!wasAlreadyPaid) {
     const evtTitle = "Sponsored Campus Event Live!";
-    const evtMessage = `"${title}" is now live as a 7-day Sponsored Event Ad (₦10,000 one-time). It will automatically be removed after 7 days.`;
+    const evtMessage = `"${title}" is now live as a ${durationDays}-day Sponsored Event (₦${expectedAmountNgn.toLocaleString()} · ${reservedSeatsLabel}).`;
     await admin.from("notifications").insert([
       {
         user_id: payment.user_id,
@@ -817,7 +830,7 @@ export async function fulfillSponsoredEventPayment(
     ok: true,
     eventId,
     title,
-    durationDays: SPONSORED_EVENT_DURATION_DAYS,
+    durationDays,
     paidAt: paidAtIso,
     expiresAt: expiresAt.toISOString(),
   };
