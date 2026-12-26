@@ -1066,45 +1066,45 @@ export default function JomveraAiOpportunityPanel({
   return (
     <section
       id="jomvera-ai"
-      className="overflow-hidden rounded-3xl border border-amber-200/90 bg-white shadow-sm dark:border-neutral-800"
+      className="overflow-hidden rounded-[26px] border border-amber-200/90 bg-white shadow-[0_18px_45px_rgba(10,10,13,0.08)] dark:border-neutral-800 dark:bg-[#141418]"
     >
-      {/* Top Banner */}
-      <div className="border-b border-amber-200/70 bg-gradient-to-r from-amber-50 via-[#FAFAF8] to-amber-50/70 px-4 py-4 sm:px-6 sm:py-5 dark:border-neutral-800 dark:from-[#1b1810] dark:via-[#141418] dark:to-[#1b1810]">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-neutral-950 text-[#FCBC0C] shadow-xs">
-              <Sparkles className="h-5 w-5" />
+      {/* Unified Sleek Warm Header Bar (matches MTN/NNPC AI card style) */}
+      <div
+        id="jomvera-ai-assistant"
+        className="border-b border-amber-100 bg-[#FFFDF5] px-4 py-3 sm:px-6 dark:border-neutral-800 dark:bg-[#1d1a13]"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950 shadow-2xs">
+              <Sparkles className="h-4 w-4" />
             </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#FCBC0C] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
-                  Jomvera AI · Pillar 1
-                </span>
-                <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-[10px] font-bold text-neutral-700 dark:border-neutral-700 dark:text-neutral-300">
-                  Free for All Students
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-black tracking-tight text-neutral-950 sm:text-base dark:text-white">
+                  Jomvera AI
+                </h2>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Verified Matches
                 </span>
               </div>
-              <h2 className="mt-1.5 text-base font-extrabold tracking-tight text-neutral-950 sm:text-xl">
-                AI-Powered Student Opportunity Discovery
-              </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-neutral-600 sm:text-sm">
-                Ask Jomvera AI for verified scholarships, check your eligibility,
-                review your CV, and draft A4 SOPs in PDF or Word.
+              <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                Scholarships, eligibility, CV review &amp; A4 SOPs — free for all youth
               </p>
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => void handleToggleAutoHunt()}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-extrabold transition ${
+              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10.5px] font-extrabold transition ${
                 autoHuntEnabled
                   ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300"
                   : "border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
               }`}
             >
-              <BellRing className="h-3.5 w-3.5" />
+              <BellRing className="h-3 w-3" />
               <span>
                 {autoHuntSaving
                   ? "Saving..."
@@ -1116,19 +1116,21 @@ export default function JomveraAiOpportunityPanel({
             <button
               type="button"
               onClick={() => setShowRemindersDrawer((prev) => !prev)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-2 text-[11px] font-extrabold text-neutral-800 transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1.5 text-[10.5px] font-extrabold text-neutral-800 transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
             >
-              <Bell className="h-3.5 w-3.5 text-[#E5A00D]" />
+              <Bell className="h-3 w-3 text-[#E5A00D]" />
               <span>Reminders ({reminders.length})</span>
             </button>
-            <button
-              type="button"
-              onClick={handleLoadExample}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-white px-3.5 py-2 text-[11px] font-extrabold text-amber-950 transition hover:bg-amber-50 dark:border-amber-500/40 dark:bg-neutral-900 dark:text-[#FCBC0C]"
-            >
-              <Wand2 className="h-3.5 w-3.5 text-[#E5A00D]" />
-              <span>Try Example (FUTA 300L)</span>
-            </button>
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={handleNewChat}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1.5 text-[10.5px] font-extrabold text-neutral-800 transition hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>New chat</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -1201,216 +1203,110 @@ export default function JomveraAiOpportunityPanel({
         )}
       </div>
 
-      {/* Jomvera AI Chatbot — guided prompts + multi-turn conversation */}
-      <div
-        id="jomvera-ai-assistant"
-        className="border-t border-amber-200/70 bg-gradient-to-br from-amber-50/50 via-white to-[#FAFAF8] dark:border-neutral-800 dark:from-[#181611] dark:via-[#141418] dark:to-[#111114]"
-      >
-        {/* Chat Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/60 px-4 py-3 sm:px-6 dark:border-neutral-800">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950 shadow-2xs">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-xs font-black text-neutral-950 sm:text-sm dark:text-white">
-                Jomvera AI Chat
-              </p>
-              <p className="text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
-                Pick a prompt below or ask anything about scholarships, CVs, SOPs &amp; careers
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {activeAssistantMatch && (
-              <span className="inline-flex max-w-[230px] items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[10px] font-bold text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
-                <span className="truncate">
-                  Context: {activeAssistantMatch.opportunity.shortTitle} (
-                  {activeAssistantMatch.matchScore}%)
-                </span>
-              </span>
-            )}
-            {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={handleNewChat}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1 text-[11px] font-extrabold text-neutral-800 transition hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span>New chat</span>
-              </button>
-            )}
-          </div>
-        </div>
-
+      {/* Unified Jomvera AI Chat Body */}
+      <div className="bg-[#FAFAF8] dark:bg-[#141418]">
         {/* Chat Thread */}
         <div
           ref={chatThreadRef}
           className="max-h-[680px] min-h-[260px] space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
         >
           {messages.length === 0 && !assistantLoading ? (
-            <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
-              {/* Left: Welcome Heading + Guided Prompt Cards */}
-              <div className="lg:col-span-6">
-                <div className="mb-4 text-center lg:text-left">
-                  <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]">
-                    <Sparkles className="h-3 w-3" />
-                    <span>30-Second AI Demo</span>
-                  </span>
-                  <h3 className="text-lg font-black leading-tight text-neutral-950 sm:text-2xl dark:text-white">
-                    What can Jomvera AI help you with?
-                  </h3>
-                  <p className="mt-1.5 text-xs font-medium leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-400">
-                    Tap a prompt or click the preview cards to check
-                    eligibility, view verified scholarships, and draft your A4
-                    SOP in PDF or Word.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {CHAT_PROMPTS.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        disabled={assistantLoading}
-                        onClick={() => void askJomveraAi(item.prompt)}
-                        className="group flex cursor-pointer items-start gap-2.5 rounded-2xl border border-neutral-200/90 bg-white p-3 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-[#FCBC0C] hover:bg-amber-50/40 disabled:opacity-60 dark:border-neutral-800 dark:bg-[#1b1b20] dark:hover:border-[#FCBC0C] dark:hover:bg-[#232018]"
-                      >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-[#A36D00] transition group-hover:bg-[#FCBC0C] group-hover:text-neutral-950 dark:bg-amber-500/15 dark:text-[#FCBC0C]">
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block text-xs font-extrabold leading-snug text-neutral-950 dark:text-white">
-                            {item.label}
-                          </span>
-                          <span className="mt-0.5 block text-[10.5px] font-medium leading-snug text-neutral-500 dark:text-neutral-400">
-                            {item.hint}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+            <div className="mx-auto max-w-2xl space-y-3.5">
+              {/* Interactive Example User Bubble */}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void askJomveraAi(
+                      "Find scholarships matching 4.2 CGPA in Engineering"
+                    )
+                  }
+                  className="max-w-[88%] cursor-pointer rounded-[18px] rounded-br-sm bg-neutral-950 px-4 py-2.5 text-left text-xs font-bold leading-relaxed text-white shadow-sm transition hover:bg-neutral-800 sm:text-[13.5px] dark:bg-[#FCBC0C] dark:text-neutral-950"
+                >
+                  Scholarships matching 4.2 CGPA in Engineering
+                </button>
               </div>
 
-              {/* Right: Live Interactive Demo Flyer Showcase (MTN, NNPC & A4 SOP) */}
-              <div className="relative pb-4 lg:col-span-6">
-                <div className="pointer-events-none absolute -inset-2 rounded-[2rem] bg-gradient-to-br from-[#FCBC0C]/20 via-transparent to-emerald-400/15 blur-xl" />
-
-                <div className="relative overflow-hidden rounded-3xl border border-amber-200/80 bg-white shadow-lg dark:border-neutral-700 dark:bg-[#1b1b20]">
-                  {/* Showcase Top Bar */}
-                  <div className="flex items-center justify-between border-b border-amber-100 bg-[#FFFDF5] px-4 py-3 dark:border-neutral-800 dark:bg-[#211e15]">
-                    <div className="flex items-center gap-2 text-xs font-black text-neutral-950 sm:text-sm dark:text-white">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950">
-                        <Sparkles className="h-3.5 w-3.5" />
-                      </span>
-                      <span>Jomvera AI</span>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      Verified Matches
-                    </span>
-                  </div>
-
-                  {/* Showcase Body */}
-                  <div className="space-y-3 bg-[#FAFAF8] p-4 dark:bg-[#141418]">
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void askJomveraAi(
-                            "Find scholarships matching 4.2 CGPA in Engineering"
-                          )
-                        }
-                        className="max-w-[88%] cursor-pointer rounded-2xl rounded-br-sm bg-neutral-950 px-3.5 py-2 text-left text-[11.5px] font-bold text-white shadow-sm transition hover:bg-neutral-800 sm:text-xs dark:bg-[#FCBC0C] dark:text-neutral-950"
-                      >
-                        Scholarships matching 4.2 CGPA in Engineering
-                      </button>
-                    </div>
-
-                    <div className="space-y-2.5 rounded-2xl rounded-tl-sm border border-amber-200/80 bg-white p-3 shadow-2xs dark:border-neutral-700 dark:bg-[#1b1b20]">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-black text-neutral-950 dark:text-white">
-                          Eligible Scholarships Found
-                        </span>
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                          Checked in 30s
-                        </span>
-                      </div>
-
-                      {/* MTN Scholarship Card */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void askJomveraAi(
-                            "Tell me about the MTN Foundation Science & Technology Scholarship eligibility, deadline, and how to apply with a 4.2 CGPA in Engineering."
-                          )
-                        }
-                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-200 bg-[#FAFAF8] p-2.5 text-left transition hover:border-[#FCBC0C] hover:bg-amber-50/40 dark:border-neutral-700 dark:bg-[#141418] dark:hover:border-[#FCBC0C]"
-                      >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFCC00] text-[10px] font-black tracking-tight text-neutral-950 shadow-2xs">
-                          MTN
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-extrabold text-neutral-950 dark:text-white">
-                            MTN Science &amp; Tech Scholarship
-                          </span>
-                          <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                              94% Match
-                            </span>
-                            <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                              <ShieldCheck className="h-2.5 w-2.5" />
-                              Verified
-                            </span>
-                            <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-400">
-                              <CheckCircle2 className="h-2.5 w-2.5" />
-                              4.2 CGPA Qualifies
-                            </span>
-                          </span>
-                        </span>
-                      </button>
-
-                      {/* NNPC Scholarship Card */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void askJomveraAi(
-                            "Tell me about the NNPC / JV Undergraduate Scholarship eligibility, deadline, and how to apply for Engineering students."
-                          )
-                        }
-                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-200 bg-[#FAFAF8] p-2.5 text-left transition hover:border-[#FCBC0C] hover:bg-amber-50/40 dark:border-neutral-700 dark:bg-[#141418] dark:hover:border-[#FCBC0C]"
-                      >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#006837] text-[9.5px] font-black tracking-tight text-white shadow-2xs">
-                          NNPC
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-extrabold text-neutral-950 dark:text-white">
-                            NNPC / JV Undergraduate Award
-                          </span>
-                          <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                              91% Match
-                            </span>
-                            <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                              <ShieldCheck className="h-2.5 w-2.5" />
-                              Verified
-                            </span>
-                            <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-400">
-                              <CheckCircle2 className="h-2.5 w-2.5" />
-                              Engineering Fit
-                            </span>
-                          </span>
-                        </span>
-                      </button>
-                    </div>
-                  </div>
+              {/* Interactive Example AI Bubble (MTN & NNPC + A4 SOP) */}
+              <div className="space-y-2.5 rounded-[20px] rounded-tl-sm border border-[#F3E5B1] bg-white p-3.5 shadow-[0_8px_24px_rgba(252,188,12,0.08)] sm:p-4 dark:border-neutral-700 dark:bg-[#1b1b20]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-neutral-950 sm:text-sm dark:text-white">
+                    Eligible Scholarships Found
+                  </span>
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    Checked in 30s
+                  </span>
                 </div>
 
-                {/* Floating A4 SOP Preview Card — opens real PDF/DOCX drafter */}
+                <div className="space-y-2">
+                  {/* MTN Scholarship Row */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void askJomveraAi(
+                        "Tell me about the MTN Foundation Science & Technology Scholarship eligibility, deadline, and how to apply with a 4.2 CGPA in Engineering."
+                      )
+                    }
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-neutral-200/90 bg-[#FAFAF8] p-3 text-left transition hover:border-[#FCBC0C] hover:bg-amber-50/40 dark:border-neutral-700 dark:bg-[#141418] dark:hover:border-[#FCBC0C]"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFCC00] text-[10.5px] font-black tracking-tight text-neutral-950 shadow-2xs">
+                      MTN
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-extrabold text-neutral-950 sm:text-[13.5px] dark:text-white">
+                        MTN Science &amp; Tech Scholarship
+                      </span>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          94% Match
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                          <ShieldCheck className="h-2.5 w-2.5" />
+                          Verified
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                          <CheckCircle2 className="h-3 w-3" />
+                          4.2 CGPA Qualifies
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+
+                  {/* NNPC Scholarship Row */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void askJomveraAi(
+                        "Tell me about the NNPC / JV Undergraduate Scholarship eligibility, deadline, and how to apply for Engineering students."
+                      )
+                    }
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-neutral-200/90 bg-[#FAFAF8] p-3 text-left transition hover:border-[#FCBC0C] hover:bg-amber-50/40 dark:border-neutral-700 dark:bg-[#141418] dark:hover:border-[#FCBC0C]"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#006837] text-[10px] font-black tracking-tight text-white shadow-2xs">
+                      NNPC
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-extrabold text-neutral-950 sm:text-[13.5px] dark:text-white">
+                        NNPC / JV Undergraduate Award
+                      </span>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          91% Match
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                          <ShieldCheck className="h-2.5 w-2.5" />
+                          Verified
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                          <CheckCircle2 className="h-3 w-3" />
+                          Engineering Fit
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                </div>
+
+                {/* Inline A4 SOP Action Bar */}
                 <button
                   type="button"
                   onClick={() =>
@@ -1419,38 +1315,46 @@ export default function JomveraAiOpportunityPanel({
                       kind: "sop",
                     })
                   }
-                  className="relative z-10 -mt-3 ml-auto block w-[86%] cursor-pointer rounded-2xl border-2 border-[#FCBC0C] bg-white p-3.5 text-left shadow-xl transition hover:rotate-0 hover:-translate-y-0.5 sm:w-[80%] sm:rotate-[1.2deg] dark:bg-white dark:text-neutral-950"
+                  className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#FCBC0C] bg-[#FFFDF5] px-3.5 py-2.5 text-left transition hover:bg-amber-50 dark:border-[#FCBC0C]/70 dark:bg-[#211e15]"
                 >
-                  <div className="flex items-center justify-between gap-2 border-b border-[#FCBC0C] pb-2">
-                    <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-black text-neutral-950">
-                      <FileText className="h-3.5 w-3.5 shrink-0 text-[#A36D00]" />
-                      <span className="truncate">
-                        A4 Statement of Purpose — Engineering
-                      </span>
+                  <span className="flex min-w-0 items-center gap-2 text-xs font-extrabold text-neutral-950 dark:text-white">
+                    <FileText className="h-4 w-4 shrink-0 text-[#A36D00] dark:text-[#FCBC0C]" />
+                    <span className="truncate">
+                      A4 Statement of Purpose — Engineering
                     </span>
-                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-black text-[#A36D00]">
-                      READY
-                    </span>
-                  </div>
-                  <div className="mt-2 space-y-1.5">
-                    <div className="h-1.5 w-2/5 rounded-full bg-[#FCBC0C]" />
-                    <div className="h-1.5 w-[94%] rounded-full bg-neutral-400/70" />
-                    <div className="h-1.5 w-[88%] rounded-full bg-neutral-200" />
-                    <div className="h-1.5 w-[95%] rounded-full bg-neutral-200" />
-                  </div>
-                  <div className="mt-2.5 flex items-center gap-1.5">
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5">
                     <span className="rounded-md bg-rose-100 px-2 py-0.5 text-[9.5px] font-black text-rose-800">
                       PDF · A4
                     </span>
                     <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[9.5px] font-black text-blue-800">
                       .DOCX
                     </span>
-                    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-neutral-950 px-2.5 py-0.5 text-[9.5px] font-black text-[#FCBC0C]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-2.5 py-0.5 text-[9.5px] font-black text-[#FCBC0C]">
                       <Sparkles className="h-2.5 w-2.5" />
                       Drafted in 30s
                     </span>
-                  </div>
+                  </span>
                 </button>
+              </div>
+
+              {/* Clean Guided Starter Prompt Chips */}
+              <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+                {CHAT_PROMPTS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={assistantLoading}
+                      onClick={() => void askJomveraAi(item.prompt)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-800 shadow-2xs transition hover:border-[#FCBC0C] hover:bg-amber-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
+                    >
+                      <Icon className="h-3 w-3 text-[#A36D00] dark:text-[#FCBC0C]" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ) : (
@@ -2006,8 +1910,8 @@ export default function JomveraAiOpportunityPanel({
           </div>
         )}
 
-        {/* Composer */}
-        <div className="border-t border-amber-200/60 bg-white/90 px-4 py-3 sm:px-6 dark:border-neutral-800 dark:bg-[#121216]">
+        {/* Elevated Message Box matching the unified Jomvera AI card */}
+        <div className="border-t border-amber-100 bg-[#FFFDF5]/80 px-4 py-3.5 sm:px-6 dark:border-neutral-800 dark:bg-[#191712]">
           {assistantError && (
             <p
               role="alert"
@@ -2021,29 +1925,49 @@ export default function JomveraAiOpportunityPanel({
               e.preventDefault();
               void askJomveraAi();
             }}
-            className="flex items-center gap-2 rounded-full border border-neutral-200 bg-[#FAFAF8] py-1.5 pl-4 pr-1.5 transition focus-within:border-[#FCBC0C] focus-within:bg-white dark:border-neutral-700 dark:bg-[#1b1b20] dark:focus-within:border-[#FCBC0C]"
+            className="mx-auto max-w-2xl rounded-2xl border border-[#F3E5B1] bg-white p-2 shadow-[0_8px_24px_rgba(252,188,12,0.08)] transition focus-within:border-[#FCBC0C] focus-within:ring-2 focus-within:ring-[#FCBC0C]/20 dark:border-neutral-700 dark:bg-[#1b1b20]"
           >
             <input
               id="jomvera-ai-question-input"
               type="text"
               value={assistantQuestion}
               onChange={(e) => setAssistantQuestion(e.target.value)}
-              placeholder='Message Jomvera AI (e.g. "Help me with my CV")...'
-              className="min-w-0 flex-1 bg-transparent text-xs font-medium text-neutral-950 outline-none placeholder:text-neutral-500 sm:text-sm dark:text-white dark:placeholder:text-neutral-400"
+              placeholder='Ask Jomvera AI about scholarships, CGPA, CV or SOP...'
+              className="w-full bg-transparent px-2.5 pb-2 pt-1 text-xs font-medium text-neutral-950 outline-none placeholder:text-neutral-400 sm:text-sm dark:text-white dark:placeholder:text-neutral-500"
             />
-            <button
-              type="submit"
-              disabled={assistantLoading || !assistantQuestion.trim()}
-              aria-label="Send message to Jomvera AI"
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#FCBC0C] dark:text-neutral-950 dark:hover:bg-[#e5aa06]"
-            >
-              {assistantLoading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Send className="h-3.5 w-3.5" />
-              )}
-              <span className="hidden sm:inline">Send</span>
-            </button>
+            <div className="flex items-center justify-between gap-2 border-t border-neutral-100 pt-2 dark:border-neutral-800">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowCvReviewer(true)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-1 text-[10.5px] font-bold text-neutral-700 transition hover:border-[#FCBC0C] hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                >
+                  <FileText className="h-3 w-3 text-[#A36D00] dark:text-[#FCBC0C]" />
+                  <span>Review CV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openInlineMatchForm()}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-1 text-[10.5px] font-bold text-neutral-700 transition hover:border-[#FCBC0C] hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                >
+                  <Target className="h-3 w-3 text-[#A36D00] dark:text-[#FCBC0C]" />
+                  <span>Match Profile</span>
+                </button>
+              </div>
+              <button
+                type="submit"
+                disabled={assistantLoading || !assistantQuestion.trim()}
+                aria-label="Send message to Jomvera AI"
+                className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-3.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#FCBC0C] dark:text-neutral-950 dark:hover:bg-[#e5aa06]"
+              >
+                {assistantLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Send className="h-3.5 w-3.5" />
+                )}
+                <span>Send</span>
+              </button>
+            </div>
           </form>
         </div>
       </div>
