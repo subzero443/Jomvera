@@ -64,6 +64,8 @@ import {
   Globe,
   PenLine,
   Paperclip,
+  History,
+  Trash2,
 } from "lucide-react";
 
 interface JomveraAiOpportunityPanelProps {
@@ -150,6 +152,147 @@ type ChatMessage = {
   draftDoc?: DraftDocPayload;
   attachmentLabel?: string;
 };
+
+type SavedChatThread = {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messages: ChatMessage[];
+  chatHistory: Array<{ role: "user" | "assistant"; content: string }>;
+};
+
+const MAX_SAVED_THREADS = 20;
+const MAX_MESSAGES_PER_THREAD = 40;
+
+function getAiThreadsStorageKey(): string {
+  if (typeof window === "undefined") return "jomvera_ai_threads_v1:guest";
+  try {
+    const rawUser = (socialStore.getSettings().currentUsername || "guest")
+      .trim()
+      .toLowerCase();
+    const safeUser = rawUser.replace(/^@/, "").replace(/[^a-z0-9._-]/g, "_") || "guest";
+    return `jomvera_ai_threads_v1:${safeUser}`;
+  } catch {
+    return "jomvera_ai_threads_v1:guest";
+  }
+}
+
+function loadSavedThreads(storageKey: string): SavedChatThread[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (t): t is SavedChatThread =>
+          Boolean(t) &&
+          typeof t === "object" &&
+          typeof (t as SavedChatThread).id === "string" &&
+          Array.isArray((t as SavedChatThread).messages)
+      )
+      .slice(0, MAX_SAVED_THREADS);
+  } catch {
+    return [];
+  }
+}
+
+function persistSavedThreads(storageKey: string, threads: SavedChatThread[]) {
+  if (typeof window === "undefined") return;
+  const compact = threads.slice(0, MAX_SAVED_THREADS).map((t) => ({
+    ...t,
+    messages: t.messages.slice(-MAX_MESSAGES_PER_THREAD).map((m) => ({
+      ...m,
+      scholarships: m.scholarships ? m.scholarships.slice(0, 4) : undefined,
+    })),
+    chatHistory: t.chatHistory.slice(-12),
+  }));
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(compact));
+  } catch {
+    // Quota exceeded — trim down to the 5 newest threads and retry once
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(compact.slice(0, 5)));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+}
+
+function buildThreadTitle(messages: ChatMessage[]): string {
+  const firstUser = messages.find((m) => m.role === "user" && m.text.trim());
+  if (!firstUser) return "New conversation";
+  const cleaned = firstUser.text.trim().replace(/\s+/g, " ");
+  return cleaned.length > 48 ? `${cleaned.slice(0, 45).trim()}...` : cleaned;
+}
+
+function formatThreadTime(iso: string): string {
+  if (!iso || iso === "Just now") return "Just now";
+  try {
+    const parsed = new Date(iso).getTime();
+    if (Number.isNaN(parsed)) return iso;
+    const diffMs = Date.now() - parsed;
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) return "Just now";
+    if (mins < 60) return `${mins}m ago`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d ago`;
+    return new Date(parsed).toLocaleDateString([], {
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return "";
+  }
+}
+
+function detectInlineDraftRequest(
+  question: string
+): { kind: "sop" | "referee_email"; targetTitle: string } | null {
+  const raw = question.trim();
+  const q = raw.toLowerCase();
+
+  // Exclude informational questions ("how do I write...", "what is an SOP?", "tips for...")
+  if (
+    /^(how\s+(do|to|can|should)|what\s+(is|are|should)|why\s+|when\s+|tips?\s+|give\s+me\s+tips|explain\b)/i.test(
+      raw
+    )
+  ) {
+    return null;
+  }
+
+  const hasActionVerb =
+    /\b(draft|write|generate|create|compose|prepare|make|help me write)\b/i.test(q);
+  if (!hasActionVerb) return null;
+
+  const isReferee =
+    /\b(referee|recommendation|reference)\s*(request\s*)?(email|mail|letter|message)\b/i.test(
+      q
+    );
+  const isSop =
+    /\b(sop|statement of purpose|personal statement|motivation letter)\b/i.test(q);
+
+  if (!isReferee && !isSop) return null;
+
+  const kind: "sop" | "referee_email" = isReferee ? "referee_email" : "sop";
+  const forMatch = raw.match(
+    /\bfor\s+(?:the\s+|a\s+|my\s+)?([A-Za-z0-9&'().,:/+\-\s]{3,80}?)(?:\s+(?:please|pls|now|today|for me|in pdf|in word|in docx|as a4))?[.!?]*$/i
+  );
+  const extracted = forMatch?.[1]?.trim() || "";
+  const isGeneric =
+    !extracted ||
+    /^(a\s+)?(scholarship|grant|application|me|myself|my application|this)$/i.test(
+      extracted
+    );
+
+  return {
+    kind,
+    targetTitle: isGeneric ? "Scholarship Application" : extracted,
+  };
+}
 
 function formatNowTime(): string {
   try {
@@ -536,17 +679,60 @@ export default function JomveraAiOpportunityPanel({
   const [shareToast, setShareToast] = useState<string>("");
   const [streamStep, setStreamStep] = useState<string>("");
   const [streamingText, setStreamingText] = useState<string>("");
+  // Saved per-account chat threads (localStorage — zero profile settings stored inside threads)
+  const [threadsStorageKey] = useState<string>(() => getAiThreadsStorageKey());
+  const [savedThreads, setSavedThreads] = useState<SavedChatThread[]>(() =>
+    loadSavedThreads(getAiThreadsStorageKey())
+  );
+  const [activeThreadId, setActiveThreadId] = useState<string>(() => {
+    const initial = loadSavedThreads(getAiThreadsStorageKey());
+    return initial[0]?.id || `chat-${Date.now()}`;
+  });
+  const [showChatsDrawer, setShowChatsDrawer] = useState(false);
+
   const [chatHistory, setChatHistory] = useState<
     Array<{ role: "user" | "assistant"; content: string }>
-  >([]);
+  >(() => loadSavedThreads(getAiThreadsStorageKey())[0]?.chatHistory || []);
 
   // Interactive Ask Jomvera AI Assistant
   const [assistantQuestion, setAssistantQuestion] = useState("");
   const [assistantTargetOppId, setAssistantTargetOppId] = useState<string>("");
   const [assistantLoading, setAssistantLoading] = useState(false);
   const [assistantError, setAssistantError] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    () => loadSavedThreads(getAiThreadsStorageKey())[0]?.messages || []
+  );
   const chatThreadRef = useRef<HTMLDivElement | null>(null);
+
+  // Derive live thread list purely with useMemo; effect only persists to localStorage
+  const displayThreads = useMemo<SavedChatThread[]>(() => {
+    if (messages.length === 0) return savedThreads;
+    const current: SavedChatThread = {
+      id: activeThreadId,
+      title: buildThreadTitle(messages),
+      updatedAt:
+        messages[messages.length - 1]?.timestamp &&
+        savedThreads.find((t) => t.id === activeThreadId)?.messages.length ===
+          messages.length
+          ? savedThreads.find((t) => t.id === activeThreadId)!.updatedAt
+          : "Just now",
+      messages: messages.slice(-MAX_MESSAGES_PER_THREAD),
+      chatHistory: chatHistory.slice(-12),
+    };
+    return [current, ...savedThreads.filter((t) => t.id !== activeThreadId)].slice(
+      0,
+      MAX_SAVED_THREADS
+    );
+  }, [messages, chatHistory, activeThreadId, savedThreads]);
+
+  useEffect(() => {
+    if (messages.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const toPersist = displayThreads.map((t) =>
+      t.id === activeThreadId ? { ...t, updatedAt: nowIso } : t
+    );
+    persistSavedThreads(threadsStorageKey, toPersist);
+  }, [messages, chatHistory, activeThreadId, displayThreads, threadsStorageKey]);
 
   // Keep the newest chat message in view (scrolls the thread, not the page)
   useEffect(() => {
@@ -752,6 +938,26 @@ export default function JomveraAiOpportunityPanel({
     if (!q) {
       setAssistantError(
         "Ask Jomvera AI why you qualify, what documents you need, or how to prepare your application."
+      );
+      return;
+    }
+
+    // Free-text SOP / Referee Email requests trigger inline drafting with PDF & Word export directly in chat
+    const inlineDraftReq = detectInlineDraftRequest(q);
+    if (inlineDraftReq) {
+      setAssistantQuestion("");
+      const chosenOpp = targetMatchOverride?.opportunity;
+      await handleDraftInlineInChat(
+        {
+          opportunity: {
+            title: chosenOpp?.title || inlineDraftReq.targetTitle,
+            sponsor: chosenOpp?.sponsor || inlineDraftReq.targetTitle,
+            reward: chosenOpp?.reward || "Scholarship / Grant",
+            deadline: chosenOpp?.deadline || "",
+          },
+        },
+        inlineDraftReq.kind,
+        q
       );
       return;
     }
@@ -1030,7 +1236,28 @@ export default function JomveraAiOpportunityPanel({
     }
   };
 
+  const flushCurrentThread = () => {
+    if (messages.length === 0) return savedThreads;
+    const nowIso = new Date().toISOString();
+    const flushed: SavedChatThread = {
+      id: activeThreadId,
+      title: buildThreadTitle(messages),
+      updatedAt: nowIso,
+      messages: messages.slice(-MAX_MESSAGES_PER_THREAD),
+      chatHistory: chatHistory.slice(-12),
+    };
+    const next = [
+      flushed,
+      ...savedThreads.filter((t) => t.id !== activeThreadId),
+    ].slice(0, MAX_SAVED_THREADS);
+    setSavedThreads(next);
+    persistSavedThreads(threadsStorageKey, next);
+    return next;
+  };
+
   const handleNewChat = () => {
+    flushCurrentThread();
+    setActiveThreadId(`chat-${Date.now()}`);
     setMessages([]);
     setChatHistory([]);
     setAssistantError("");
@@ -1038,6 +1265,54 @@ export default function JomveraAiOpportunityPanel({
     setAssistantTargetOppId("");
     setProfile(EMPTY_PROFILE);
     setSessionProfileSubmitted(false);
+    setShowChatsDrawer(false);
+  };
+
+  const handleLoadThread = (thread: SavedChatThread) => {
+    if (thread.id !== activeThreadId) {
+      flushCurrentThread();
+    }
+    setActiveThreadId(thread.id);
+    setMessages(thread.messages);
+    setChatHistory(thread.chatHistory);
+    setAssistantError("");
+    setAssistantQuestion("");
+    setAssistantTargetOppId("");
+    setProfile(EMPTY_PROFILE);
+    setSessionProfileSubmitted(false);
+    setShowChatsDrawer(false);
+  };
+
+  const handleDeleteThread = (threadId: string) => {
+    setSavedThreads((prev) => {
+      const next = prev.filter((t) => t.id !== threadId);
+      persistSavedThreads(threadsStorageKey, next);
+      return next;
+    });
+    if (activeThreadId === threadId) {
+      setActiveThreadId(`chat-${Date.now()}`);
+      setMessages([]);
+      setChatHistory([]);
+      setAssistantError("");
+      setAssistantQuestion("");
+      setAssistantTargetOppId("");
+      setProfile(EMPTY_PROFILE);
+      setSessionProfileSubmitted(false);
+    }
+  };
+
+  const handleClearAllThreads = () => {
+    setSavedThreads([]);
+    persistSavedThreads(threadsStorageKey, []);
+    setActiveThreadId(`chat-${Date.now()}`);
+    setMessages([]);
+    setChatHistory([]);
+    setAssistantError("");
+    setAssistantQuestion("");
+    setAssistantTargetOppId("");
+    setProfile(EMPTY_PROFILE);
+    setSessionProfileSubmitted(false);
+    setShowChatsDrawer(false);
   };
 
   // One-tap follow-up tools shown under relevant Jomvera AI replies
@@ -1152,12 +1427,7 @@ export default function JomveraAiOpportunityPanel({
         "profile",
         JSON.stringify(sessionProfileSubmitted ? profile : EMPTY_PROFILE)
       );
-      if (activeAssistantMatch?.opportunity.title) {
-        formData.append(
-          "targetOpportunity",
-          activeAssistantMatch.opportunity.title
-        );
-      }
+      // Do not silently inject an unrelated opportunity from state into uploaded document reviews
 
       const res = await fetch("/api/opportunities/ai-review-doc", {
         method: "POST",
@@ -1235,8 +1505,16 @@ export default function JomveraAiOpportunityPanel({
   };
 
   const handleDraftInlineInChat = async (
-    match: AiOpportunityMatch,
-    kind: "sop" | "referee_email"
+    match: {
+      opportunity: {
+        title: string;
+        sponsor?: string;
+        reward?: string;
+        deadline?: string;
+      };
+    },
+    kind: "sop" | "referee_email",
+    userTextOverride?: string
   ) => {
     const opp = match.opportunity;
     const isSop = kind === "sop";
@@ -1246,9 +1524,11 @@ export default function JomveraAiOpportunityPanel({
       {
         id: `u-draft-${Date.now()}`,
         role: "user",
-        text: isSop
-          ? `Draft an A4 Statement of Purpose for ${opp.title}`
-          : `Write a referee request email for ${opp.title}`,
+        text:
+          userTextOverride?.trim() ||
+          (isSop
+            ? `Draft an A4 Statement of Purpose for ${opp.title}`
+            : `Write a referee request email for ${opp.title}`),
         timestamp: formatNowTime(),
       },
     ]);
@@ -1296,8 +1576,8 @@ export default function JomveraAiOpportunityPanel({
         subject,
         body: bodyText,
         opportunityTitle: opp.title,
-        sponsor: opp.sponsor,
-        deadline: opp.deadline,
+        sponsor: opp.sponsor || "",
+        deadline: opp.deadline || "",
       };
       const mdReply = [
         `### ${subject}`,
@@ -1456,6 +1736,19 @@ export default function JomveraAiOpportunityPanel({
             <Bell className="h-3 w-3 text-[#E5A00D]" />
             <span>Reminders ({reminders.length})</span>
           </button>
+          {displayThreads.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowChatsDrawer((prev) => !prev);
+                setShowRemindersDrawer(false);
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1.5 text-[10.5px] font-extrabold text-neutral-800 transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+            >
+              <History className="h-3 w-3 text-[#E5A00D]" />
+              <span>Chats ({displayThreads.length})</span>
+            </button>
+          )}
           {messages.length > 0 && (
             <button
               type="button"
@@ -1470,6 +1763,81 @@ export default function JomveraAiOpportunityPanel({
       </header>
 
       <div className="bg-white/60 px-4 empty:hidden sm:px-5 dark:bg-[#141418]/60">
+        {/* Saved Chat Threads Drawer */}
+        {showChatsDrawer && (
+          <div className="mt-3 rounded-2xl border border-neutral-200 bg-white p-3.5 shadow-2xs dark:border-neutral-700 dark:bg-[#18181D]">
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-neutral-950 dark:text-white">
+                <History className="h-3.5 w-3.5 text-[#E5A00D]" />
+                <span>Saved Conversations ({displayThreads.length})</span>
+              </p>
+              <div className="flex items-center gap-3">
+                {displayThreads.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearAllThreads}
+                    className="cursor-pointer text-[10px] font-bold text-rose-600 hover:underline"
+                  >
+                    Clear all
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowChatsDrawer(false)}
+                  className="cursor-pointer text-[10px] font-bold text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+            {displayThreads.length === 0 ? (
+              <p className="mt-2 text-[11px] text-neutral-500">
+                No saved conversations yet. Start chatting and your threads save
+                automatically on this device.
+              </p>
+            ) : (
+              <ul className="mt-2.5 max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                {displayThreads.map((thread) => {
+                  const isActive = thread.id === activeThreadId;
+                  return (
+                    <li
+                      key={thread.id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] transition ${
+                        isActive
+                          ? "border-[#FCBC0C] bg-amber-50/70 dark:bg-amber-500/10"
+                          : "border-neutral-200/80 bg-[#FAFAF8] hover:border-neutral-300 dark:border-neutral-700/80 dark:bg-neutral-900"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleLoadThread(thread)}
+                        className="min-w-0 flex-1 cursor-pointer text-left"
+                      >
+                        <p className="truncate font-extrabold text-neutral-950 dark:text-white">
+                          {thread.title}
+                        </p>
+                        <p className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400">
+                          {thread.messages.length} msg
+                          {thread.messages.length === 1 ? "" : "s"} ·{" "}
+                          {formatThreadTime(thread.updatedAt)}
+                        </p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteThread(thread.id)}
+                        aria-label="Delete conversation"
+                        className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
+
         {/* Tracked Deadline Reminders Drawer */}
         {showRemindersDrawer && (
           <div id="jomvera-ai-reminders" className="mt-3 rounded-2xl border border-amber-200 bg-white p-3.5 shadow-2xs dark:border-neutral-700">
