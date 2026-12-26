@@ -16,9 +16,6 @@ import {
   CreditCard,
   X,
   ArrowLeft,
-  Award,
-  BarChart3,
-  Film,
 } from "lucide-react";
 import {
   CREATOR_PAYOUTS_COMING_SOON_NOTICE,
@@ -410,20 +407,8 @@ function AppShellInner({
     router.replace(backFallbackHref);
   };
 
+  // MVP menu: keep navigation focused on core flows (Videos, Creator Studio & Discover Creators hidden for now)
   const secondaryNav = [
-    { label: "Videos", section: "videos", href: "/videos", icon: Film },
-    {
-      label: "Creator Studio",
-      section: "creator-studio",
-      href: userHref("creator-studio"),
-      icon: BarChart3,
-    },
-    {
-      label: "Discover Creators",
-      section: "creators",
-      href: userHref("creators"),
-      icon: Award,
-    },
     ...(!isProfilePage &&
     !isHomePage &&
     !isDiscoverPage &&

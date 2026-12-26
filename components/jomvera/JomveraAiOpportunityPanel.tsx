@@ -50,7 +50,6 @@ import {
   BellRing,
   Briefcase,
   FileText,
-  Search,
   Target,
   Copy,
   Check,
@@ -1089,14 +1088,39 @@ export default function JomveraAiOpportunityPanel({
                 AI-Powered Student Opportunity Discovery
               </h2>
               <p className="mt-0.5 text-xs leading-relaxed text-neutral-600 sm:text-sm">
-                Complete your academic profile and Jomvera AI evaluates
-                scholarships, grants, fellowships, internships, startup
-                programmes, and competitions against 6 eligibility criteria.
+                Ask Jomvera AI for verified scholarships, check your eligibility,
+                review your CV, and draft A4 SOPs in PDF or Word.
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleToggleAutoHunt()}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-extrabold transition ${
+                autoHuntEnabled
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300"
+                  : "border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+              }`}
+            >
+              <BellRing className="h-3.5 w-3.5" />
+              <span>
+                {autoHuntSaving
+                  ? "Saving..."
+                  : autoHuntEnabled
+                    ? "Auto-Hunt: ON"
+                    : "Auto-Hunt"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRemindersDrawer((prev) => !prev)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-2 text-[11px] font-extrabold text-neutral-800 transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+            >
+              <Bell className="h-3.5 w-3.5 text-[#E5A00D]" />
+              <span>Reminders ({reminders.length})</span>
+            </button>
             <button
               type="button"
               onClick={handleLoadExample}
@@ -1106,107 +1130,6 @@ export default function JomveraAiOpportunityPanel({
               <span>Try Example (FUTA 300L)</span>
             </button>
           </div>
-        </div>
-
-        {/* 7 Interactive Jomvera AI Capabilities */}
-        <div className="mt-4 grid grid-cols-1 gap-2 min-[460px]:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              id: "match",
-              icon: Target,
-              label: "Scholarship & grant matching",
-              hint: "Open quick matcher in chat",
-              onClick: () => openInlineMatchForm(),
-            },
-            {
-              id: "eligibility",
-              icon: CheckCircle2,
-              label: "Academic eligibility analysis",
-              hint: "Check my fit & CGPA",
-              onClick: () => {
-                void askJomveraAi("Analyze my academic eligibility for Nigerian and international scholarships based on my profile.");
-                document.getElementById("jomvera-ai-assistant")?.scrollIntoView({ behavior: "smooth", block: "center" });
-              },
-            },
-            {
-              id: "recommend",
-              icon: Sparkles,
-              label: "Opportunity recommendations",
-              hint: "Discover top awards",
-              onClick: () => {
-                void askJomveraAi("Find the best scholarships, grants, fellowships, and competitions for me right now.");
-                document.getElementById("jomvera-ai-assistant")?.scrollIntoView({ behavior: "smooth", block: "center" });
-              },
-            },
-            {
-              id: "autohunt",
-              icon: BellRing,
-              label: autoHuntEnabled ? "Auto-Hunt Alerts: ON" : "Auto-Hunt Alerts: OFF",
-              hint: autoHuntSaving
-                ? "Saving..."
-                : autoHuntEnabled
-                  ? "Watching for 80%+ matches"
-                  : "Push me new matches",
-              onClick: () => void handleToggleAutoHunt(),
-            },
-            {
-              id: "deadlines",
-              icon: Bell,
-              label: "Deadline tracking & reminders",
-              hint: `${reminders.length} active ${reminders.length === 1 ? "reminder" : "reminders"}`,
-              onClick: () => setShowRemindersDrawer((prev) => !prev),
-            },
-            {
-              id: "cv",
-              icon: FileText,
-              label: "CV & personal statement review",
-              hint: "Upload PDF or paste text",
-              onClick: () => setShowCvReviewer(true),
-            },
-            {
-              id: "careers",
-              icon: Briefcase,
-              label: "Internship & career guidance",
-              hint: "Roles for my course",
-              onClick: () => {
-                void askJomveraAi("Recommend paid internships, remote roles, and career pathways matching my course and interests.");
-                document.getElementById("jomvera-ai-assistant")?.scrollIntoView({ behavior: "smooth", block: "center" });
-              },
-            },
-            {
-              id: "search",
-              icon: Search,
-              label: "Intelligent search & discovery",
-              hint: "Ask anything live",
-              onClick: () => {
-                const input = document.getElementById("jomvera-ai-question-input");
-                input?.scrollIntoView({ behavior: "smooth", block: "center" });
-                window.setTimeout(() => (input as HTMLInputElement | null)?.focus(), 180);
-              },
-            },
-          ].map((cap) => {
-            const Icon = cap.icon;
-            return (
-              <button
-                key={cap.id}
-                type="button"
-                onClick={cap.onClick}
-                className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-amber-200/80 bg-white/90 px-3 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-[#FCBC0C] hover:shadow-xs dark:border-neutral-700"
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]">
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-[11px] font-extrabold text-neutral-950">
-                    {cap.label}
-                  </span>
-                  <span className="block truncate text-[10px] font-semibold text-neutral-500">
-                    {cap.hint}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
         </div>
 
         {/* Tracked Deadline Reminders Drawer */}
