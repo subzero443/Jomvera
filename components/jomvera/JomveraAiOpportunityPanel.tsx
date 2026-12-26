@@ -44,7 +44,6 @@ import {
   RotateCcw,
   GraduationCap,
   MapPin,
-  Info,
   MessageSquareText,
   Send,
   Bell,
@@ -295,6 +294,15 @@ export default function JomveraAiOpportunityPanel({
   const [profile, setProfile] = useState<StudentAiProfile>(() =>
     socialStore.getAiOppProfile<StudentAiProfile>(EMPTY_PROFILE)
   );
+  const [greetingName] = useState<string>(() => {
+    const s = socialStore.getSettings();
+    const rawUser = (s.currentUsername || "").trim();
+    if (rawUser && rawUser.toLowerCase() !== "member") {
+      return rawUser.startsWith("@") ? rawUser.slice(1) : rawUser;
+    }
+    const first = (s.displayName || "").trim().split(/\s+/)[0];
+    return first || "there";
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [matches, setMatches] = useState<AiOpportunityMatch[] | null>(null);
@@ -1260,31 +1268,32 @@ export default function JomveraAiOpportunityPanel({
           </div>
 
           {messages.length === 0 && !assistantLoading ? (
-            <div className="space-y-4">
-              {/* Warm Friendly Opening Message (like texting a friend in Inbox) */}
-              <div className="max-w-xl rounded-[22px] rounded-tl-md bg-white p-4 shadow-xs sm:p-5 dark:bg-[#1b1b20]">
-                <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#C68400] dark:text-[#FCBC0C]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Jomvera AI</span>
-                </p>
-                <p className="mt-1.5 text-[14px] font-medium leading-[1.6] text-neutral-900 sm:text-[15px] dark:text-neutral-100">
-                  Hi! How are you doing today? 😊 Chat with me like a friend
-                  about anything on your mind — or ask me to find verified
-                  scholarships, check your eligibility, review your CV, or draft
-                  your A4 SOP.
+            <div className="mx-auto flex max-w-2xl flex-col items-center justify-center space-y-5 py-8 text-center sm:py-12">
+              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-amber-200 bg-neutral-950 p-2 shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/icon.svg"
+                  alt="Jomvera AI"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <h1 className="text-2xl font-black tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
+                  Hello{" "}
+                  <span className="text-[#C68400] dark:text-[#FCBC0C]">
+                    {greetingName}
+                  </span>
+                  , What&apos;s up today?
+                </h1>
+                <p className="mx-auto max-w-md text-xs font-medium leading-relaxed text-neutral-500 sm:text-sm dark:text-neutral-400">
+                  Chat naturally about anything on your mind — scholarships,
+                  your CV, A4 SOPs, study plans, or ideas.
                 </p>
               </div>
 
               {/* Clean Starter Shortcut Pills */}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={assistantLoading}
-                  onClick={() => void askJomveraAi("Hello!")}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-2 text-[11.5px] font-bold text-[#FCBC0C] shadow-2xs transition hover:bg-neutral-800 dark:bg-[#FCBC0C] dark:text-neutral-950"
-                >
-                  <span>Say Hello</span>
-                </button>
+              <div className="flex flex-wrap justify-center gap-2">
                 {CHAT_PROMPTS.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -1303,27 +1312,25 @@ export default function JomveraAiOpportunityPanel({
               </div>
 
               {/* Compact Quick Action: Open A4 SOP Preview */}
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDraftState({
-                      match: activeAssistantMatch || SHOWCASE_MTN_MATCH,
-                      kind: "sop",
-                    })
-                  }
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-amber-200/90 bg-white px-3.5 py-2.5 text-xs font-extrabold text-neutral-900 shadow-2xs transition hover:border-[#FCBC0C] hover:bg-amber-50/50 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-white"
-                >
-                  <FileText className="h-4 w-4 text-[#A36D00] dark:text-[#FCBC0C]" />
-                  <span>Try A4 SOP Drafter</span>
-                  <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-black text-rose-800">
-                    PDF
-                  </span>
-                  <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[9px] font-black text-blue-800">
-                    DOCX
-                  </span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setDraftState({
+                    match: activeAssistantMatch || SHOWCASE_MTN_MATCH,
+                    kind: "sop",
+                  })
+                }
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-200/90 bg-white px-4 py-2 text-xs font-extrabold text-neutral-900 shadow-2xs transition hover:border-[#FCBC0C] hover:bg-amber-50/50 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-white"
+              >
+                <FileText className="h-3.5 w-3.5 text-[#A36D00] dark:text-[#FCBC0C]" />
+                <span>Try A4 SOP Drafter</span>
+                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-black text-rose-800">
+                  PDF
+                </span>
+                <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[9px] font-black text-blue-800">
+                  DOCX
+                </span>
+              </button>
             </div>
           ) : (
             <div className="space-y-4">
@@ -1964,109 +1971,9 @@ export default function JomveraAiOpportunityPanel({
         </div>
       </div>
 
-      {/* AI Matching Results */}
+      {/* AI Matching Results (clean list without summary metrics or filter pills) */}
       {matches && meta && (
-        <div className="border-t border-neutral-200/80 bg-[#FAFAF8]/60 p-4 sm:p-6 space-y-5 dark:border-neutral-800">
-          {/* Summary Metrics */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-2xl border border-neutral-200 bg-white p-3.5">
-              <p className="text-[11px] font-bold text-neutral-500">
-                Top Matches Found
-              </p>
-              <p className="mt-1 text-2xl font-black text-neutral-950">
-                {matches.length}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
-              <p className="text-[11px] font-bold text-amber-900">
-                Top 5 Avg Match
-              </p>
-              <p className="mt-1 text-2xl font-black text-[#A36D00] dark:text-[#FCBC0C]">
-                {meta.topAverageScore}%
-              </p>
-            </div>
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:bg-emerald-500/10 dark:border-emerald-500/30">
-              <p className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
-                Independently Verified
-              </p>
-              <p className="mt-1 text-2xl font-black text-emerald-700 dark:text-emerald-300">
-                {meta.verifiedCount}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-neutral-200 bg-white p-3.5">
-              <p className="text-[11px] font-bold text-neutral-500">
-                AI Recommendations
-              </p>
-              <p className="mt-1 text-2xl font-black text-neutral-950">
-                {meta.aiRecommendedCount}
-              </p>
-            </div>
-          </div>
-
-          {/* Gemini Strategy Note */}
-          {meta.aiNote && (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/75 px-4 py-3 text-xs font-semibold text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-[#FCBC0C]">
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#E5A00D]" />
-              <div>
-                <span className="mr-1.5 rounded-full bg-neutral-950 px-2 py-0.5 text-[10px] font-bold text-[#FCBC0C]">
-                  Gemini AI Tip
-                </span>
-                <span>{meta.aiNote}</span>
-              </div>
-            </div>
-          )}
-
-          {/* Transparency Note */}
-          <div className="flex items-start gap-2.5 rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-[11px] leading-relaxed text-neutral-600">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#E5A00D]" />
-            <span>
-              <strong className="text-neutral-950">
-                Verification transparency:
-              </strong>{" "}
-              Jomvera clearly separates{" "}
-              <strong className="text-emerald-700 dark:text-emerald-300">
-                Independently Verified Opportunities
-              </strong>{" "}
-              (official provider sources &amp; links checked) from{" "}
-              <strong className="text-[#A36D00] dark:text-[#FCBC0C]">
-                AI-Generated Recommendations
-              </strong>{" "}
-              (discovery leads — always confirm final dates and requirements on
-              the provider&apos;s official website).
-            </span>
-          </div>
-
-          {/* Filter Pills */}
-          <div className="flex flex-wrap items-center gap-2">
-            {(
-              [
-                { id: "all", label: `All Matches (${matches.length})` },
-                {
-                  id: "verified",
-                  label: `Verified Only (${meta.verifiedCount})`,
-                },
-                {
-                  id: "ai_recommendation",
-                  label: `AI Recommendations (${meta.aiRecommendedCount})`,
-                },
-                { id: "tracked", label: "Saved & Tracked" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSourceFilter(tab.id)}
-                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
-                  sourceFilter === tab.id
-                    ? "bg-neutral-950 text-white"
-                    : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C]"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
+        <div className="border-t border-neutral-200/80 bg-[#FAFAF8]/60 p-4 sm:p-6 space-y-4 dark:border-neutral-800">
           {/* Match Cards */}
           {filteredMatches.length === 0 ? (
             <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center text-xs font-semibold text-neutral-500">
