@@ -47,33 +47,32 @@ export const metadata: Metadata = {
     template: "%s · Jomvera",
   },
   description:
-    "An AI-powered student opportunity, discovery and campus commerce network connecting students, businesses and organisations across Africa.",
+    "Verified scholarships with Jomvera AI & A4 SOPs, Business Sponsored Ads, and Partner campaigns across Africa.",
   applicationName: "Jomvera",
   keywords: [
     "Jomvera",
     "Jomvera AI",
-    "student scholarships",
+    "verified scholarships",
+    "A4 SOP drafter",
     "African student opportunities",
-    "campus businesses",
-    "student networking",
+    "Jomvera Business",
+    "Jomvera Partners",
+    "sponsored ads",
     "grants and fellowships",
-    "FUTA",
-    "UNILAG",
-    "FUOYE",
   ],
   openGraph: {
     type: "website",
     siteName: "Jomvera",
-    title: "Jomvera — Discover Opportunities. Build Connections. Grow Together.",
+    title: "Jomvera — Opportunities. Business. Partners.",
     description:
-      "AI-powered scholarship discovery, campus business commerce, events, student projects, and collaborations across Africa.",
+      "Verified scholarships with Jomvera AI & A4 SOPs, Business Sponsored Ads, and Partner campaigns across Africa.",
     url: "/",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Jomvera — Discover Opportunities. Build Connections. Grow Together.",
+    title: "Jomvera — Opportunities. Business. Partners.",
     description:
-      "An AI-powered student opportunity, discovery and campus commerce network connecting students, businesses and organisations across Africa.",
+      "Verified scholarships with Jomvera AI & A4 SOPs, Business Sponsored Ads, and Partner campaigns across Africa.",
   },
   icons: {
     icon: [

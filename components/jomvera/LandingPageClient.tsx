@@ -197,9 +197,9 @@ export default function LandingPageClient() {
             </h2>
 
             <p className="mx-auto mt-4 max-w-2xl text-base font-medium leading-relaxed text-neutral-700 dark:text-neutral-200 sm:text-lg">
-              An AI-powered student opportunity, discovery and campus commerce
-              network connecting students, businesses and organisations across
-              Africa.
+              Verified opportunities, business advertising, and partner
+              campaigns connecting young people, brands, and organisations
+              across Africa.
             </p>
           </div>
 
@@ -207,21 +207,21 @@ export default function LandingPageClient() {
             {[
               {
                 title: "Opportunities",
-                description: "Scholarships, grants and careers.",
+                description: "Verified scholarships, Jomvera AI & A4 SOPs.",
                 icon: GraduationCap,
                 iconWrap: "bg-amber-100 text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]",
                 accent: "from-[#FCBC0C]/60 to-transparent",
               },
               {
-                title: "Commerce",
-                description: "Business discovery and advertising.",
+                title: "Business",
+                description: "Business profiles & Paystack Sponsored Ads.",
                 icon: Store,
                 iconWrap: "bg-neutral-950 text-[#FCBC0C] dark:bg-[#FCBC0C] dark:text-neutral-950",
                 accent: "from-neutral-950/30 to-transparent dark:from-[#FCBC0C]/50",
               },
               {
-                title: "Connections",
-                description: "Networking and skill growth.",
+                title: "Partners",
+                description: "Scholarship bodies & tech brand campaigns.",
                 icon: Users,
                 iconWrap: "bg-amber-100 text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]",
                 accent: "from-[#FCBC0C]/60 to-transparent",
@@ -455,61 +455,57 @@ export default function LandingPageClient() {
                 <span>Built for the Entire Campus Ecosystem</span>
               </span>
               <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl">
-                Students, Creators, Local Businesses, Corporate Brands &amp;
-                Organisations.
+                Opportunities, Business &amp; Partners.
               </h2>
               <p className="mt-3 text-base text-neutral-600">
-                Discover businesses around your university, explore verified
-                scholarships &amp; campus events, and advertise directly to
-                campus communities with clearly labelled sponsored placements.
+                Verified scholarships with Jomvera AI &amp; A4 SOPs for youth,
+                business profiles &amp; Sponsored Ads for brands, and targeted
+                campaigns for scholarship bodies &amp; tech companies.
               </p>
             </div>
 
             <div className="flex flex-wrap gap-3">
               <Link
-                href="/discover"
+                href="/opportunities"
                 className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-5 py-3 text-xs sm:text-sm font-extrabold text-white hover:bg-neutral-800"
               >
-                <Store className="h-4 w-4 text-[#FCBC0C]" />
-                <span>Discover Businesses</span>
+                <Calendar className="h-4 w-4 text-[#FCBC0C]" />
+                <span>Explore Opportunities</span>
               </Link>
               <Link
-                href="/opportunities"
+                href="/business"
                 className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-5 py-3 text-xs sm:text-sm font-extrabold text-neutral-900 hover:border-neutral-950"
               >
-                <Calendar className="h-4 w-4 text-[#E5A00D]" />
-                <span>Campus Events &amp; Opps</span>
+                <Store className="h-4 w-4 text-[#E5A00D]" />
+                <span>Business Portal</span>
+              </Link>
+              <Link
+                href="/partners"
+                className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-5 py-3 text-xs sm:text-sm font-extrabold text-neutral-900 hover:border-neutral-950"
+              >
+                <Users className="h-4 w-4 text-[#E5A00D]" />
+                <span>Partner With Us</span>
               </Link>
             </div>
           </div>
 
-          {/* 5 Target User Cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {/* 3 Focused Pillar Cards */}
+          <div className="grid gap-4 sm:grid-cols-3">
             {[
               {
                 emoji: "🎓",
-                title: "Students",
-                desc: "Discover campus content, local businesses, jobs, scholarships, events & services.",
+                title: "Opportunities",
+                desc: "Verified local & global scholarships, Jomvera AI eligibility matching, CV review, deadline alerts, and A4 SOP drafting.",
               },
               {
-                emoji: "🎬",
-                title: "Content Creators",
-                desc: "Publish photos & short videos and build engaged campus audiences.",
+                emoji: "🏪",
+                title: "Business",
+                desc: "Dedicated business profiles and self-serve Paystack Sponsored Ads (₦2,000–₦35,000) to reach youth nationwide or by campus.",
               },
               {
-                emoji: "🍲",
-                title: "Local Businesses",
-                desc: "Food vendors, fashion designers, barbers, laundry, hostels, tech & delivery.",
-              },
-              {
-                emoji: "📣",
-                title: "Corporate Brands",
-                desc: "Fintechs, telcos & consumer brands running clearly labelled campus campaigns.",
-              },
-              {
-                emoji: "🌍",
-                title: "Organisations",
-                desc: "Scholarship providers, employers, NGOs & event organisers reaching campuses.",
+                emoji: "🤝",
+                title: "Partners",
+                desc: "Scholarship bodies, EdTechs & tech companies reaching verified students with managed drops, hiring, and campaign reports.",
               },
             ].map((u) => (
               <div
@@ -594,9 +590,9 @@ export default function LandingPageClient() {
             <div>
               <JomveraLogo size="md" whiteBg={true} />
               <p className="mt-5 max-w-md text-sm leading-relaxed text-neutral-600">
-                An AI-powered student opportunity, discovery and campus commerce
-                network connecting students, businesses and organisations across
-                Africa.
+                Verified opportunities, business advertising, and partner
+                campaigns connecting young people, brands, and organisations
+                across Africa.
               </p>
             </div>
 
@@ -605,14 +601,14 @@ export default function LandingPageClient() {
                 Explore
               </p>
               <div className="mt-4 flex flex-col gap-3 text-sm font-semibold text-neutral-600">
-                <Link href="/home" className="transition hover:text-neutral-950">
-                  Campus feed
-                </Link>
-                <Link href="/discover" className="transition hover:text-neutral-950">
-                  Discover
-                </Link>
                 <Link href="/opportunities" className="transition hover:text-neutral-950">
                   Opportunities
+                </Link>
+                <Link href="/business" className="transition hover:text-neutral-950">
+                  Business Portal
+                </Link>
+                <Link href="/partners" className="transition hover:text-neutral-950">
+                  Partners
                 </Link>
               </div>
             </div>

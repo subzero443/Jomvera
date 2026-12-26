@@ -393,14 +393,14 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     templatePath: "./supabase/templates/confirmation.html",
     subject: "Welcome to Jomvera — Verify your email",
     preheader:
-      "Confirm your email to unlock verified scholarships, Jomvera AI, and youth networking.",
+      "Confirm your email to access Opportunities, Business, and Partners on Jomvera.",
     badge: "Verify Email",
     badgeTone: "gold",
     heading: "Verify your email address",
     intro:
       "Confirm your email to activate your account and start using Jomvera.",
     bodyParagraphs: [
-      "Verified scholarships, AI application tools, and youth networking — all in one place.",
+      "Verified opportunities, business growth, and partner campaigns — all in one place.",
     ],
     ctaLabel: "Verify My Email",
     ctaUrl:
@@ -410,19 +410,19 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     showFallbackUrl: false,
     highlights: [
       {
-        label: "Verified Scholarships",
+        label: "Opportunities",
         value:
-          "Match with live local & global awards and get deadline alerts.",
+          "Verified scholarships, Jomvera AI matching, CV review & A4 SOPs.",
       },
       {
-        label: "Jomvera AI & SOPs",
+        label: "Business",
         value:
-          "Check eligibility, review your CV, and export A4 SOPs (PDF & Word).",
+          "Launch business profiles and Paystack Sponsored Ads to reach youth.",
       },
       {
-        label: "Connect & Discover",
+        label: "Partners",
         value:
-          "Network with ambitious youth, projects, events, and trusted brands.",
+          "Scholarship bodies & tech companies connecting with eligible students.",
       },
     ],
     securityNoteTitle: "Didn't sign up?",
