@@ -322,7 +322,7 @@ function BusinessDashboardContent() {
                     <span>Launch First Ad</span>
                   </button>
                   <Link
-                    href="/discover?view=businesses"
+                    href="/discover?view=businesses&list=1"
                     className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-extrabold text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                   >
                     <Store className="h-3.5 w-3.5" />
@@ -393,7 +393,7 @@ function BusinessDashboardContent() {
                   </button>
 
                   <Link
-                    href="/discover?view=businesses"
+                    href="/discover?view=businesses&list=1"
                     className="flex items-start gap-3 rounded-3xl border border-neutral-200 bg-white p-6 text-left transition hover:border-[#FCBC0C] dark:border-neutral-800 dark:bg-[#16161a]"
                   >
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]">
@@ -417,7 +417,7 @@ function BusinessDashboardContent() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-base font-black">Your Business Pages</h2>
                     <Link
-                      href="/discover?view=businesses"
+                      href="/discover?view=businesses&list=1"
                       className="text-xs font-extrabold text-[#A36D00] hover:underline dark:text-[#FCBC0C]"
                     >
                       + Add Business Page
@@ -513,7 +513,7 @@ function BusinessDashboardContent() {
                           ))}
                         </ul>
                         <Link
-                          href="/discover?view=businesses"
+                          href="/discover?view=businesses&list=1"
                           className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-black text-[#FCBC0C] dark:bg-[#FCBC0C] dark:text-neutral-950"
                         >
                           <span>Activate in Discover</span>

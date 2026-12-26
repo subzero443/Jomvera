@@ -373,6 +373,18 @@ Responsive, Gmail-, Outlook-, and Apple Mail-compatible authentication emails st
 
 ---
 
+## Business & Campaign Ads Portal
+
+Dedicated URLs for local businesses, young entrepreneurs, and tech companies running campaign ads (separate from personal student accounts):
+
+| Page | Local Path | Live URL | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Portal Home** | `/business` | `https://jomvera.vercel.app/business` | Public portal overview, Campus Business plans (Basic `₦8,000/mo` · Premium `₦12,000/mo`), and Sponsored Ads pricing (`₦2,000`–`₦35,000`) |
+| **Business Registration** | `/business/register` | `https://jomvera.vercel.app/business/register` | Business-only onboarding (skips student profile setup; uses shared Supabase Auth) |
+| **Business Dashboard** | `/business/dashboard` | `https://jomvera.vercel.app/business/dashboard` | Manage storefronts, launch Paystack Sponsored Ads, track impressions/clicks, and switch plans |
+
+---
+
 ## Official Social Media
 
 - **Instagram:** [@jomvera_](https://instagram.com/jomvera_) (`https://instagram.com/jomvera_`)

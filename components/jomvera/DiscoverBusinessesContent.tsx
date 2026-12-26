@@ -95,7 +95,9 @@ function DiscoverBusinessesInner({
   ] as const;
 
   // Campus Business Listing Modal (Basic ₦8,000/mo & Premium ₦12,000/mo — isolated from user badge)
-  const [listBizOpen, setListBizOpen] = useState(false);
+  const [listBizOpen, setListBizOpen] = useState(
+    () => searchParams.get("list") === "1"
+  );
   const [bizPlanTier, setBizPlanTier] = useState<CampusBusinessPlanTier>("basic");
   const selectedBizPlan = CAMPUS_BUSINESS_PLANS[bizPlanTier];
   const [bizName, setBizName] = useState("");
@@ -617,18 +619,6 @@ function DiscoverBusinessesInner({
               className="w-full rounded-full border border-neutral-300 bg-white py-2.5 pl-11 pr-4 text-sm outline-none focus:border-neutral-950"
             />
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setBizError("");
-              setListBizOpen(true);
-            }}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#FCBC0C] px-4 py-2.5 text-xs font-extrabold text-neutral-950 shadow-xs transition hover:bg-[#eab00a]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>List Your Business (From ₦8,000/mo)</span>
-          </button>
         </div>
 
         {/* 9 Business Categories */}
