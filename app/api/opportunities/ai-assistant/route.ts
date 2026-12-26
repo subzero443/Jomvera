@@ -33,8 +33,69 @@ function buildTailoredAnswer(
   question: string,
   profile: StudentAiProfile,
   opp: AssistantOpportunityContext | null
-): { heading: string; bullets: string[]; tip: string } {
-  const q = question.toLowerCase();
+): { reply?: string; heading: string; bullets: string[]; tip: string } {
+  const q = question.toLowerCase().trim();
+
+  // Warm natural friend-like replies for greetings & casual conversation
+  if (
+    /^(hi+|hello+|hey+|yo+|sup+|hola|good\s*(morning|afternoon|evening|day)|how\s+far|what'?s\s+up|greetings|wagwan)\b[!.,?\s]*$/.test(
+      q
+    )
+  ) {
+    const timeGreet = q.includes("morning")
+      ? "Good morning!"
+      : q.includes("afternoon")
+        ? "Good afternoon!"
+        : q.includes("evening")
+          ? "Good evening!"
+          : "Hi!";
+    return {
+      reply: `${timeGreet} How are you doing today? 😊 I'm Jomvera AI — talk to me like a friend about anything on your mind, whether it's verified scholarships, your CV, an A4 SOP, or just brainstorming ideas.`,
+      heading: "",
+      bullets: [],
+      tip: "",
+    };
+  }
+
+  if (/how\s+(are\s+you|r\s+u|you\s+doing|is\s+it\s+going)|you\s+good\??/.test(q)) {
+    return {
+      reply:
+        "I'm doing great, thank you for asking! 😊 How about you — how's your day going? Whenever you're ready, we can chat about anything, find scholarships matching your CGPA, or work on your CV or SOP together.",
+      heading: "",
+      bullets: [],
+      tip: "",
+    };
+  }
+
+  if (/^(thanks?|thank\s+you|appreciate|bless\s+you|tysm)\b/.test(q)) {
+    return {
+      reply:
+        "You're very welcome! 😊 Glad I could help — just ping me anytime you want to talk, check another scholarship, or polish an application.",
+      heading: "",
+      bullets: [],
+      tip: "",
+    };
+  }
+
+  if (/^(bye+|goodbye|see\s+you|later|good\s*night|gn)\b/.test(q)) {
+    return {
+      reply:
+        "Take care! 👋 Wishing you an awesome day ahead — come back anytime you want to chat or check new verified opportunities.",
+      heading: "",
+      bullets: [],
+      tip: "",
+    };
+  }
+
+  if (/who\s+are\s+you|what\s+can\s+you\s+do|about\s+yourself/.test(q)) {
+    return {
+      reply:
+        "I'm Jomvera AI — your friendly study, career, and everyday thinking partner on Jomvera! You can chat with me casually, ask deep questions on almost any topic, match with verified Nigerian & global scholarships, review your CV, or draft an A4 Statement of Purpose in PDF or Word.",
+      heading: "",
+      bullets: [],
+      tip: "",
+    };
+  }
   const country = profile.country || "Nigeria";
   const institution = profile.institution || "your institution";
   const level = profile.academicLevel || "your current level";
@@ -284,6 +345,7 @@ export async function POST(request: NextRequest) {
                 poweredBy: geminiAnswer ? "gemini" : "builtin",
                 grounded: Boolean(geminiAnswer?.grounded),
                 sources: geminiAnswer?.sources || [],
+                reply: answer.reply || "",
                 heading: answer.heading,
                 bullets: answer.bullets,
                 tip: answer.tip,
@@ -330,6 +392,7 @@ export async function POST(request: NextRequest) {
         poweredBy: geminiAnswer ? "gemini" : "builtin",
         grounded: Boolean(geminiAnswer?.grounded),
         sources: geminiAnswer?.sources || [],
+        reply: answer.reply || "",
         heading: answer.heading,
         bullets: answer.bullets,
         tip: answer.tip,

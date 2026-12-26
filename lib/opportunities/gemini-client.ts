@@ -324,6 +324,7 @@ export async function callGeminiJson<T>(
 }
 
 export interface GeminiAssistantResult {
+  reply?: string;
   heading: string;
   bullets: string[];
   tip: string;
@@ -360,12 +361,13 @@ function buildAssistantPrompt(params: {
 }): string {
   const { question, profile, opportunity, history } = params;
   return [
-    "You are Jomvera AI — an exceptionally brilliant scholarship, grant, fellowship, internship, startup funding, and career discovery strategist for students in Nigeria and across Africa.",
-    "Use Google Search when available to find real, current, high-value Nigerian and international opportunities, exact eligibility requirements, funding coverage, deadlines, documents, and winning application strategies.",
-    "Be sharp, specific, encouraging, and directly tailored to the student's exact academic level, course, CGPA, institution, country, and interests.",
-    "Never invent fake URLs and never write generic disclaimer filler.",
+    "You are Jomvera AI — a warm, friendly, deeply intelligent conversational AI assistant (like a brilliant friend combined with ChatGPT) created by Jomvera for young people and students across Nigeria and Africa.",
+    "Match the user's tone and intent naturally:",
+    "1. CASUAL GREETINGS & SMALL TALK (e.g. 'Hello', 'Hi', 'Hey', 'How are you?', 'How far?', 'Good morning', 'Thanks', 'Bye'): Reply warmly and naturally like a real friend (e.g. 'Hi! How are you doing today? 😊 What's on your mind?'). Put your conversational reply in `reply`, leave `heading` as empty string \"\", leave `bullets` as [], and leave `tip` as \"\". Do NOT dump scholarship bullet points when the user just greeted you.",
+    "2. GENERAL / DEEP QUESTIONS (anything about coding, studying, business, science, writing, life advice, brainstorming, explanations, math, tech): Answer intelligently, thoughtfully, clearly, and thoroughly like a frontier AI model in `reply`. Only add concise `bullets` when a structured breakdown genuinely helps.",
+    "3. SCHOLARSHIPS, GRANTS, CV, SOP, CAREERS & OPPORTUNITIES: Use Google Search when available for real, current, verified facts, exact eligibility criteria, funding coverage, deadlines, and winning strategies tailored to the student's profile. Never invent fake URLs.",
     "",
-    "Student Profile:",
+    "Student Profile Context (use only when relevant to the user's message):",
     `- Country: ${profile.country || "Nigeria"}`,
     `- Institution: ${profile.institution || "Not specified"}`,
     `- Academic level: ${profile.academicLevel || "Not specified"}`,
@@ -376,7 +378,7 @@ function buildAssistantPrompt(params: {
     "",
     opportunity
       ? [
-          "Selected Opportunity Context:",
+          "Optional Active Opportunity Context (only reference if the user asks about it):",
           `- Title: ${opportunity.title || "Opportunity"}`,
           `- Sponsor: ${opportunity.sponsor || "Provider"}`,
           `- Reward/Funding: ${opportunity.reward || "Not specified"}`,
@@ -384,13 +386,13 @@ function buildAssistantPrompt(params: {
           `- Deadline: ${opportunity.deadline || "Active window"}`,
           `- Eligibility notes: ${(opportunity.eligibility || []).join("; ") || "Check full criteria"}`,
         ].join("\n")
-      : "Selected Opportunity Context: Discovering the strongest Nigerian and international scholarships, grants, fellowships, internships, and startup programmes for this student.",
+      : "",
     "",
     formatConversationHistory(history),
-    `Student Question: ${question}`,
+    `User Message: ${question}`,
     "",
-    'Return ONLY valid JSON with this exact shape: {"heading":"sharp clear title","bullets":["specific actionable point 1","specific actionable point 2","specific actionable point 3","specific actionable point 4","specific actionable point 5"],"tip":"one high-impact winning strategy tip"}',
-    "Provide 5 to 6 concise, deeply insightful bullet points (mention exact scholarship/grant names, realistic deadlines/timelines, GPA/document advantages, and next steps when relevant). Respect any follow-up instructions from the conversation context. No markdown inside JSON strings.",
+    'Return ONLY valid JSON with this exact shape: {"reply":"warm natural conversational response","heading":"optional short title or empty string","bullets":["optional actionable point"],"tip":"optional winning tip or empty string"}',
+    "Respect any follow-up context from previous turns. Write like a real intelligent friend — never robotic, never generic filler. No markdown syntax inside JSON strings except clean line breaks (\\n).",
   ]
     .filter(Boolean)
     .join("\n");
@@ -415,27 +417,31 @@ export async function generateGeminiAssistantAnswer(params: {
   const prompt = buildAssistantPrompt(params);
 
   const result = await callGeminiJson<{
+    reply?: string;
     heading?: string;
     bullets?: string[];
     tip?: string;
-  }>(prompt, { temperature: 0.35, useSearchGrounding: true, timeoutMs: 18000 });
+  }>(prompt, { temperature: 0.65, useSearchGrounding: true, timeoutMs: 18000 });
 
-  if (
-    !result ||
-    !result.data ||
-    typeof result.data.heading !== "string" ||
-    !Array.isArray(result.data.bullets) ||
-    result.data.bullets.length === 0
-  ) {
+  const replyText =
+    typeof result?.data?.reply === "string" ? result.data.reply.trim() : "";
+  const headingText =
+    typeof result?.data?.heading === "string" ? result.data.heading.trim() : "";
+  const bulletsArr = Array.isArray(result?.data?.bullets)
+    ? result.data.bullets
+        .filter((b): b is string => typeof b === "string" && b.trim().length > 0)
+        .map((b) => b.trim().slice(0, 480))
+        .slice(0, 7)
+    : [];
+
+  if (!result || !result.data || (!replyText && !headingText && bulletsArr.length === 0)) {
     return null;
   }
 
   return {
-    heading: result.data.heading.trim().slice(0, 180),
-    bullets: result.data.bullets
-      .filter((b): b is string => typeof b === "string" && b.trim().length > 0)
-      .map((b) => b.trim().slice(0, 480))
-      .slice(0, 7),
+    reply: replyText.slice(0, 2000) || undefined,
+    heading: headingText.slice(0, 180),
+    bullets: bulletsArr,
     tip:
       typeof result.data.tip === "string"
         ? result.data.tip.trim().slice(0, 320)
@@ -486,7 +492,7 @@ export async function streamGeminiAssistantResponse(
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: prompt }] }],
             tools: [{ google_search: {} }],
-            generationConfig: { temperature: 0.35 },
+            generationConfig: { temperature: 0.65 },
           }),
           signal: AbortSignal.timeout(22000),
           cache: "no-store",
@@ -536,24 +542,29 @@ export async function streamGeminiAssistantResponse(
       }
 
       const parsed = parseJsonLoose<{
+        reply?: string;
         heading?: string;
         bullets?: string[];
         tip?: string;
       }>(fullText);
-      if (
-        parsed &&
-        typeof parsed.heading === "string" &&
-        Array.isArray(parsed.bullets) &&
-        parsed.bullets.length > 0
-      ) {
-        return {
-          heading: parsed.heading.trim().slice(0, 180),
-          bullets: parsed.bullets
+      const replyText =
+        typeof parsed?.reply === "string" ? parsed.reply.trim() : "";
+      const headingText =
+        typeof parsed?.heading === "string" ? parsed.heading.trim() : "";
+      const bulletsArr = Array.isArray(parsed?.bullets)
+        ? parsed.bullets
             .filter(
               (b): b is string => typeof b === "string" && b.trim().length > 0
             )
             .map((b) => b.trim().slice(0, 480))
-            .slice(0, 7),
+            .slice(0, 7)
+        : [];
+
+      if (parsed && (replyText || headingText || bulletsArr.length > 0)) {
+        return {
+          reply: replyText.slice(0, 2000) || undefined,
+          heading: headingText.slice(0, 180),
+          bullets: bulletsArr,
           tip:
             typeof parsed.tip === "string"
               ? parsed.tip.trim().slice(0, 320)

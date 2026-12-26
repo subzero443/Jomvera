@@ -19,6 +19,7 @@ import {
   OpportunityAnswerBanner,
   OpportunityLogoTile,
 } from "@/components/jomvera/OpportunityBrandVisual";
+import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import {
   CvStatementReviewModal,
   DraftDocumentModal,
@@ -109,6 +110,7 @@ function getScoreBarColor(score: number): string {
 
 type AssistantAnswer = {
   question: string;
+  reply?: string;
   heading: string;
   bullets: string[];
   tip: string;
@@ -136,11 +138,23 @@ type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   text: string;
+  timestamp?: string;
   answer?: AssistantAnswer;
   intent?: ChatIntent;
   showMatchForm?: boolean;
   scholarships?: AiOpportunityMatch[];
 };
+
+function formatNowTime(): string {
+  try {
+    return new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "Just now";
+  }
+}
 
 type ChatIcon = React.ComponentType<{ className?: string }>;
 
@@ -734,12 +748,16 @@ export default function JomveraAiOpportunityPanel({
 
     setMessages((prev) => [
       ...prev,
-      { id: `u-${Date.now()}`, role: "user", text: q },
+      {
+        id: `u-${Date.now()}`,
+        role: "user",
+        text: q,
+        timestamp: formatNowTime(),
+      },
     ]);
     setAssistantQuestion("");
     setAssistantError("");
     setAssistantLoading(true);
-    setStreamStep("Searching live opportunities...");
     const intent = detectChatIntent(q);
     const wantsScholarshipCards =
       intent === "scholarships" ||
@@ -747,6 +765,11 @@ export default function JomveraAiOpportunityPanel({
       intent === "abroad" ||
       intent === "deadlines" ||
       intent === "careers";
+    setStreamStep(
+      wantsScholarshipCards
+        ? "Checking verified scholarships..."
+        : "Jomvera AI is typing..."
+    );
     const profileIncomplete = !profile.course.trim() || !profile.cgpa.trim();
     const matchPromise = wantsScholarshipCards
       ? fetchMatchingOpportunities(profile).catch(() => null)
@@ -834,8 +857,10 @@ export default function JomveraAiOpportunityPanel({
         throw new Error("Unable to get a response from Jomvera AI.");
       }
 
+      const replyStr =
+        typeof data.reply === "string" ? data.reply.trim() : "";
       const headingStr =
-        typeof data.heading === "string" ? data.heading : "Jomvera AI Guidance";
+        typeof data.heading === "string" ? data.heading.trim() : "";
       const bulletsArr = Array.isArray(data.bullets)
         ? (data.bullets as string[])
         : [];
@@ -843,20 +868,32 @@ export default function JomveraAiOpportunityPanel({
       const sources = Array.isArray(data.sources)
         ? (data.sources as Array<{ title: string; url: string }>)
         : [];
-      const askedProviderDomain = matchKnownProviderDomain(q, headingStr);
-      const targetProviderDomain = target
-        ? matchKnownProviderDomain(
-            target.opportunity.sponsor,
-            target.opportunity.title,
-            target.opportunity.sourceUrl
-          )
+      const isOpportunityTopic =
+        intent === "scholarships" ||
+        intent === "eligibility" ||
+        intent === "abroad" ||
+        intent === "deadlines" ||
+        intent === "careers" ||
+        intent === "sop" ||
+        intent === "referee";
+      const askedProviderDomain = isOpportunityTopic
+        ? matchKnownProviderDomain(q, headingStr)
         : null;
+      const targetProviderDomain =
+        isOpportunityTopic && target
+          ? matchKnownProviderDomain(
+              target.opportunity.sponsor,
+              target.opportunity.title,
+              target.opportunity.sourceUrl
+            )
+          : null;
       const askedDifferentProvider = Boolean(
         askedProviderDomain && askedProviderDomain !== targetProviderDomain
       );
 
-      const resolvedVisual =
-        target && !askedDifferentProvider
+      const resolvedVisual = !isOpportunityTopic
+        ? null
+        : target && !askedDifferentProvider
           ? resolveOpportunityVisual({
               mediaImage: target.opportunity.mediaImage,
               aiCategory: target.opportunity.aiCategory,
@@ -866,18 +903,21 @@ export default function JomveraAiOpportunityPanel({
               question: q,
               sources,
             })
-          : resolveOpportunityVisual({
-              title: headingStr || q,
-              sourceUrl: askedProviderDomain
-                ? `https://${askedProviderDomain}`
-                : undefined,
-              question: q,
-              sources,
-              aiCategory: "scholarships",
-            });
+          : askedProviderDomain || sources.length > 0
+            ? resolveOpportunityVisual({
+                title: headingStr || q,
+                sourceUrl: askedProviderDomain
+                  ? `https://${askedProviderDomain}`
+                  : undefined,
+                question: q,
+                sources,
+                aiCategory: "scholarships",
+              })
+            : null;
 
       const answer: AssistantAnswer = {
         question: typeof data.question === "string" ? data.question : q,
+        reply: replyStr || undefined,
         heading: headingStr,
         bullets: bulletsArr,
         tip: tipStr,
@@ -914,7 +954,8 @@ export default function JomveraAiOpportunityPanel({
         {
           id: `a-${Date.now()}`,
           role: "assistant",
-          text: headingStr,
+          text: replyStr || headingStr || "Hi! How can I help you today?",
+          timestamp: formatNowTime(),
           answer,
           intent,
           scholarships: attachedScholarships,
@@ -928,7 +969,9 @@ export default function JomveraAiOpportunityPanel({
           { role: "user" as const, content: q },
           {
             role: "assistant" as const,
-            content: `${headingStr}: ${bulletsArr.slice(0, 3).join(" | ")}`,
+            content:
+              replyStr ||
+              `${headingStr}: ${bulletsArr.slice(0, 3).join(" | ")}`,
           },
         ].slice(-8)
       );
@@ -947,6 +990,7 @@ export default function JomveraAiOpportunityPanel({
   const handleCopyAssistantAnswer = async (msg: ChatMessage) => {
     if (!msg.answer) return;
     const text = [
+      msg.answer.reply || "",
       msg.answer.heading,
       ...msg.answer.bullets.map((b) => `• ${b}`),
       msg.answer.tip ? `Tip: ${msg.answer.tip}` : "",
@@ -1066,74 +1110,76 @@ export default function JomveraAiOpportunityPanel({
   return (
     <section
       id="jomvera-ai"
-      className="overflow-hidden rounded-[26px] border border-amber-200/90 bg-white shadow-[0_18px_45px_rgba(10,10,13,0.08)] dark:border-neutral-800 dark:bg-[#141418]"
+      className="flex min-h-[580px] flex-col overflow-hidden rounded-[26px] border border-neutral-200/90 bg-[#F5F5F7] shadow-sm dark:border-neutral-800 dark:bg-[#0D0D12]"
     >
-      {/* Unified Sleek Warm Header Bar (matches MTN/NNPC AI card style) */}
-      <div
+      {/* Inbox-Style Chat Header — "Jomvera AI" cleanly on the Left Upper Side */}
+      <header
         id="jomvera-ai-assistant"
-        className="border-b border-amber-100 bg-[#FFFDF5] px-4 py-3 sm:px-6 dark:border-neutral-800 dark:bg-[#1d1a13]"
+        className="flex flex-wrap items-center justify-between gap-2.5 border-b border-neutral-200/80 bg-white/95 px-4 py-3 backdrop-blur-xl sm:px-5 dark:border-neutral-800 dark:bg-[#141418]/95"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950 shadow-2xs">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-black tracking-tight text-neutral-950 sm:text-base dark:text-white">
-                  Jomvera AI
-                </h2>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  Verified Matches
-                </span>
-              </div>
-              <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-                Scholarships, eligibility, CV review &amp; A4 SOPs — free for all youth
-              </p>
-            </div>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-200 bg-neutral-950 p-1.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icon.svg"
+              alt="Jomvera AI"
+              className="h-full w-full object-contain"
+            />
           </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => void handleToggleAutoHunt()}
-              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10.5px] font-extrabold transition ${
-                autoHuntEnabled
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300"
-                  : "border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
-              }`}
-            >
-              <BellRing className="h-3 w-3" />
-              <span>
-                {autoHuntSaving
-                  ? "Saving..."
-                  : autoHuntEnabled
-                    ? "Auto-Hunt: ON"
-                    : "Auto-Hunt"}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowRemindersDrawer((prev) => !prev)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1.5 text-[10.5px] font-extrabold text-neutral-800 transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
-            >
-              <Bell className="h-3 w-3 text-[#E5A00D]" />
-              <span>Reminders ({reminders.length})</span>
-            </button>
-            {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={handleNewChat}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1.5 text-[10.5px] font-extrabold text-neutral-800 transition hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span>New chat</span>
-              </button>
-            )}
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h2 className="truncate text-sm font-black text-neutral-950 sm:text-[15px] dark:text-white">
+                Jomvera AI
+              </h2>
+              <VerifiedTick variant="creator" className="h-4 w-4" />
+            </div>
+            <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              Online · Always here to chat
+            </p>
           </div>
         </div>
 
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void handleToggleAutoHunt()}
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10.5px] font-extrabold transition ${
+              autoHuntEnabled
+                ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300"
+                : "border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+            }`}
+          >
+            <BellRing className="h-3 w-3" />
+            <span>
+              {autoHuntSaving
+                ? "Saving..."
+                : autoHuntEnabled
+                  ? "Auto-Hunt: ON"
+                  : "Auto-Hunt"}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowRemindersDrawer((prev) => !prev)}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1.5 text-[10.5px] font-extrabold text-neutral-800 transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+          >
+            <Bell className="h-3 w-3 text-[#E5A00D]" />
+            <span>Reminders ({reminders.length})</span>
+          </button>
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={handleNewChat}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1.5 text-[10.5px] font-extrabold text-neutral-800 transition hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>New chat</span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      <div className="bg-white/60 px-4 empty:hidden sm:px-5 dark:bg-[#141418]/60">
         {/* Tracked Deadline Reminders Drawer */}
         {showRemindersDrawer && (
           <div id="jomvera-ai-reminders" className="mt-3 rounded-2xl border border-amber-200 bg-white p-3.5 shadow-2xs dark:border-neutral-700">
@@ -1203,143 +1249,42 @@ export default function JomveraAiOpportunityPanel({
         )}
       </div>
 
-      {/* Unified Jomvera AI Chat Body */}
-      <div className="bg-[#FAFAF8] dark:bg-[#141418]">
-        {/* Chat Thread */}
+      {/* Inbox-Style Chat Thread */}
+      <div className="flex flex-1 flex-col bg-[#F5F5F7] dark:bg-[#0D0D12]">
         <div
           ref={chatThreadRef}
-          className="max-h-[680px] min-h-[260px] space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
+          className="max-h-[680px] min-h-[420px] flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
         >
+          <div className="mx-auto w-fit rounded-full bg-white px-3.5 py-1 text-[10px] font-bold text-neutral-500 shadow-2xs dark:bg-[#1b1b20] dark:text-neutral-400">
+            Today
+          </div>
+
           {messages.length === 0 && !assistantLoading ? (
-            <div className="mx-auto max-w-2xl space-y-3.5">
-              {/* Interactive Example User Bubble */}
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() =>
-                    void askJomveraAi(
-                      "Find scholarships matching 4.2 CGPA in Engineering"
-                    )
-                  }
-                  className="max-w-[88%] cursor-pointer rounded-[18px] rounded-br-sm bg-neutral-950 px-4 py-2.5 text-left text-xs font-bold leading-relaxed text-white shadow-sm transition hover:bg-neutral-800 sm:text-[13.5px] dark:bg-[#FCBC0C] dark:text-neutral-950"
-                >
-                  Scholarships matching 4.2 CGPA in Engineering
-                </button>
+            <div className="space-y-4">
+              {/* Warm Friendly Opening Message (like texting a friend in Inbox) */}
+              <div className="max-w-xl rounded-[22px] rounded-tl-md bg-white p-4 shadow-xs sm:p-5 dark:bg-[#1b1b20]">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#C68400] dark:text-[#FCBC0C]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Jomvera AI</span>
+                </p>
+                <p className="mt-1.5 text-[14px] font-medium leading-[1.6] text-neutral-900 sm:text-[15px] dark:text-neutral-100">
+                  Hi! How are you doing today? 😊 Chat with me like a friend
+                  about anything on your mind — or ask me to find verified
+                  scholarships, check your eligibility, review your CV, or draft
+                  your A4 SOP.
+                </p>
               </div>
 
-              {/* Interactive Example AI Bubble (MTN & NNPC + A4 SOP) */}
-              <div className="space-y-2.5 rounded-[20px] rounded-tl-sm border border-[#F3E5B1] bg-white p-3.5 shadow-[0_8px_24px_rgba(252,188,12,0.08)] sm:p-4 dark:border-neutral-700 dark:bg-[#1b1b20]">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-black text-neutral-950 sm:text-sm dark:text-white">
-                    Eligible Scholarships Found
-                  </span>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                    Checked in 30s
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  {/* MTN Scholarship Row */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void askJomveraAi(
-                        "Tell me about the MTN Foundation Science & Technology Scholarship eligibility, deadline, and how to apply with a 4.2 CGPA in Engineering."
-                      )
-                    }
-                    className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-neutral-200/90 bg-[#FAFAF8] p-3 text-left transition hover:border-[#FCBC0C] hover:bg-amber-50/40 dark:border-neutral-700 dark:bg-[#141418] dark:hover:border-[#FCBC0C]"
-                  >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFCC00] text-[10.5px] font-black tracking-tight text-neutral-950 shadow-2xs">
-                      MTN
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-extrabold text-neutral-950 sm:text-[13.5px] dark:text-white">
-                        MTN Science &amp; Tech Scholarship
-                      </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                          94% Match
-                        </span>
-                        <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                          <ShieldCheck className="h-2.5 w-2.5" />
-                          Verified
-                        </span>
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
-                          <CheckCircle2 className="h-3 w-3" />
-                          4.2 CGPA Qualifies
-                        </span>
-                      </span>
-                    </span>
-                  </button>
-
-                  {/* NNPC Scholarship Row */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void askJomveraAi(
-                        "Tell me about the NNPC / JV Undergraduate Scholarship eligibility, deadline, and how to apply for Engineering students."
-                      )
-                    }
-                    className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-neutral-200/90 bg-[#FAFAF8] p-3 text-left transition hover:border-[#FCBC0C] hover:bg-amber-50/40 dark:border-neutral-700 dark:bg-[#141418] dark:hover:border-[#FCBC0C]"
-                  >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#006837] text-[10px] font-black tracking-tight text-white shadow-2xs">
-                      NNPC
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-extrabold text-neutral-950 sm:text-[13.5px] dark:text-white">
-                        NNPC / JV Undergraduate Award
-                      </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                          91% Match
-                        </span>
-                        <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                          <ShieldCheck className="h-2.5 w-2.5" />
-                          Verified
-                        </span>
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
-                          <CheckCircle2 className="h-3 w-3" />
-                          Engineering Fit
-                        </span>
-                      </span>
-                    </span>
-                  </button>
-                </div>
-
-                {/* Inline A4 SOP Action Bar */}
+              {/* Clean Starter Shortcut Pills */}
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    setDraftState({
-                      match: activeAssistantMatch || SHOWCASE_MTN_MATCH,
-                      kind: "sop",
-                    })
-                  }
-                  className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#FCBC0C] bg-[#FFFDF5] px-3.5 py-2.5 text-left transition hover:bg-amber-50 dark:border-[#FCBC0C]/70 dark:bg-[#211e15]"
+                  disabled={assistantLoading}
+                  onClick={() => void askJomveraAi("Hello!")}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-2 text-[11.5px] font-bold text-[#FCBC0C] shadow-2xs transition hover:bg-neutral-800 dark:bg-[#FCBC0C] dark:text-neutral-950"
                 >
-                  <span className="flex min-w-0 items-center gap-2 text-xs font-extrabold text-neutral-950 dark:text-white">
-                    <FileText className="h-4 w-4 shrink-0 text-[#A36D00] dark:text-[#FCBC0C]" />
-                    <span className="truncate">
-                      A4 Statement of Purpose — Engineering
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1.5">
-                    <span className="rounded-md bg-rose-100 px-2 py-0.5 text-[9.5px] font-black text-rose-800">
-                      PDF · A4
-                    </span>
-                    <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[9.5px] font-black text-blue-800">
-                      .DOCX
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-2.5 py-0.5 text-[9.5px] font-black text-[#FCBC0C]">
-                      <Sparkles className="h-2.5 w-2.5" />
-                      Drafted in 30s
-                    </span>
-                  </span>
+                  <span>Say Hello</span>
                 </button>
-              </div>
-
-              {/* Clean Guided Starter Prompt Chips */}
-              <div className="flex flex-wrap justify-center gap-1.5 pt-1">
                 {CHAT_PROMPTS.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -1348,13 +1293,36 @@ export default function JomveraAiOpportunityPanel({
                       type="button"
                       disabled={assistantLoading}
                       onClick={() => void askJomveraAi(item.prompt)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-800 shadow-2xs transition hover:border-[#FCBC0C] hover:bg-amber-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200/90 bg-white px-3.5 py-2 text-[11.5px] font-bold text-neutral-800 shadow-2xs transition hover:border-[#FCBC0C] hover:bg-amber-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
                     >
-                      <Icon className="h-3 w-3 text-[#A36D00] dark:text-[#FCBC0C]" />
+                      <Icon className="h-3.5 w-3.5 text-[#A36D00] dark:text-[#FCBC0C]" />
                       <span>{item.label}</span>
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Compact Quick Action: Open A4 SOP Preview */}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftState({
+                      match: activeAssistantMatch || SHOWCASE_MTN_MATCH,
+                      kind: "sop",
+                    })
+                  }
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-amber-200/90 bg-white px-3.5 py-2.5 text-xs font-extrabold text-neutral-900 shadow-2xs transition hover:border-[#FCBC0C] hover:bg-amber-50/50 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-white"
+                >
+                  <FileText className="h-4 w-4 text-[#A36D00] dark:text-[#FCBC0C]" />
+                  <span>Try A4 SOP Drafter</span>
+                  <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-black text-rose-800">
+                    PDF
+                  </span>
+                  <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[9px] font-black text-blue-800">
+                    DOCX
+                  </span>
+                </button>
               </div>
             </div>
           ) : (
@@ -1362,22 +1330,36 @@ export default function JomveraAiOpportunityPanel({
               {messages.map((msg) => {
                 if (msg.role === "user") {
                   return (
-                    <div key={msg.id} className="flex justify-end">
-                      <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-neutral-950 px-4 py-2.5 text-xs font-semibold leading-relaxed text-white shadow-2xs sm:max-w-[75%] sm:text-[13px] dark:bg-[#FCBC0C] dark:text-neutral-950">
+                    <div key={msg.id} className="flex flex-col items-end">
+                      <div className="max-w-[85%] rounded-[22px] rounded-br-md bg-neutral-950 px-4 py-2.5 text-[13px] font-medium leading-relaxed text-white shadow-xs sm:max-w-[75%] sm:text-[14px] dark:bg-[#FCBC0C] dark:text-neutral-950">
                         {msg.text}
                       </div>
+                      {msg.timestamp && (
+                        <span className="mr-1 mt-1 text-[10px] font-semibold text-neutral-400">
+                          {msg.timestamp}
+                        </span>
+                      )}
                     </div>
                   );
                 }
 
                 const answer = msg.answer;
                 const actions = getChatActions(msg.intent);
+                const hasHeading = Boolean(answer?.heading?.trim());
+                const showDirectHeading =
+                  hasHeading || (!answer?.reply && Boolean(msg.text));
                 return (
-                  <div key={msg.id} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950">
-                      <Sparkles className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0 max-w-[90%] flex-1 overflow-hidden rounded-2xl rounded-tl-sm border border-amber-200/80 bg-white shadow-2xs sm:max-w-[85%] dark:border-neutral-700 dark:bg-[#1b1b20]">
+                  <div key={msg.id} className="flex items-start gap-2">
+                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-200 bg-neutral-950 p-1">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/icon.svg"
+                        alt="Jomvera AI"
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0 max-w-[90%] flex-1 sm:max-w-[82%]">
+                      <div className="overflow-hidden rounded-[22px] rounded-tl-md bg-white shadow-xs dark:bg-[#1b1b20]">
                       {answer?.opportunityVisual && (
                         <OpportunityAnswerBanner
                           visual={answer.opportunityVisual}
@@ -1388,18 +1370,32 @@ export default function JomveraAiOpportunityPanel({
                         />
                       )}
                       <div className="p-3.5 sm:p-4">
-                        <div className="flex items-start justify-between gap-2">
+                        {answer?.reply && (
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="whitespace-pre-line text-[13.5px] font-medium leading-[1.6] text-neutral-900 sm:text-[14.5px] dark:text-neutral-100">
+                              {answer.reply}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyAssistantAnswer(msg)}
+                              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2 py-1 text-[10px] font-bold text-neutral-600 hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                            >
+                              {copiedMessageId === msg.id ? (
+                                <Check className="h-3 w-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                            </button>
+                          </div>
+                        )}
+                        {showDirectHeading && (
+                        <div className={`flex items-start justify-between gap-2 ${answer?.reply ? "mt-2.5 border-t border-neutral-100 pt-2.5 dark:border-neutral-800" : ""}`}>
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="text-xs font-extrabold text-neutral-950 sm:text-sm dark:text-white">
                               {answer?.heading || msg.text}
                             </p>
-                            {answer?.poweredBy === "gemini" && (
-                              <span className="rounded-full bg-neutral-950 px-2 py-0.5 text-[10px] font-bold text-[#FCBC0C]">
-                                Gemini AI
-                              </span>
-                            )}
                           </div>
-                          {answer && (
+                          {answer && !answer.reply && (
                             <button
                               type="button"
                               onClick={() => void handleCopyAssistantAnswer(msg)}
@@ -1416,6 +1412,7 @@ export default function JomveraAiOpportunityPanel({
                             </button>
                           )}
                         </div>
+                        )}
 
                         {answer && answer.bullets.length > 0 && (
                           <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-neutral-700 dark:text-neutral-200">
@@ -1873,19 +1870,34 @@ export default function JomveraAiOpportunityPanel({
                           </form>
                         )}
                       </div>
+                      </div>
+                      {msg.timestamp && (
+                        <span className="ml-1 mt-1 block text-[10px] font-semibold text-neutral-400">
+                          {msg.timestamp}
+                        </span>
+                      )}
                     </div>
                   </div>
                 );
               })}
 
               {assistantLoading && (
-                <div className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950">
-                    <Sparkles className="h-4 w-4" />
-                  </span>
-                  <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm border border-amber-200/80 bg-white px-4 py-3 text-xs font-bold text-neutral-700 shadow-2xs dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-200">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E5A00D]" />
-                    <span>{streamStep || "Thinking..."}</span>
+                <div className="flex items-start gap-2">
+                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-200 bg-neutral-950 p-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/icon.svg"
+                      alt="Jomvera AI"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 rounded-[22px] rounded-tl-md bg-white px-4 py-3 text-xs font-bold text-neutral-600 shadow-xs dark:bg-[#1b1b20] dark:text-neutral-300">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D] [animation-delay:120ms]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D] [animation-delay:240ms]" />
+                    </span>
+                    <span>{streamStep || "Jomvera AI is typing..."}</span>
                   </div>
                 </div>
               )}
@@ -1893,29 +1905,12 @@ export default function JomveraAiOpportunityPanel({
           )}
         </div>
 
-        {/* Quick follow-up prompt strip while chatting */}
-        {messages.length > 0 && (
-          <div className="flex gap-1.5 overflow-x-auto border-t border-amber-100 px-4 py-2 sm:px-6 dark:border-neutral-800">
-            {CHAT_PROMPTS.slice(0, 5).map((item) => (
-              <button
-                key={`chip-${item.id}`}
-                type="button"
-                disabled={assistantLoading}
-                onClick={() => void askJomveraAi(item.prompt)}
-                className="shrink-0 cursor-pointer rounded-full border border-amber-200/90 bg-white px-3 py-1 text-[10.5px] font-bold text-neutral-800 transition hover:border-[#FCBC0C] hover:bg-amber-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Elevated Message Box matching the unified Jomvera AI card */}
-        <div className="border-t border-amber-100 bg-[#FFFDF5]/80 px-4 py-3.5 sm:px-6 dark:border-neutral-800 dark:bg-[#191712]">
+        {/* Inbox-Style Bottom Message Composer */}
+        <div className="border-t border-neutral-200/80 bg-white/95 px-3 py-2.5 backdrop-blur-xl sm:px-5 sm:py-3 dark:border-neutral-800 dark:bg-[#141418]/95">
           {assistantError && (
             <p
               role="alert"
-              className="mb-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+              className="mb-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
             >
               {assistantError}
             </p>
@@ -1925,49 +1920,46 @@ export default function JomveraAiOpportunityPanel({
               e.preventDefault();
               void askJomveraAi();
             }}
-            className="mx-auto max-w-2xl rounded-2xl border border-[#F3E5B1] bg-white p-2 shadow-[0_8px_24px_rgba(252,188,12,0.08)] transition focus-within:border-[#FCBC0C] focus-within:ring-2 focus-within:ring-[#FCBC0C]/20 dark:border-neutral-700 dark:bg-[#1b1b20]"
+            className="flex items-center gap-2"
           >
+            <button
+              type="button"
+              onClick={() => setShowCvReviewer(true)}
+              aria-label="Review CV or personal statement"
+              title="Review CV or Statement"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#F5F5F7] text-neutral-700 transition hover:border-[#FCBC0C] hover:text-neutral-950 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-300"
+            >
+              <FileText className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => openInlineMatchForm()}
+              aria-label="Match scholarships to my profile"
+              title="Match my CGPA & course"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#F5F5F7] text-neutral-700 transition hover:border-[#FCBC0C] hover:text-neutral-950 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-300"
+            >
+              <Target className="h-4 w-4" />
+            </button>
             <input
               id="jomvera-ai-question-input"
               type="text"
               value={assistantQuestion}
               onChange={(e) => setAssistantQuestion(e.target.value)}
-              placeholder='Ask Jomvera AI about scholarships, CGPA, CV or SOP...'
-              className="w-full bg-transparent px-2.5 pb-2 pt-1 text-xs font-medium text-neutral-950 outline-none placeholder:text-neutral-400 sm:text-sm dark:text-white dark:placeholder:text-neutral-500"
+              placeholder="Message Jomvera AI..."
+              className="min-w-0 flex-1 rounded-full border border-neutral-200 bg-[#F5F5F7] px-4 py-2.5 text-[13.5px] font-medium text-neutral-950 outline-none transition placeholder:text-neutral-500 focus:border-[#FCBC0C] focus:bg-white dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-white dark:placeholder:text-neutral-400"
             />
-            <div className="flex items-center justify-between gap-2 border-t border-neutral-100 pt-2 dark:border-neutral-800">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setShowCvReviewer(true)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-1 text-[10.5px] font-bold text-neutral-700 transition hover:border-[#FCBC0C] hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
-                >
-                  <FileText className="h-3 w-3 text-[#A36D00] dark:text-[#FCBC0C]" />
-                  <span>Review CV</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openInlineMatchForm()}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-1 text-[10.5px] font-bold text-neutral-700 transition hover:border-[#FCBC0C] hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
-                >
-                  <Target className="h-3 w-3 text-[#A36D00] dark:text-[#FCBC0C]" />
-                  <span>Match Profile</span>
-                </button>
-              </div>
-              <button
-                type="submit"
-                disabled={assistantLoading || !assistantQuestion.trim()}
-                aria-label="Send message to Jomvera AI"
-                className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-3.5 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#FCBC0C] dark:text-neutral-950 dark:hover:bg-[#e5aa06]"
-              >
-                {assistantLoading ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Send className="h-3.5 w-3.5" />
-                )}
-                <span>Send</span>
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={assistantLoading || !assistantQuestion.trim()}
+              aria-label="Send message to Jomvera AI"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[#FCBC0C] shadow-xs transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#FCBC0C] dark:text-neutral-950 dark:hover:bg-[#e5aa06]"
+            >
+              {assistantLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+            </button>
           </form>
         </div>
       </div>
