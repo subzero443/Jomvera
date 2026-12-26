@@ -393,14 +393,14 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     templatePath: "./supabase/templates/confirmation.html",
     subject: "Welcome to Jomvera — Verify your email",
     preheader:
-      "Confirm your email to unlock Jomvera AI, verified scholarships, and student networking across Africa.",
+      "Confirm your email to unlock verified scholarships, Jomvera AI, and youth networking.",
     badge: "Verify Email",
     badgeTone: "gold",
     heading: "Verify your email address",
     intro:
-      "Welcome to Jomvera! Confirm your email to activate your account and unlock Jomvera AI.",
+      "Confirm your email to activate your account and start using Jomvera.",
     bodyParagraphs: [
-      "You're one tap away from independently verified Nigerian & international scholarships matched to your CGPA, AI application tools, and ambitious peers across campuses.",
+      "Verified scholarships, AI application tools, and youth networking — all in one place.",
     ],
     ctaLabel: "Verify My Email",
     ctaUrl:
@@ -410,19 +410,19 @@ const RAW_SUPABASE_AUTH_EMAIL_TEMPLATES: Omit<
     showFallbackUrl: false,
     highlights: [
       {
-        label: "Jomvera AI & Verified Scholarships",
+        label: "Verified Scholarships",
         value:
-          "Match with live Nigerian & global awards by course and CGPA, compare options side-by-side, and track deadlines with Auto-Hunt alerts.",
+          "Match with live local & global awards and get deadline alerts.",
       },
       {
-        label: "CV Review & SOP Drafting",
+        label: "Jomvera AI & SOPs",
         value:
-          "Get instant AI feedback on your CV or statement, draft tailored SOPs & referee emails, and export checklist PDFs.",
+          "Check eligibility, review your CV, and export A4 SOPs (PDF & Word).",
       },
       {
-        label: "Student Network & Campus Discovery",
+        label: "Connect & Discover",
         value:
-          "Connect with peers across universities, collaborate on projects, and discover trusted campus businesses & events.",
+          "Network with ambitious youth, projects, events, and trusted brands.",
       },
     ],
     securityNoteTitle: "Didn't sign up?",
