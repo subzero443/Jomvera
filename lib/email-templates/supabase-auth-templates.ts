@@ -330,9 +330,6 @@ ${fallbackBlock}
                     <span style="font-family: ${EMAIL_FONT}; font-size: 17px; font-weight: 900; letter-spacing: -0.025em;">
                       <span style="color: #F5B800;">Jom</span><span style="color: #0A0A0D;">vera.</span>
                     </span>
-                    <span style="font-family: ${EMAIL_FONT}; font-size: 12px; font-weight: 600; color: #71717A; padding-left: 8px;">
-                      Discover Opportunities. Build Connections. Grow Together.
-                    </span>
                   </td>
                 </tr>
                 <tr>
@@ -362,8 +359,6 @@ ${fallbackBlock}
                   <td align="center" style="text-align: center; font-family: ${EMAIL_FONT}; font-size: 11.5px; line-height: 18px; color: #71717A;">
                     Need help? Contact
                     <a href="mailto:jomverasocial@gmail.com" style="color: #18181B; font-weight: 700; text-decoration: underline;">jomverasocial@gmail.com</a>
-                    &nbsp;&middot;&nbsp;
-                    <a href="${CANONICAL_SITE_URL}" target="_blank" style="color: #9A6700; font-weight: 700; text-decoration: underline;">jomvera.vercel.app</a>
                   </td>
                 </tr>
               </table>
