@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ACADEMIC_LEVEL_OPTIONS,
   EXAMPLE_STUDENT_AI_PROFILE,
@@ -58,6 +58,8 @@ import {
   Mail,
   Share2,
   Scale,
+  Globe,
+  PenLine,
 } from "lucide-react";
 
 interface JomveraAiOpportunityPanelProps {
@@ -104,6 +106,120 @@ function getScoreBarColor(score: number): string {
   if (score >= 82) return "bg-emerald-500";
   if (score >= 68) return "bg-[#FCBC0C]";
   return "bg-neutral-400";
+}
+
+type AssistantAnswer = {
+  question: string;
+  heading: string;
+  bullets: string[];
+  tip: string;
+  opportunityTitle?: string | null;
+  opportunityVisual?: OpportunityVisual | null;
+  opportunitySponsor?: string | null;
+  opportunityReward?: string | null;
+  poweredBy?: "gemini" | "builtin";
+  grounded?: boolean;
+  sources?: Array<{ title: string; url: string }>;
+};
+
+type ChatIntent =
+  | "cv"
+  | "sop"
+  | "referee"
+  | "deadlines"
+  | "careers"
+  | "eligibility"
+  | "abroad"
+  | "scholarships"
+  | "general";
+
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  answer?: AssistantAnswer;
+  intent?: ChatIntent;
+};
+
+type ChatIcon = React.ComponentType<{ className?: string }>;
+
+// Guided starter prompts shown in the Jomvera AI chat welcome screen
+const CHAT_PROMPTS: Array<{
+  id: string;
+  label: string;
+  hint: string;
+  prompt: string;
+  icon: ChatIcon;
+}> = [
+  {
+    id: "cv",
+    label: "Help me with my CV",
+    hint: "Structure, wording & a free review",
+    prompt: "Help me with my CV",
+    icon: FileText,
+  },
+  {
+    id: "sop",
+    label: "Write my personal statement",
+    hint: "SOP structure & a winning opening",
+    prompt: "Help me write my personal statement (SOP) for a scholarship",
+    icon: PenLine,
+  },
+  {
+    id: "funded",
+    label: "Find fully funded scholarships",
+    hint: "Matched to my course & level",
+    prompt: "Find fully funded scholarships for my course and level",
+    icon: GraduationCap,
+  },
+  {
+    id: "abroad",
+    label: "Study abroad options",
+    hint: "Masters & undergrad abroad",
+    prompt: "What are my best study abroad scholarship options?",
+    icon: Globe,
+  },
+  {
+    id: "careers",
+    label: "Internships & careers",
+    hint: "Paid & remote roles for my course",
+    prompt: "Recommend internships and career paths for my course",
+    icon: Briefcase,
+  },
+  {
+    id: "qualify",
+    label: "Do I qualify?",
+    hint: "Check my eligibility & CGPA fit",
+    prompt: "Do I qualify? Analyse my eligibility for scholarships",
+    icon: CheckCircle2,
+  },
+  {
+    id: "referee",
+    label: "Referee request email",
+    hint: "Ask a lecturer for a recommendation",
+    prompt: "Help me write a referee request email to my lecturer",
+    icon: Mail,
+  },
+  {
+    id: "deadlines",
+    label: "Upcoming deadlines",
+    hint: "What should I apply for first?",
+    prompt: "Which scholarship deadlines are coming up soon?",
+    icon: Clock,
+  },
+];
+
+function detectChatIntent(question: string): ChatIntent {
+  const q = question.toLowerCase();
+  if (/\b(cv|resume|résumé)\b/.test(q)) return "cv";
+  if (/(personal statement|statement of purpose|\bsop\b|motivation letter|essay)/.test(q)) return "sop";
+  if (/(referee|recommendation letter|reference letter|recommendation)/.test(q)) return "referee";
+  if (/(deadline|due date|closing date)/.test(q)) return "deadlines";
+  if (/(internship|career|\bjobs?\b|graduate role)/.test(q)) return "careers";
+  if (/(qualify|eligib)/.test(q)) return "eligibility";
+  if (/(abroad|study in|overseas|masters)/.test(q)) return "abroad";
+  if (/(scholarship|grant|fellowship|funded|bursary)/.test(q)) return "scholarships";
+  return "general";
 }
 
 export default function JomveraAiOpportunityPanel({
@@ -341,7 +457,7 @@ export default function JomveraAiOpportunityPanel({
     match: AiOpportunityMatch;
     kind: "sop" | "referee_email";
   } | null>(null);
-  const [copiedAnswer, setCopiedAnswer] = useState(false);
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [shareModalMatch, setShareModalMatch] =
     useState<AiOpportunityMatch | null>(null);
   const [sharedOppIds, setSharedOppIds] = useState<Record<string, boolean>>({});
@@ -356,19 +472,15 @@ export default function JomveraAiOpportunityPanel({
   const [assistantTargetOppId, setAssistantTargetOppId] = useState<string>("");
   const [assistantLoading, setAssistantLoading] = useState(false);
   const [assistantError, setAssistantError] = useState("");
-  const [assistantAnswer, setAssistantAnswer] = useState<{
-    question: string;
-    heading: string;
-    bullets: string[];
-    tip: string;
-    opportunityTitle?: string | null;
-    opportunityVisual?: OpportunityVisual | null;
-    opportunitySponsor?: string | null;
-    opportunityReward?: string | null;
-    poweredBy?: "gemini" | "builtin";
-    grounded?: boolean;
-    sources?: Array<{ title: string; url: string }>;
-  } | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const chatThreadRef = useRef<HTMLDivElement | null>(null);
+
+  // Keep the newest chat message in view (scrolls the thread, not the page)
+  useEffect(() => {
+    const el = chatThreadRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [messages.length, assistantLoading]);
 
   const toggleInterestChip = (interest: string) => {
     setProfile((prev) => {
@@ -487,9 +599,13 @@ export default function JomveraAiOpportunityPanel({
     }
 
     const target = targetMatchOverride ?? activeAssistantMatch;
-    if (questionOverride) setAssistantQuestion(questionOverride);
     if (targetMatchOverride) setAssistantTargetOppId(targetMatchOverride.opportunity.id);
 
+    setMessages((prev) => [
+      ...prev,
+      { id: `u-${Date.now()}`, role: "user", text: q },
+    ]);
+    setAssistantQuestion("");
     setAssistantError("");
     setAssistantLoading(true);
     setStreamStep("Searching live opportunities...");
@@ -618,7 +734,7 @@ export default function JomveraAiOpportunityPanel({
               aiCategory: "scholarships",
             });
 
-      setAssistantAnswer({
+      const answer: AssistantAnswer = {
         question: typeof data.question === "string" ? data.question : q,
         heading: headingStr,
         bullets: bulletsArr,
@@ -640,7 +756,17 @@ export default function JomveraAiOpportunityPanel({
         poweredBy: data.poweredBy === "gemini" ? "gemini" : "builtin",
         grounded: Boolean(data.grounded),
         sources,
-      });
+      };
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          text: headingStr,
+          answer,
+          intent: detectChatIntent(q),
+        },
+      ]);
 
       setChatHistory((prev) =>
         [
@@ -652,7 +778,6 @@ export default function JomveraAiOpportunityPanel({
           },
         ].slice(-8)
       );
-      setAssistantQuestion("");
     } catch (err: unknown) {
       setAssistantError(
         err instanceof Error
@@ -665,22 +790,94 @@ export default function JomveraAiOpportunityPanel({
     }
   };
 
-  const handleCopyAssistantAnswer = async () => {
-    if (!assistantAnswer) return;
+  const handleCopyAssistantAnswer = async (msg: ChatMessage) => {
+    if (!msg.answer) return;
     const text = [
-      assistantAnswer.heading,
-      ...assistantAnswer.bullets.map((b) => `• ${b}`),
-      assistantAnswer.tip ? `Tip: ${assistantAnswer.tip}` : "",
+      msg.answer.heading,
+      ...msg.answer.bullets.map((b) => `• ${b}`),
+      msg.answer.tip ? `Tip: ${msg.answer.tip}` : "",
     ]
       .filter(Boolean)
       .join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      setCopiedAnswer(true);
-      setTimeout(() => setCopiedAnswer(false), 1800);
+      setCopiedMessageId(msg.id);
+      setTimeout(() => setCopiedMessageId(null), 1800);
     } catch {
       // Ignore clipboard failures
     }
+  };
+
+  const handleNewChat = () => {
+    setMessages([]);
+    setChatHistory([]);
+    setAssistantError("");
+    setAssistantQuestion("");
+  };
+
+  // One-tap follow-up tools shown under relevant Jomvera AI replies
+  const getChatActions = (intent?: ChatIntent) => {
+    const actions: Array<{
+      id: string;
+      label: string;
+      icon: ChatIcon;
+      onClick: () => void;
+    }> = [];
+    if (intent === "cv" || intent === "sop") {
+      actions.push({
+        id: "review",
+        label: intent === "cv" ? "Review my CV (upload PDF)" : "Review my statement",
+        icon: FileText,
+        onClick: () => setShowCvReviewer(true),
+      });
+    }
+    if (intent === "sop" && activeAssistantMatch) {
+      actions.push({
+        id: "draft-sop",
+        label: `Draft A4 SOP for ${activeAssistantMatch.opportunity.shortTitle}`,
+        icon: PenLine,
+        onClick: () => setDraftState({ match: activeAssistantMatch, kind: "sop" }),
+      });
+    }
+    if (intent === "referee" && activeAssistantMatch) {
+      actions.push({
+        id: "draft-referee",
+        label: "Draft referee email",
+        icon: Mail,
+        onClick: () =>
+          setDraftState({ match: activeAssistantMatch, kind: "referee_email" }),
+      });
+    }
+    if (intent === "deadlines") {
+      actions.push({
+        id: "reminders",
+        label: `My deadline reminders (${reminders.length})`,
+        icon: Bell,
+        onClick: () => {
+          setShowRemindersDrawer(true);
+          window.setTimeout(() => {
+            document
+              .getElementById("jomvera-ai-reminders")
+              ?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }, 60);
+        },
+      });
+    }
+    if (
+      (intent === "scholarships" ||
+        intent === "eligibility" ||
+        intent === "abroad" ||
+        intent === "deadlines") &&
+      !matches
+    ) {
+      actions.push({
+        id: "match",
+        label: "Get my matched scholarship list",
+        icon: Target,
+        onClick: () => void runMatch(),
+      });
+    }
+    return actions;
   };
 
   const handleOpenShareModal = (match: AiOpportunityMatch) => {
@@ -874,7 +1071,7 @@ export default function JomveraAiOpportunityPanel({
 
         {/* Tracked Deadline Reminders Drawer */}
         {showRemindersDrawer && (
-          <div className="mt-3 rounded-2xl border border-amber-200 bg-white p-3.5 shadow-2xs dark:border-neutral-700">
+          <div id="jomvera-ai-reminders" className="mt-3 rounded-2xl border border-amber-200 bg-white p-3.5 shadow-2xs dark:border-neutral-700">
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 text-xs font-extrabold text-neutral-950">
                 <Bell className="h-3.5 w-3.5 text-[#E5A00D]" />
@@ -939,6 +1136,298 @@ export default function JomveraAiOpportunityPanel({
             )}
           </div>
         )}
+      </div>
+
+      {/* Jomvera AI Chatbot — guided prompts + multi-turn conversation */}
+      <div
+        id="jomvera-ai-assistant"
+        className="border-t border-amber-200/70 bg-gradient-to-br from-amber-50/50 via-white to-[#FAFAF8] dark:border-neutral-800 dark:from-[#181611] dark:via-[#141418] dark:to-[#111114]"
+      >
+        {/* Chat Header */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/60 px-4 py-3 sm:px-6 dark:border-neutral-800">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950 shadow-2xs">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-xs font-black text-neutral-950 sm:text-sm dark:text-white">
+                Jomvera AI Chat
+              </p>
+              <p className="text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
+                Pick a prompt below or ask anything about scholarships, CVs, SOPs &amp; careers
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {activeAssistantMatch && (
+              <span className="inline-flex max-w-[230px] items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[10px] font-bold text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+                <span className="truncate">
+                  Context: {activeAssistantMatch.opportunity.shortTitle} (
+                  {activeAssistantMatch.matchScore}%)
+                </span>
+              </span>
+            )}
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={handleNewChat}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1 text-[11px] font-extrabold text-neutral-800 transition hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>New chat</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Chat Thread */}
+        <div
+          ref={chatThreadRef}
+          className="max-h-[520px] min-h-[260px] space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
+        >
+          {messages.length === 0 && !assistantLoading ? (
+            <div className="mx-auto max-w-4xl">
+              <div className="mb-4 text-center">
+                <span className="mx-auto mb-2.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-neutral-950 text-[#FCBC0C] shadow-xs dark:bg-[#FCBC0C] dark:text-neutral-950">
+                  <MessageSquareText className="h-5 w-5" />
+                </span>
+                <h3 className="text-base font-black text-neutral-950 sm:text-lg dark:text-white">
+                  What can Jomvera AI help you with?
+                </h3>
+                <p className="mx-auto mt-1 max-w-md text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                  Tap any prompt to start chatting right away — answers are
+                  tailored to your profile with live web search and direct tools.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {CHAT_PROMPTS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={assistantLoading}
+                      onClick={() => void askJomveraAi(item.prompt)}
+                      className="group flex cursor-pointer items-start gap-2.5 rounded-2xl border border-neutral-200/90 bg-white p-3.5 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-[#FCBC0C] hover:bg-amber-50/40 disabled:opacity-60 dark:border-neutral-800 dark:bg-[#1b1b20] dark:hover:border-[#FCBC0C] dark:hover:bg-[#232018]"
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-[#A36D00] transition group-hover:bg-[#FCBC0C] group-hover:text-neutral-950 dark:bg-amber-500/15 dark:text-[#FCBC0C]">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-xs font-extrabold leading-snug text-neutral-950 dark:text-white">
+                          {item.label}
+                        </span>
+                        <span className="mt-0.5 block text-[10.5px] font-medium leading-snug text-neutral-500 dark:text-neutral-400">
+                          {item.hint}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {messages.map((msg) => {
+                if (msg.role === "user") {
+                  return (
+                    <div key={msg.id} className="flex justify-end">
+                      <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-neutral-950 px-4 py-2.5 text-xs font-semibold leading-relaxed text-white shadow-2xs sm:max-w-[75%] sm:text-[13px] dark:bg-[#FCBC0C] dark:text-neutral-950">
+                        {msg.text}
+                      </div>
+                    </div>
+                  );
+                }
+
+                const answer = msg.answer;
+                const actions = getChatActions(msg.intent);
+                return (
+                  <div key={msg.id} className="flex items-start gap-2.5">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950">
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 max-w-[90%] flex-1 overflow-hidden rounded-2xl rounded-tl-sm border border-amber-200/80 bg-white shadow-2xs sm:max-w-[85%] dark:border-neutral-700 dark:bg-[#1b1b20]">
+                      {answer?.opportunityVisual && (
+                        <OpportunityAnswerBanner
+                          visual={answer.opportunityVisual}
+                          title={answer.opportunityTitle}
+                          sponsor={answer.opportunitySponsor}
+                          reward={answer.opportunityReward}
+                          fallbackHeading={answer.heading}
+                        />
+                      )}
+                      <div className="p-3.5 sm:p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-xs font-extrabold text-neutral-950 sm:text-sm dark:text-white">
+                              {answer?.heading || msg.text}
+                            </p>
+                            {answer?.poweredBy === "gemini" && (
+                              <span className="rounded-full bg-neutral-950 px-2 py-0.5 text-[10px] font-bold text-[#FCBC0C]">
+                                Gemini AI
+                              </span>
+                            )}
+                          </div>
+                          {answer && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyAssistantAnswer(msg)}
+                              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-1 text-[10px] font-bold text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                            >
+                              {copiedMessageId === msg.id ? (
+                                <Check className="h-3 w-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                              <span>
+                                {copiedMessageId === msg.id ? "Copied" : "Copy"}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+
+                        {answer && answer.bullets.length > 0 && (
+                          <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-neutral-700 dark:text-neutral-200">
+                            {answer.bullets.map((bullet, idx) => (
+                              <li
+                                key={`${msg.id}-b-${idx}`}
+                                className="flex items-start gap-2"
+                              >
+                                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                                <span>{bullet}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+
+                        {answer?.tip && (
+                          <p className="mt-3 rounded-xl bg-amber-50/80 px-3 py-2 text-[11px] font-semibold text-amber-950 dark:bg-amber-500/10 dark:text-[#FCBC0C]">
+                            {answer.tip}
+                          </p>
+                        )}
+
+                        {actions.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {actions.map((act) => {
+                              const ActIcon = act.icon;
+                              return (
+                                <button
+                                  key={act.id}
+                                  type="button"
+                                  onClick={act.onClick}
+                                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#FCBC0C] bg-amber-50 px-3 py-1.5 text-[11px] font-extrabold text-neutral-950 transition hover:bg-[#FCBC0C] dark:bg-amber-500/15 dark:text-[#FCBC0C] dark:hover:bg-[#FCBC0C] dark:hover:text-neutral-950"
+                                >
+                                  <ActIcon className="h-3.5 w-3.5" />
+                                  <span>{act.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {answer?.sources && answer.sources.length > 0 && (
+                          <div className="mt-3 border-t border-neutral-100 pt-2.5 dark:border-neutral-800">
+                            <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">
+                              Live Web Sources
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {answer.sources.map((src) => (
+                                <a
+                                  key={src.url}
+                                  href={src.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-1 text-[10px] font-bold text-neutral-800 transition hover:border-[#FCBC0C] hover:bg-amber-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                                >
+                                  <span className="max-w-[180px] truncate">
+                                    {src.title}
+                                  </span>
+                                  <ExternalLink className="h-2.5 w-2.5 shrink-0 text-[#E5A00D]" />
+                                </a>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {assistantLoading && (
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FCBC0C] text-neutral-950">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm border border-amber-200/80 bg-white px-4 py-3 text-xs font-bold text-neutral-700 shadow-2xs dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-200">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E5A00D]" />
+                    <span>{streamStep || "Thinking..."}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Quick follow-up prompt strip while chatting */}
+        {messages.length > 0 && (
+          <div className="flex gap-1.5 overflow-x-auto border-t border-amber-100 px-4 py-2 sm:px-6 dark:border-neutral-800">
+            {CHAT_PROMPTS.slice(0, 5).map((item) => (
+              <button
+                key={`chip-${item.id}`}
+                type="button"
+                disabled={assistantLoading}
+                onClick={() => void askJomveraAi(item.prompt)}
+                className="shrink-0 cursor-pointer rounded-full border border-amber-200/90 bg-white px-3 py-1 text-[10.5px] font-bold text-neutral-800 transition hover:border-[#FCBC0C] hover:bg-amber-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Composer */}
+        <div className="border-t border-amber-200/60 bg-white/90 px-4 py-3 sm:px-6 dark:border-neutral-800 dark:bg-[#121216]">
+          {assistantError && (
+            <p
+              role="alert"
+              className="mb-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+            >
+              {assistantError}
+            </p>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void askJomveraAi();
+            }}
+            className="flex items-center gap-2 rounded-full border border-neutral-200 bg-[#FAFAF8] py-1.5 pl-4 pr-1.5 transition focus-within:border-[#FCBC0C] focus-within:bg-white dark:border-neutral-700 dark:bg-[#1b1b20] dark:focus-within:border-[#FCBC0C]"
+          >
+            <input
+              id="jomvera-ai-question-input"
+              type="text"
+              value={assistantQuestion}
+              onChange={(e) => setAssistantQuestion(e.target.value)}
+              placeholder='Message Jomvera AI (e.g. "Help me with my CV")...'
+              className="min-w-0 flex-1 bg-transparent text-xs font-medium text-neutral-950 outline-none placeholder:text-neutral-500 sm:text-sm dark:text-white dark:placeholder:text-neutral-400"
+            />
+            <button
+              type="submit"
+              disabled={assistantLoading || !assistantQuestion.trim()}
+              aria-label="Send message to Jomvera AI"
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#FCBC0C] dark:text-neutral-950 dark:hover:bg-[#e5aa06]"
+            >
+              {assistantLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">Send</span>
+            </button>
+          </form>
+        </div>
       </div>
 
       {/* Student Profile Form */}
@@ -1158,208 +1647,6 @@ export default function JomveraAiOpportunityPanel({
           </div>
         </form>
       )}
-
-      {/* Ask Jomvera AI Assistant — always visible for Nigerian & international scholarships */}
-      <div
-        id="jomvera-ai-assistant"
-        className="border-t border-amber-200/70 bg-gradient-to-br from-amber-50/70 via-white to-[#FAFAF8] px-4 py-4 sm:px-6 sm:py-5 dark:border-neutral-800 dark:from-[#1b1810] dark:via-[#141418] dark:to-[#121216]"
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FCBC0C] text-neutral-950">
-              <MessageSquareText className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-xs font-black text-neutral-950 sm:text-sm">
-                Jomvera AI Assistant
-              </p>
-              <p className="mt-0.5 text-xs font-medium text-neutral-600">
-                Ask Jomvera AI why you qualify, what documents you need, or how
-                to prepare your application.
-              </p>
-            </div>
-          </div>
-
-          {activeAssistantMatch && (
-            <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1 text-[10px] font-bold text-neutral-700 dark:border-neutral-700 dark:text-neutral-300">
-              <span className="truncate">
-                Context: {activeAssistantMatch.opportunity.shortTitle} (
-                {activeAssistantMatch.matchScore}%)
-              </span>
-            </span>
-          )}
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {[
-            "Find fully funded scholarships for me",
-            "Help with my CV & personal statement",
-            "Recommend internships & careers",
-            "Why do I qualify?",
-            "What documents do I need?",
-          ].map((prompt) => (
-            <button
-              key={prompt}
-              type="button"
-              disabled={assistantLoading}
-              onClick={() => void askJomveraAi(prompt)}
-              className="cursor-pointer rounded-full border border-amber-300/90 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-800 transition hover:bg-amber-50 hover:border-[#FCBC0C] disabled:opacity-60 dark:border-amber-500/30 dark:text-[#FCBC0C]"
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void askJomveraAi();
-          }}
-          className="mt-3 flex flex-col gap-2 sm:flex-row"
-        >
-          <input
-            id="jomvera-ai-question-input"
-            type="text"
-            value={assistantQuestion}
-            onChange={(e) => setAssistantQuestion(e.target.value)}
-            placeholder="Ask Jomvera AI why you qualify, what documents you need, or how to prepare your application."
-            className="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-xs font-medium outline-none focus:border-neutral-950 sm:text-sm"
-          />
-          <button
-            type="submit"
-            disabled={assistantLoading}
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-neutral-950 px-5 py-2.5 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 disabled:opacity-60"
-          >
-            {assistantLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Send className="h-3.5 w-3.5" />
-            )}
-            <span>Ask Jomvera AI</span>
-          </button>
-        </form>
-
-        {assistantLoading && streamStep && (
-          <p className="mt-2.5 flex items-center gap-2 rounded-xl border border-amber-200/80 bg-white px-3.5 py-2 text-[11px] font-bold text-neutral-700">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#E5A00D]" />
-            <span>{streamStep}</span>
-          </p>
-        )}
-
-        {assistantError && (
-          <p
-            role="alert"
-            className="mt-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800"
-          >
-            {assistantError}
-          </p>
-        )}
-
-        {chatHistory.length > 2 && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/60 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-neutral-600">
-            <span>
-              Multi-turn chat active ({Math.floor(chatHistory.length / 2)} turns) — ask a follow-up!
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setChatHistory([]);
-                setAssistantAnswer(null);
-              }}
-              className="cursor-pointer font-extrabold text-[#A36D00] hover:underline"
-            >
-              New chat
-            </button>
-          </div>
-        )}
-
-        {assistantAnswer && (
-          <div className="mt-3.5 overflow-hidden rounded-2xl border border-amber-200/80 bg-white shadow-2xs dark:border-neutral-700">
-            {assistantAnswer.opportunityVisual && (
-              <OpportunityAnswerBanner
-                visual={assistantAnswer.opportunityVisual}
-                title={assistantAnswer.opportunityTitle}
-                sponsor={assistantAnswer.opportunitySponsor}
-                reward={assistantAnswer.opportunityReward}
-                fallbackHeading={assistantAnswer.heading}
-              />
-            )}
-            <div className="p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs font-extrabold text-neutral-950 sm:text-sm">
-                  <Sparkles className="mr-1.5 inline h-3.5 w-3.5 text-[#E5A00D]" />
-                  {assistantAnswer.heading}
-                </p>
-                {assistantAnswer.poweredBy === "gemini" && (
-                  <span className="rounded-full bg-neutral-950 px-2 py-0.5 text-[10px] font-bold text-[#FCBC0C]">
-                    Gemini AI
-                  </span>
-                )}
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleCopyAssistantAnswer()}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-1 text-[10px] font-bold text-neutral-700 hover:border-neutral-950"
-                >
-                  {copiedAnswer ? (
-                    <Check className="h-3 w-3 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  <span>{copiedAnswer ? "Copied" : "Copy"}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAssistantAnswer(null);
-                    setChatHistory([]);
-                  }}
-                  className="cursor-pointer text-[10px] font-bold text-neutral-500 hover:text-neutral-950"
-                >
-                  Clear
-                </button>
-              </div>
-            </div>
-            <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-neutral-700">
-              {assistantAnswer.bullets.map((bullet) => (
-                <li key={bullet} className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  <span>{bullet}</span>
-                </li>
-              ))}
-            </ul>
-            {assistantAnswer.tip && (
-              <p className="mt-3 rounded-xl bg-amber-50/70 px-3 py-2 text-[11px] font-semibold text-amber-950 dark:bg-amber-500/10 dark:text-[#FCBC0C]">
-                {assistantAnswer.tip}
-              </p>
-            )}
-            {assistantAnswer.sources && assistantAnswer.sources.length > 0 && (
-              <div className="mt-3 border-t border-neutral-100 pt-2.5">
-                <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">
-                  Live Web Sources
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {assistantAnswer.sources.map((src) => (
-                    <a
-                      key={src.url}
-                      href={src.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-1 text-[10px] font-bold text-neutral-800 transition hover:border-[#FCBC0C] hover:bg-amber-50"
-                    >
-                      <span className="max-w-[180px] truncate">{src.title}</span>
-                      <ExternalLink className="h-2.5 w-2.5 shrink-0 text-[#E5A00D]" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-            </div>
-          </div>
-        )}
-      </div>
 
       {/* AI Matching Results */}
       {matches && meta && (
