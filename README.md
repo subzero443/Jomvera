@@ -377,4 +377,5 @@ Responsive, Gmail-, Outlook-, and Apple Mail-compatible authentication emails st
 
 - **Instagram:** [@jomvera_](https://instagram.com/jomvera_) (`https://instagram.com/jomvera_`)
 - **X (Twitter):** [@JomveraHQ](https://x.com/JomveraHQ) (`https://x.com/JomveraHQ`)
+- **WhatsApp:** [+234 812 640 1707](https://wa.me/2348126401707) (`08126401707` · `https://wa.me/2348126401707`)
 - **Website:** `https://jomvera.vercel.app` (and `https://jomvera.com` when connected)

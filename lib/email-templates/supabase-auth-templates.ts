@@ -350,7 +350,7 @@ ${fallbackBlock}
                           </a>
                         </td>
                         <td align="center" valign="middle" style="padding: 0 7px;">
-                          <a href="https://whatsapp.com/channel/jomvera" target="_blank" aria-label="Jomvera on WhatsApp" style="display: inline-block; width: 42px; height: 42px; line-height: 0; text-decoration: none;">
+                          <a href="https://wa.me/2348126401707" target="_blank" aria-label="Chat with Jomvera on WhatsApp (+234 812 640 1707)" style="display: inline-block; width: 42px; height: 42px; line-height: 0; text-decoration: none;">
                             <img src="https://jomvera.vercel.app/images/email/social-whatsapp.png?v=3" alt="WhatsApp" width="42" height="42" style="display: block; width: 42px; height: 42px; border: 0; border-radius: 50%; outline: none;" />
                           </a>
                         </td>
