@@ -370,3 +370,11 @@ Responsive, Gmail-, Outlook-, and Apple Mail-compatible authentication emails st
 5. Or sync all 5 templates automatically anytime by running `pnpm run auth:emails:push`.
 
 > **Supabase Plan Note:** On the Supabase Free plan using the default built-in mailer, Supabase restricts modifying hosted email templates until you either configure custom SMTP under **Authentication → SMTP Settings** or upgrade your Supabase project plan. Existing authentication continues to work without interruption.
+
+---
+
+## Official Social Media
+
+- **Instagram:** [@jomvera_](https://instagram.com/jomvera_) (`https://instagram.com/jomvera_`)
+- **X (Twitter):** [@JomveraHQ](https://x.com/JomveraHQ) (`https://x.com/JomveraHQ`)
+- **Website:** `https://jomvera.vercel.app` (and `https://jomvera.com` when connected)

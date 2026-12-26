@@ -678,10 +678,10 @@ export default function LandingPageClient() {
 
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <a
-                href="https://instagram.com/jomveraofficial"
+                href="https://instagram.com/jomvera_"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Jomvera on Instagram (@jomveraofficial)"
+                aria-label="Jomvera on Instagram (@jomvera_)"
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black text-white transition hover:border-[#FDE047] hover:bg-[#FDE047] hover:text-black"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-current">
@@ -689,10 +689,10 @@ export default function LandingPageClient() {
                 </svg>
               </a>
               <a
-                href="https://x.com/Jomvera"
+                href="https://x.com/JomveraHQ"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Jomvera on X (@Jomvera)"
+                aria-label="Jomvera on X (@JomveraHQ)"
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black text-white transition hover:border-[#FDE047] hover:bg-[#FDE047] hover:text-black"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-current">
