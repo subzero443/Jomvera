@@ -67,6 +67,9 @@ import {
   Plus,
   History,
   Trash2,
+  Mic,
+  MicOff,
+  Brain,
 } from "lucide-react";
 
 interface JomveraAiOpportunityPanelProps {
@@ -747,6 +750,137 @@ export default function JomveraAiOpportunityPanel({
   const [savedThreads, setSavedThreads] = useState<SavedChatThread[]>(() =>
     loadSavedThreads(getAiThreadsStorageKey())
   );
+  const [cloudConvId, setCloudConvId] = useState<string | null>(null);
+  const [voiceListening, setVoiceListening] = useState(false);
+  const speechRecRef = useRef<{ stop: () => void } | null>(null);
+
+  // Sync cross-device saved conversations from Postgres when signed in
+  useEffect(() => {
+    let active = true;
+    fetch("/api/ai/conversations", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.authenticated || !Array.isArray(data.conversations)) return;
+        const cloudThreads: SavedChatThread[] = data.conversations.map(
+          (c: { id: string; title: string; updated_at: string }) => ({
+            id: String(c.id),
+            title: String(c.title || "Conversation"),
+            updatedAt: String(c.updated_at || new Date().toISOString()),
+            messages: [],
+            chatHistory: [],
+          })
+        );
+        if (cloudThreads.length > 0) {
+          setSavedThreads((prev) => {
+            const byId = new Map<string, SavedChatThread>();
+            for (const p of prev) byId.set(p.id, p);
+            for (const c of cloudThreads) {
+              if (!byId.has(c.id)) byId.set(c.id, c);
+            }
+            return Array.from(byId.values())
+              .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""))
+              .slice(0, MAX_SAVED_THREADS);
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const syncTurnToCloud = (params: {
+    userText: string;
+    assistantText: string;
+    intent?: string;
+    sources?: Array<{ title: string; url: string }>;
+    title: string;
+  }) => {
+    void fetch("/api/ai/conversations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        conversationId: cloudConvId,
+        title: params.title,
+        messages: [
+          { role: "user", content: params.userText, intent: params.intent || "general" },
+          {
+            role: "assistant",
+            content: params.assistantText,
+            intent: params.intent || "general",
+            sources: params.sources || [],
+          },
+        ],
+      }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.conversationId) {
+          setCloudConvId(String(d.conversationId));
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleToggleVoice = () => {
+    if (voiceListening && speechRecRef.current) {
+      speechRecRef.current.stop();
+      setVoiceListening(false);
+      return;
+    }
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+    };
+    const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setAssistantError("Voice input isn't supported in this browser — try Chrome or Safari.");
+      return;
+    }
+    setAssistantError("");
+    const rec = new SpeechRec();
+    rec.lang = "en-NG";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (evt) => {
+      const spoken = evt.results?.[0]?.[0]?.transcript || "";
+      if (spoken.trim()) {
+        setAssistantQuestion((prev) => (prev.trim() ? `${prev.trim()} ${spoken.trim()}` : spoken.trim()));
+      }
+    };
+    rec.onerror = () => {
+      setVoiceListening(false);
+    };
+    rec.onend = () => {
+      setVoiceListening(false);
+      speechRecRef.current = null;
+    };
+    speechRecRef.current = rec;
+    setVoiceListening(true);
+    try {
+      rec.start();
+    } catch {
+      setVoiceListening(false);
+    }
+  };
   const [activeThreadId, setActiveThreadId] = useState<string>("chat-initial");
   const [showChatsDrawer, setShowChatsDrawer] = useState(false);
 
@@ -1275,6 +1409,18 @@ export default function JomveraAiOpportunityPanel({
           },
         ].slice(-12)
       );
+
+      syncTurnToCloud({
+        userText: q,
+        assistantText:
+          replyStr ||
+          [headingStr, ...bulletsArr.map((b) => `- ${b}`), tipStr]
+            .filter(Boolean)
+            .join("\n"),
+        intent,
+        sources,
+        title: q.slice(0, 56),
+      });
     } catch (err: unknown) {
       setAssistantError(
         err instanceof Error
@@ -1328,7 +1474,8 @@ export default function JomveraAiOpportunityPanel({
 
   const handleNewChat = () => {
     flushCurrentThread();
-    setActiveThreadId(`chat-${Date.now()}`);
+    setCloudConvId(null);
+    setActiveThreadId(createThreadId());
     setMessages([]);
     setChatHistory([]);
     setAssistantError("");
@@ -1343,15 +1490,61 @@ export default function JomveraAiOpportunityPanel({
     if (thread.id !== activeThreadId) {
       flushCurrentThread();
     }
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(thread.id);
+    setCloudConvId(isUuid ? thread.id : null);
     setActiveThreadId(thread.id);
-    setMessages(thread.messages);
-    setChatHistory(thread.chatHistory);
     setAssistantError("");
     setAssistantQuestion("");
     setAssistantTargetOppId("");
     setProfile(EMPTY_PROFILE);
     setSessionProfileSubmitted(false);
     setShowChatsDrawer(false);
+
+    if (thread.messages.length > 0) {
+      setMessages(thread.messages);
+      setChatHistory(thread.chatHistory);
+    } else if (isUuid) {
+      // Hydrate cloud conversation messages from PostgreSQL across devices
+      void fetch(`/api/ai/conversations?id=${encodeURIComponent(thread.id)}`, {
+        cache: "no-store",
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!d || !Array.isArray(d.messages)) return;
+          const hydrated: ChatMessage[] = d.messages.map(
+            (m: {
+              id: string;
+              role: "user" | "assistant";
+              content: string;
+              intent?: ChatIntent;
+              sources?: Array<{ title: string; url: string }>;
+            }) => ({
+              id: String(m.id),
+              role: m.role === "assistant" ? "assistant" : "user",
+              text: String(m.content || ""),
+              intent: m.intent || "general",
+              answer:
+                m.role === "assistant"
+                  ? {
+                      question: "",
+                      reply: String(m.content || ""),
+                      heading: "",
+                      bullets: [],
+                      tip: "",
+                      sources: Array.isArray(m.sources) ? m.sources : [],
+                    }
+                  : undefined,
+            })
+          );
+          setMessages(hydrated);
+          setChatHistory(
+            hydrated
+              .slice(-12)
+              .map((m) => ({ role: m.role, content: m.text.slice(0, 1200) }))
+          );
+        })
+        .catch(() => {});
+    }
   };
 
   const handleDeleteThread = (threadId: string) => {
@@ -1360,8 +1553,14 @@ export default function JomveraAiOpportunityPanel({
       persistSavedThreads(threadsStorageKey, next);
       return next;
     });
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(threadId)) {
+      void fetch(`/api/ai/conversations?id=${encodeURIComponent(threadId)}`, {
+        method: "DELETE",
+      }).catch(() => {});
+    }
     if (activeThreadId === threadId) {
-      setActiveThreadId(`chat-${Date.now()}`);
+      setCloudConvId(null);
+      setActiveThreadId(createThreadId());
       setMessages([]);
       setChatHistory([]);
       setAssistantError("");
@@ -1375,7 +1574,9 @@ export default function JomveraAiOpportunityPanel({
   const handleClearAllThreads = () => {
     setSavedThreads([]);
     persistSavedThreads(threadsStorageKey, []);
-    setActiveThreadId(`chat-${Date.now()}`);
+    setCloudConvId(null);
+    void fetch("/api/ai/conversations?all=1", { method: "DELETE" }).catch(() => {});
+    setActiveThreadId(createThreadId());
     setMessages([]);
     setChatHistory([]);
     setAssistantError("");
@@ -1400,6 +1601,15 @@ export default function JomveraAiOpportunityPanel({
         label: intent === "cv" ? "Upload CV (PDF or photo)" : "Upload draft (PDF or photo)",
         icon: Paperclip,
         onClick: () => handleOpenFilePicker(),
+      });
+      actions.push({
+        id: "quiz",
+        label: "Quiz me (5 Qs)",
+        icon: Brain,
+        onClick: () =>
+          void askJomveraAi(
+            "Give me 5 practice quiz questions based on what we just reviewed and wait for my answers before grading."
+          ),
       });
     }
     if (intent === "sop" && activeAssistantMatch) {
@@ -2835,9 +3045,26 @@ export default function JomveraAiOpportunityPanel({
               type="text"
               value={assistantQuestion}
               onChange={(e) => setAssistantQuestion(e.target.value)}
-              placeholder="Message Vera..."
+              placeholder={voiceListening ? "Listening... speak now" : "Message Vera..."}
               className="min-w-0 flex-1 rounded-full border border-neutral-200 bg-[#F5F5F7] px-4 py-2.5 text-[13.5px] font-medium text-neutral-950 outline-none transition placeholder:text-neutral-500 focus:border-[#FCBC0C] focus:bg-white dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-white dark:placeholder:text-neutral-400"
             />
+            <button
+              type="button"
+              onClick={handleToggleVoice}
+              aria-label={voiceListening ? "Stop voice input" : "Speak to Vera"}
+              title={voiceListening ? "Stop listening" : "Voice message"}
+              className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border transition ${
+                voiceListening
+                  ? "animate-pulse border-rose-400 bg-rose-500 text-white"
+                  : "border-neutral-200 bg-[#F5F5F7] text-neutral-700 hover:border-[#FCBC0C] hover:text-neutral-950 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-200"
+              }`}
+            >
+              {voiceListening ? (
+                <MicOff className="h-4 w-4" />
+              ) : (
+                <Mic className="h-4 w-4" />
+              )}
+            </button>
             <button
               type="submit"
               disabled={assistantLoading || !assistantQuestion.trim()}

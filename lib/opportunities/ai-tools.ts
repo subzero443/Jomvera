@@ -87,6 +87,57 @@ export const GEMINI_FUNCTION_DECLARATIONS = [
     },
   },
   {
+    name: "check_scam_link",
+    description:
+      "Verify whether a scholarship, grant, or job link sent to a student (e.g. from WhatsApp, TikTok, or email) is safe/legitimate or a likely scam. Checks HTTPS, Jomvera's verified source registry, suspicious TLDs, processing fee language, free-email contacts, and HTTP status.",
+    parameters: {
+      type: "object",
+      properties: {
+        url: {
+          type: "string",
+          description: "The URL to inspect, e.g. https://example.xyz/mtn-grant",
+        },
+      },
+      required: ["url"],
+    },
+  },
+  {
+    name: "calculate_cgpa_target",
+    description:
+      "Perform EXACT mathematical CGPA target calculations (never guess GPA math!). Use whenever a student asks what GPA they need in remaining semesters/credits to graduate with First Class (4.5), 2:1 (3.5), or meet a scholarship cutoff.",
+    parameters: {
+      type: "object",
+      properties: {
+        current_cgpa: {
+          type: "number",
+          description: "Current cumulative GPA, e.g. 3.6",
+        },
+        completed_units_or_semesters: {
+          type: "number",
+          description: "Number of semesters or credit units already completed (e.g. 4 semesters or 80 units).",
+        },
+        remaining_units_or_semesters: {
+          type: "number",
+          description: "Number of semesters or credit units left (e.g. 2 semesters or 40 units).",
+        },
+        target_cgpa: {
+          type: "number",
+          description: "Desired final CGPA, e.g. 4.5 for First Class or 3.5 for MTN.",
+        },
+        scale: {
+          type: "number",
+          description: "Grading scale maximum: 5.0 (default for Nigeria) or 4.0.",
+        },
+      },
+      required: [
+        "current_cgpa",
+        "completed_units_or_semesters",
+        "remaining_units_or_semesters",
+        "target_cgpa",
+      ],
+    },
+  },
+  {
     name: "save_scholarship",
     description:
       "Bookmark a verified scholarship into the authenticated student's Saved Scholarships list when the user explicitly asks to save or bookmark it.",
@@ -535,6 +586,250 @@ export async function executeAiTool(
             ? `Real photographs for "${query}" are now displayed directly in the chat above/below your message. Briefly describe them warmly!`
             : `No freely licensed photo was found for "${query}". Describe it vividly and share a Google Images search suggestion.`,
         images,
+      },
+      sources,
+      mediaCards,
+      images,
+    };
+  }
+
+  if (name === "check_scam_link") {
+    const rawUrl = String(args.url || "").trim();
+    const withProto = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    let parsed: URL | null = null;
+    try {
+      const candidate = new URL(withProto);
+      if (
+        (candidate.protocol === "https:" || candidate.protocol === "http:") &&
+        candidate.hostname.includes(".")
+      ) {
+        parsed = candidate;
+      }
+    } catch {
+      parsed = null;
+    }
+
+    if (!parsed) {
+      return {
+        name,
+        data: {
+          verdict: "High Risk",
+          riskScore: 95,
+          reasons: ["The link is not a valid web address."],
+        },
+        sources,
+        mediaCards,
+        images,
+      };
+    }
+
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    const isPrivate =
+      /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\]|0\.0\.0\.0)/i.test(
+        host
+      );
+    if (isPrivate) {
+      return {
+        name,
+        data: {
+          verdict: "High Risk",
+          riskScore: 90,
+          reasons: ["Link points to an internal/private address."],
+        },
+        sources,
+        mediaCards,
+        images,
+      };
+    }
+
+    const reasons: string[] = [];
+    let riskScore = 0;
+
+    // 1. Cross-check Jomvera verified registry first
+    const { data: verifiedMatch } = await admin
+      .from("opportunity_sources")
+      .select("source_name, official_url, verified, last_verified_at")
+      .ilike("domain", host)
+      .limit(1)
+      .maybeSingle();
+
+    if (verifiedMatch?.verified) {
+      return {
+        name,
+        data: {
+          url: parsed.toString(),
+          domain: host,
+          verdict: "Safe (Verified by Jomvera)",
+          riskScore: 0,
+          officialSource: verifiedMatch.source_name,
+          lastVerifiedAt: verifiedMatch.last_verified_at,
+          reasons: [
+            `Matches Jomvera's independently verified provider registry (${verifiedMatch.source_name}).`,
+            parsed.protocol === "https:"
+              ? "Uses encrypted HTTPS connection."
+              : "Warning: URL uses HTTP instead of HTTPS — switch to https://.",
+          ],
+        },
+        sources: [
+          ...sources,
+          {
+            title: `${verifiedMatch.source_name} (Verified Official Portal)`,
+            url: String(verifiedMatch.official_url),
+          },
+        ],
+        mediaCards,
+        images,
+      };
+    }
+
+    // 2. Heuristic checks on URL structure
+    if (parsed.protocol !== "https:") {
+      riskScore += 25;
+      reasons.push("Uses unencrypted HTTP instead of HTTPS.");
+    }
+    if (/\.(xyz|top|click|tk|ml|ga|cf|zip|mov|buzz|gq|work|icu)$/i.test(host)) {
+      riskScore += 35;
+      reasons.push(`Suspicious high-risk domain extension (.${host.split(".").pop()}).`);
+    }
+    if (/bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|shorturl/i.test(host)) {
+      riskScore += 25;
+      reasons.push("Uses a URL shortener that hides the real destination website.");
+    }
+    if (/(free|win|claim|bonus|urgent|mtn-?grant|govt-?relief|bursary-?pay|cash-?app)/i.test(parsed.href)) {
+      riskScore += 30;
+      reasons.push("URL contains classic scam/phishing keywords.");
+    }
+    if (/(blogspot\.|wordpress\.com|wixsite\.|sites\.google\.|netlify\.app|glitch\.me)/i.test(host)) {
+      riskScore += 20;
+      reasons.push("Hosted on a free blog/subdomain platform — legitimate scholarship bodies usually own their official domain.");
+    }
+
+    // 3. Safe live HTML snippet scan (strict 4.5s timeout, 40 KB cap)
+    let pageTitle = "";
+    try {
+      const res = await fetch(parsed.toString(), {
+        headers: { "User-Agent": "JomveraLinkGuard/1.0 (+https://jomvera.com)" },
+        redirect: "follow",
+        signal: AbortSignal.timeout(4500),
+      });
+      if (!res.ok) {
+        riskScore += 15;
+        reasons.push(`Website returned HTTP ${res.status} (could be expired, broken, or blocking bots).`);
+      }
+      const ctype = res.headers.get("content-type") || "";
+      if (ctype.includes("text/html")) {
+        const html = (await res.text()).slice(0, 40000);
+        const tMatch = html.match(/<title[^>]*>([^<]{1,120})<\/title>/i);
+        pageTitle = tMatch?.[1]?.replace(/\s+/g, " ").trim() || "";
+        const plain = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/gi, " ");
+        if (/(processing fee|pay\s+₦?\s?\d+|registration fee|bank transfer|send money|western union|whatsapp group to claim|share to \d+ (groups|friends))/i.test(plain)) {
+          riskScore += 45;
+          reasons.push("Page text mentions fees, transfers, or WhatsApp chain-sharing — classic scholarship scam red flags!");
+        }
+        if (/(@gmail\.com|@yahoo\.com|@hotmail\.com)/i.test(plain) && !/\.edu|\.gov|\.org/i.test(host)) {
+          riskScore += 15;
+          reasons.push("Uses a free personal email (Gmail/Yahoo) instead of an official domain email.");
+        }
+      }
+    } catch {
+      reasons.push("Could not reach the page directly (timed out or blocked). Verify manually on the sponsor's main site.");
+      riskScore += 10;
+    }
+
+    const clamped = Math.min(100, riskScore);
+    const verdict =
+      clamped >= 45
+        ? "High Risk — Likely Scam"
+        : clamped >= 20
+          ? "Be Careful — Verify Manually"
+          : "Looks Reasonable (Not Yet Verified by Jomvera)";
+
+    if (reasons.length === 0) {
+      reasons.push(
+        "No obvious scam keywords or suspicious extensions detected — still confirm the link directly on the official organization's website or social handle."
+      );
+    }
+
+    return {
+      name,
+      data: {
+        url: parsed.toString(),
+        domain: host,
+        pageTitle,
+        verdict,
+        riskScore: clamped,
+        reasons,
+        goldenRule: "Legitimate scholarships NEVER ask you to pay a processing fee or forward WhatsApp links to unlock awards.",
+      },
+      sources,
+      mediaCards,
+      images,
+    };
+  }
+
+  if (name === "calculate_cgpa_target") {
+    const current = Number(args.current_cgpa);
+    const completed = Number(args.completed_units_or_semesters);
+    const remaining = Number(args.remaining_units_or_semesters);
+    const target = Number(args.target_cgpa);
+    const scale = Number(args.scale) === 4 ? 4.0 : 5.0;
+
+    if (
+      !Number.isFinite(current) ||
+      !Number.isFinite(completed) ||
+      !Number.isFinite(remaining) ||
+      !Number.isFinite(target) ||
+      completed <= 0 ||
+      remaining <= 0 ||
+      current < 0 ||
+      current > scale ||
+      target <= 0 ||
+      target > scale
+    ) {
+      return {
+        name,
+        data: {
+          error: "Invalid CGPA numbers. Please confirm current CGPA, completed semesters/units, remaining semesters/units, target CGPA, and scale (5.0 or 4.0).",
+        },
+        sources,
+        mediaCards,
+        images,
+      };
+    }
+
+    const total = completed + remaining;
+    const requiredPoints = target * total - current * completed;
+    const requiredGpa = requiredPoints / remaining;
+    const maxPossibleFinal = (current * completed + scale * remaining) / total;
+    const roundedRequired = Number(requiredGpa.toFixed(2));
+    const roundedMax = Number(maxPossibleFinal.toFixed(2));
+
+    let status: string;
+    if (requiredGpa <= current) {
+      status = "Comfortably Achievable (Already ahead of pace!)";
+    } else if (requiredGpa <= scale - 0.15) {
+      status = "Achievable with Focused Effort";
+    } else if (requiredGpa <= scale) {
+      status = "Very Tight — Requires Near-Perfect Grades";
+    } else {
+      status = "Mathematically Above Scale Maximum";
+    }
+
+    return {
+      name,
+      data: {
+        currentCgpa: current,
+        targetCgpa: target,
+        scale,
+        completed,
+        remaining,
+        requiredAverageGpa: roundedRequired,
+        maxPossibleFinalCgpa: roundedMax,
+        status,
+        note:
+          requiredGpa > scale
+            ? `Even with a perfect ${scale.toFixed(2)} in every remaining semester/unit, your highest possible CGPA is ${roundedMax.toFixed(2)}/${scale.toFixed(2)}.`
+            : `You need an average GPA of ${roundedRequired.toFixed(2)}/${scale.toFixed(2)} across your remaining ${remaining} semester(s)/unit(s) to hit ${target.toFixed(2)}.`,
       },
       sources,
       mediaCards,

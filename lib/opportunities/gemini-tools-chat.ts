@@ -66,6 +66,10 @@ export async function runGeminiToolChat(params: {
     "- If a scholarship isn't in Jomvera's verified database, say so honestly and advise checking official provider websites.",
     "- Never invent academic achievements, work history, or personal stories for a student.",
     "- You CAN show real pictures directly in chat using the `find_images` tool! Whenever the user asks for a picture, pic, photo, image, 'show me X', or 'what does X look like', ALWAYS call `find_images(query)` first — NEVER say you cannot send actual pictures.",
+    "- Whenever a user pastes a scholarship/grant/job link asking if it's real, safe, legit, or a scam, ALWAYS call `check_scam_link(url)` and clearly present the Safe / Be Careful / High Risk verdict and reasons.",
+    "- Whenever a user asks 'what GPA do I need', 'calculate my CGPA', or whether they can hit First Class / 2:1 / a cutoff, ALWAYS call `calculate_cgpa_target(...)` for exact math (never do GPA arithmetic in your head).",
+    "- Whenever a user asks for a study quiz, practice questions, or flashcards (from a topic or pasted lecture notes), respond cleanly with numbered quiz questions and offer to grade their answers (or reveal an answer key if requested).",
+    "- Whenever a user asks for a cold email, LinkedIn DM, or WhatsApp pitch to a company, professor, recruiter, or mentor, write a crisp, human, copy-ready outreach message without inventing fake achievements — use `[Insert ...]` placeholders for anything not provided.",
     "- Write warmly and clearly in light Markdown (short paragraphs, **bold** key details, `-` bullet lists, and clickable Markdown links like `[Official Portal](https://...)` whenever tools return an officialUrl).",
     params.systemHint || "",
   ]
@@ -222,6 +226,26 @@ export function shouldUseVerifiedDbTools(question: string): boolean {
   // Always invoke Vera's image tool when the user asks for a pic / photo / what something looks like
   if (
     /\b(pic|pics|picture|pictures|photo|photos|image|images|show me|look like|looks like|see what|view of|campus photo)\b/i.test(
+      q
+    )
+  ) {
+    return true;
+  }
+
+  // Always invoke Vera's scam checker when a link is pasted with safety/legit intent (or suspicious domain)
+  if (
+    /(https?:\/\/\S+|[a-z0-9-]+\.(xyz|top|click|tk|ml|ga|cf|buzz|icu|ng|org|edu|gov|com)\/\S*)/i.test(
+      question
+    ) &&
+    /\b(scam|fake|legit|real|safe|check|verify|trust|phish|fraud|suspicious)\b/i.test(q)
+  ) {
+    return true;
+  }
+
+  // Always invoke exact CGPA calculator math tool
+  if (
+    /\b(cgpa|gpa)\b/i.test(q) &&
+    /\b(need|calculate|calc|reach|hit|first class|2:1|second class|semester|units?|credits?|target|raise|boost)\b/i.test(
       q
     )
   ) {
