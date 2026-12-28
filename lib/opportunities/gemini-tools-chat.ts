@@ -174,6 +174,7 @@ export async function runGeminiToolChat(params: {
  */
 export function shouldUseVerifiedDbTools(question: string): boolean {
   const q = question.toLowerCase().trim();
+  // Skip casual greetings & small talk
   if (
     /^(hi+|hello+|hey+|yo+|sup+|good\s*(morning|afternoon|evening)|how\s+are\s+you|thanks?|thank\s+you|bye+)\b[!.,?\s]*$/.test(
       q
@@ -181,7 +182,33 @@ export function shouldUseVerifiedDbTools(question: string): boolean {
   ) {
     return false;
   }
-  return /\b(scholarship|grant|fellowship|bursary|funding|fully funded|partially funded|deadline|eligible|eligibility|qualify|cgpa|mtn|ptdf|nlng|shell|chevening|commonwealth|erasmus|daad|fulbright|mastercard|tef|tony elumelu|hult|my profile|my applications?|saved|bookmark|apply|verified)\b/i.test(
-    q
+
+  // Conceptual / definition questions ("What is a scholarship?", "Explain grants vs fellowships")
+  // should get a natural conversational answer — NOT dump database listings!
+  const asksForSpecificActionOrList =
+    /\b(available|list|show me|find|give me|open|active|current|latest|match|qualify|eligible|recommend|suggest|deadline|closing|apply|save|bookmark|my profile|my applications?|saved|cgpa)\b/.test(
+      q
+    );
+  const isConceptual =
+    !asksForSpecificActionOrList &&
+    /^(what\s+(is|are|'s|does)|define\b|meaning\s+of\b|explain\b|difference\s+between\b|how\s+does\s+(a|an|the)?\s*\w+\s+work|types?\s+of\b|why\s+(do|should|are|is)\b|tell\s+me\s+what\b|can\s+you\s+(define|explain)\b)/.test(
+      q
+    );
+  if (isConceptual) return false;
+
+  // Named providers or explicit listing/eligibility/profile/application requests use verified DB tools
+  if (
+    /\b(mtn|ptdf|nlng|shell|chevening|commonwealth|erasmus|daad|fulbright|mastercard|tef|tony elumelu|hult|my profile|my applications?|saved|bookmark|verified)\b/i.test(
+      q
+    )
+  ) {
+    return true;
+  }
+
+  return (
+    asksForSpecificActionOrList &&
+    /\b(scholarship|grant|fellowship|bursary|funding|fully funded|partially funded|deadline|eligible|eligibility|qualify|cgpa|apply|opportunity|opportunities)\b/i.test(
+      q
+    )
   );
 }

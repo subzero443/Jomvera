@@ -102,6 +102,36 @@ function buildTailoredAnswer(
       tip: "",
     };
   }
+
+  if (/^what\s+(is|are|'s)\s+(a\s+|an\s+)?scholarships?\b|define\s+scholarship|meaning\s+of\s+scholarship/.test(q)) {
+    return {
+      reply:
+        "A **scholarship** is financial aid awarded to a student to help pay for their education — such as tuition, accommodation, books, flights, or a monthly living stipend. Unlike a loan, **you don't have to pay a scholarship back**.\n\nScholarships are usually awarded based on:\n- **Academic merit** (strong grades / CGPA)\n- **Financial need** (supporting students who need funding help)\n- **Leadership, talent, or community impact** (e.g., Chevening, Mastercard Foundation)\n- **Specific courses or backgrounds** (e.g., STEM, engineering, women in tech, Nigerian public university students)\n\nWhenever you're ready, you can ask me to **\"find available scholarships\"** or check the **Verified Matches** tab to browse live opportunities you can actually apply for!",
+      heading: "",
+      bullets: [],
+      tip: "",
+    };
+  }
+
+  if (/^what\s+(is|are|'s)\s+(a\s+|an\s+)?(grant|fellowship|bursary)s?\b/.test(q)) {
+    const term = q.includes("fellowship")
+      ? "fellowship"
+      : q.includes("bursary")
+        ? "bursary"
+        : "grant";
+    const def =
+      term === "fellowship"
+        ? "A **fellowship** is a prestigious funded programme for graduates, researchers, or emerging leaders — usually combining tuition/stipend support with mentorship, training, and a strong global network (for example, Erasmus+ or Fulbright)."
+        : term === "bursary"
+          ? "A **bursary** is a non-repayable cash award typically given to help students cover tuition or living expenses based primarily on **financial need** (and sometimes local/state residency)."
+          : "A **grant** is non-repayable funding given for a specific purpose — such as university study, research, a community project, or launching a startup (like the Tony Elumelu Foundation seed grant).";
+    return {
+      reply: `${def}\n\nWant me to compare it with scholarships or show live verified options open right now? Just ask!`,
+      heading: "",
+      bullets: [],
+      tip: "",
+    };
+  }
   const country = profile?.country || "";
   const institution = profile?.institution || "";
   const level = profile?.academicLevel || "";

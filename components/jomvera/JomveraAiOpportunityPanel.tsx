@@ -425,8 +425,21 @@ const SHOWCASE_MTN_MATCH: AiOpportunityMatch = {
   ],
 };
 
+function isConceptualQuestion(question: string): boolean {
+  const q = question.toLowerCase().trim();
+  const asksToListOrFind =
+    /\b(available|list|show me|find|give me|open|active|current|latest|match|qualify|eligible|recommend|suggest|deadline|closing|apply|save|bookmark)\b/.test(
+      q
+    );
+  if (asksToListOrFind) return false;
+  return /^(what\s+(is|are|'s|does)|define\b|meaning\s+of\b|explain\b|difference\s+between\b|how\s+does\s+(a|an|the)?\s*\w+\s+work|types?\s+of\b|why\s+(do|should|are|is)\b|tell\s+me\s+what\b|can\s+you\s+(define|explain)\b)/.test(
+    q
+  );
+}
+
 function detectChatIntent(question: string): ChatIntent {
-  const q = question.toLowerCase();
+  const q = question.toLowerCase().trim();
+  if (isConceptualQuestion(q)) return "general";
   if (/\b(cv|resume|résumé)\b/.test(q)) return "cv";
   if (/(personal statement|statement of purpose|\bsop\b|motivation letter|essay)/.test(q)) return "sop";
   if (/(referee|recommendation letter|reference letter|recommendation)/.test(q)) return "referee";
@@ -436,6 +449,14 @@ function detectChatIntent(question: string): ChatIntent {
   if (/(abroad|study in|overseas|masters)/.test(q)) return "abroad";
   if (/(scholarship|grant|fellowship|funded|bursary)/.test(q)) return "scholarships";
   return "general";
+}
+
+function asksSpecificallyForListings(question: string): boolean {
+  const q = question.toLowerCase().trim();
+  if (isConceptualQuestion(q)) return false;
+  return /\b(find|show|list|give me|available|open|active|latest|current|recommend|suggest|match|qualify|eligible|options?|opportunities|deadlines?|closing|where can i apply|which\s+\w+\s+(are|can|do))\b/.test(
+    q
+  );
 }
 
 export default function JomveraAiOpportunityPanel({
@@ -988,11 +1009,12 @@ export default function JomveraAiOpportunityPanel({
     setStreamingText("");
     const intent = detectChatIntent(q);
     const wantsScholarshipCards =
-      intent === "scholarships" ||
-      intent === "eligibility" ||
-      intent === "abroad" ||
-      intent === "deadlines" ||
-      intent === "careers";
+      asksSpecificallyForListings(q) &&
+      (intent === "scholarships" ||
+        intent === "eligibility" ||
+        intent === "abroad" ||
+        intent === "deadlines" ||
+        intent === "careers");
     setStreamStep(
       wantsScholarshipCards
         ? "Checking verified scholarships..."
