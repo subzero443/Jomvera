@@ -47,34 +47,122 @@ export async function GET() {
 
   try {
     const { admin } = ctx;
-    const [oppsRes, reportsRes, appsCountRes, convsCountRes, docsCountRes, profilesCountRes] =
-      await Promise.all([
+    const [
+      oppsRes,
+      reportsRes,
+      appsRes,
+      savedCountRes,
+      convsCountRes,
+      docsCountRes,
+      profilesCountRes,
+    ] = await Promise.all([
+      admin
+        .from("opportunities")
+        .select("*")
+        .order("updated_at", { ascending: false })
+        .limit(120),
+      admin
+        .from("scholarship_reports")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(60),
+      admin
+        .from("scholarship_applications")
+        .select(
+          "id, user_id, opportunity_id, title, sponsor, status, progress_pct, deadline, deadline_at, submitted_at, source_url, updated_at"
+        )
+        .order("updated_at", { ascending: false })
+        .limit(150),
+      admin
+        .from("saved_scholarships")
+        .select("id", { count: "exact", head: true }),
+      admin
+        .from("ai_conversations")
+        .select("id", { count: "exact", head: true }),
+      admin
+        .from("application_documents")
+        .select("id", { count: "exact", head: true }),
+      admin
+        .from("student_profiles")
+        .select("user_id", { count: "exact", head: true }),
+    ]);
+
+    const appRows = appsRes.data || [];
+    const userIds = Array.from(
+      new Set(appRows.map((a) => String(a.user_id || "")).filter(Boolean))
+    );
+    const profilesMap = new Map<string, { handle: string; fullName: string }>();
+    if (userIds.length > 0) {
+      const [pubProfilesRes, studentProfsRes] = await Promise.all([
         admin
-          .from("opportunities")
-          .select("*")
-          .order("updated_at", { ascending: false })
-          .limit(120),
+          .from("profiles")
+          .select("id, handle, display_name")
+          .in("id", userIds),
         admin
-          .from("scholarship_reports")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(60),
-        admin.from("scholarship_applications").select("id", { count: "exact", head: true }),
-        admin.from("ai_conversations").select("id", { count: "exact", head: true }),
-        admin.from("application_documents").select("id", { count: "exact", head: true }),
-        admin.from("student_profiles").select("user_id", { count: "exact", head: true }),
+          .from("student_profiles")
+          .select("user_id, full_name")
+          .in("user_id", userIds),
       ]);
+      for (const p of pubProfilesRes.data || []) {
+        profilesMap.set(String(p.id), {
+          handle: String(p.handle || "member"),
+          fullName: String(p.display_name || p.handle || "Student"),
+        });
+      }
+      for (const sp of studentProfsRes.data || []) {
+        const key = String(sp.user_id);
+        const existing = profilesMap.get(key) || { handle: "member", fullName: "Student" };
+        if (sp.full_name) existing.fullName = String(sp.full_name);
+        profilesMap.set(key, existing);
+      }
+    }
+
+    const applicationsByStatus: Record<string, number> = {};
+    const targetCounts = new Map<string, number>();
+    const applications = appRows.map((a) => {
+      const st = String(a.status || "saved");
+      applicationsByStatus[st] = (applicationsByStatus[st] || 0) + 1;
+      const tTitle = String(a.title || "Scholarship");
+      targetCounts.set(tTitle, (targetCounts.get(tTitle) || 0) + 1);
+      const student = profilesMap.get(String(a.user_id));
+      return {
+        id: a.id,
+        opportunityId: a.opportunity_id,
+        title: a.title,
+        sponsor: a.sponsor || "",
+        status: st,
+        progressPct: Number(a.progress_pct || 0),
+        deadline: a.deadline || "Check portal",
+        submittedAt: a.submitted_at || null,
+        updatedAt: a.updated_at,
+        studentHandle: student?.handle || "member",
+        studentName: student?.fullName || "Student",
+      };
+    });
+
+    const topTargets = Array.from(targetCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([title, count]) => ({ title, count }));
 
     return NextResponse.json(
       {
         ok: true,
         scholarships: oppsRes.data || [],
         reports: reportsRes.data || [],
+        applications,
+        applicationsByStatus,
+        topTargets,
         stats: {
           totalScholarships: oppsRes.data?.length || 0,
           openScholarships: (oppsRes.data || []).filter((o) => o.status === "open" && !o.archived_at).length,
           openReports: (reportsRes.data || []).filter((r) => r.status === "open").length,
-          totalApplications: appsCountRes.count || 0,
+          totalApplications: appRows.length,
+          submittedApplications:
+            (applicationsByStatus.submitted || 0) +
+            (applicationsByStatus.interview || 0) +
+            (applicationsByStatus.awarded || 0),
+          savedScholarships: savedCountRes.count || 0,
           totalConversations: convsCountRes.count || 0,
           totalDocuments: docsCountRes.count || 0,
           totalStudentProfiles: profilesCountRes.count || 0,

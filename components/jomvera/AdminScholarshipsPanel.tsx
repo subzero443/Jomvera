@@ -41,20 +41,51 @@ interface AdminReportRow {
   created_at: string;
 }
 
+interface AdminApplicationRow {
+  id: string;
+  opportunityId: string;
+  title: string;
+  sponsor: string;
+  status: string;
+  progressPct: number;
+  deadline: string;
+  submittedAt: string | null;
+  updatedAt: string;
+  studentHandle: string;
+  studentName: string;
+}
+
 interface AdminScholarshipStats {
   totalScholarships: number;
   openScholarships: number;
   openReports: number;
   totalApplications: number;
+  submittedApplications?: number;
+  savedScholarships?: number;
   totalConversations: number;
   totalDocuments: number;
   totalStudentProfiles: number;
 }
 
+const APP_STATUS_BADGE: Record<string, string> = {
+  saved: "bg-neutral-700 text-neutral-200",
+  in_progress: "bg-amber-500/20 text-amber-300",
+  ready_to_submit: "bg-sky-500/20 text-sky-300",
+  submitted: "bg-emerald-500/20 text-emerald-300",
+  interview: "bg-violet-500/20 text-violet-300",
+  awarded: "bg-[#FCBC0C] text-neutral-950",
+  rejected: "bg-rose-500/20 text-rose-300",
+  withdrawn: "bg-neutral-800 text-neutral-400",
+};
+
 export default function AdminScholarshipsPanel() {
   const [scholarships, setScholarships] = useState<AdminScholarshipRow[]>([]);
   const [reports, setReports] = useState<AdminReportRow[]>([]);
+  const [applications, setApplications] = useState<AdminApplicationRow[]>([]);
+  const [topTargets, setTopTargets] = useState<Array<{ title: string; count: number }>>([]);
   const [stats, setStats] = useState<AdminScholarshipStats | null>(null);
+  const [panelTab, setPanelTab] = useState<"scholarships" | "applications" | "reports">("scholarships");
+  const [appStatusFilter, setAppStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
@@ -83,6 +114,8 @@ export default function AdminScholarshipsPanel() {
       if (data?.ok) {
         setScholarships(data.scholarships || []);
         setReports(data.reports || []);
+        setApplications(data.applications || []);
+        setTopTargets(data.topTargets || []);
         setStats(data.stats || null);
       }
     } catch {
@@ -101,6 +134,8 @@ export default function AdminScholarshipsPanel() {
         if (data?.ok) {
           setScholarships(data.scholarships || []);
           setReports(data.reports || []);
+          setApplications(data.applications || []);
+          setTopTargets(data.topTargets || []);
           setStats(data.stats || null);
         }
       })
@@ -273,10 +308,10 @@ export default function AdminScholarshipsPanel() {
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {[
             { label: "Open Verified", value: stats.openScholarships },
-            { label: "Open Reports", value: stats.openReports },
             { label: "Student Profiles", value: stats.totalStudentProfiles },
+            { label: "Saved Opps", value: stats.savedScholarships ?? 0 },
             { label: "Applications", value: stats.totalApplications },
-            { label: "AI Chats", value: stats.totalConversations },
+            { label: "Submitted / Won", value: stats.submittedApplications ?? 0 },
             { label: "Vault Docs", value: stats.totalDocuments },
           ].map((s) => (
             <div key={s.label} className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-3">
@@ -288,6 +323,30 @@ export default function AdminScholarshipsPanel() {
           ))}
         </div>
       )}
+
+      {/* Sub-navigation: Scholarships | Student Applications | Reports */}
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-b border-neutral-800 pb-3">
+        {(
+          [
+            { id: "scholarships", label: `Scholarships (${scholarships.length})` },
+            { id: "applications", label: `Student Applications (${applications.length})` },
+            { id: "reports", label: `Reports (${reports.filter((r) => r.status === "open").length})` },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setPanelTab(t.id)}
+            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+              panelTab === t.id
+                ? "bg-[#FCBC0C] text-neutral-950"
+                : "border border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-[#FCBC0C]"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
 
       {showAddForm && (
         <form
@@ -393,8 +452,91 @@ export default function AdminScholarshipsPanel() {
         </form>
       )}
 
+      {/* Student Applications Tracker Tab */}
+      {panelTab === "applications" && (
+        <div className="mt-4 space-y-3">
+          {topTargets.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                Most Tracked:
+              </span>
+              {topTargets.map((t) => (
+                <span
+                  key={t.title}
+                  className="rounded-full border border-neutral-700 bg-neutral-900 px-2.5 py-0.5 text-[10px] font-bold text-neutral-200"
+                >
+                  {t.title} ({t.count})
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-1.5">
+            {["all", "saved", "in_progress", "ready_to_submit", "submitted", "interview", "awarded"].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setAppStatusFilter(st)}
+                className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-bold capitalize transition ${
+                  appStatusFilter === st
+                    ? "bg-white text-neutral-950"
+                    : "border border-neutral-700 text-neutral-400 hover:text-white"
+                }`}
+              >
+                {st.replace(/_/g, " ")}
+              </button>
+            ))}
+          </div>
+
+          {applications.filter((a) => appStatusFilter === "all" || a.status === appStatusFilter).length === 0 ? (
+            <p className="py-6 text-center text-xs text-neutral-400">
+              No student scholarship applications match this filter yet.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {applications
+                .filter((a) => appStatusFilter === "all" || a.status === appStatusFilter)
+                .map((app) => (
+                  <div
+                    key={app.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-800 bg-neutral-900/60 px-3.5 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate font-extrabold text-white">{app.title}</p>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold capitalize ${
+                            APP_STATUS_BADGE[app.status] || "bg-neutral-700 text-neutral-200"
+                          }`}
+                        >
+                          {app.status.replace(/_/g, " ")}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-neutral-400">
+                        <span className="font-bold text-neutral-200">{app.studentName}</span> (@{app.studentHandle}) ·{" "}
+                        {app.progressPct}% checklist · Deadline: {app.deadline}
+                        {app.submittedAt
+                          ? ` · Submitted ${new Date(app.submittedAt).toLocaleDateString()}`
+                          : ""}
+                      </p>
+                    </div>
+                    <div className="w-24 shrink-0">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
+                        <div
+                          className="h-full rounded-full bg-[#FCBC0C]"
+                          style={{ width: `${app.progressPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Open User Reports */}
-      {reports.some((r) => r.status === "open") && (
+      {(panelTab === "reports" || (panelTab === "scholarships" && reports.some((r) => r.status === "open"))) && (
         <div className="mt-5 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3.5">
           <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-300">
             <Flag className="h-3.5 w-3.5" />
@@ -435,6 +577,7 @@ export default function AdminScholarshipsPanel() {
       )}
 
       {/* Scholarship Listing Table */}
+      {panelTab === "scholarships" && (
       <div className="mt-5 space-y-2">
         {loading ? (
           <p className="py-6 text-center text-xs text-neutral-400">Loading verified scholarships...</p>
@@ -511,6 +654,7 @@ export default function AdminScholarshipsPanel() {
           ))
         )}
       </div>
+      )}
     </section>
   );
 }
