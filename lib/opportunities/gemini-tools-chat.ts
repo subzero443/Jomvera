@@ -1,6 +1,7 @@
 import {
   executeAiTool,
   GEMINI_FUNCTION_DECLARATIONS,
+  type ToolMediaCard,
 } from "@/lib/opportunities/ai-tools";
 import type { ChatTurn, GroundedSource } from "@/lib/opportunities/gemini-client";
 
@@ -35,6 +36,7 @@ export interface ToolChatResult {
   reply: string;
   sources: GroundedSource[];
   toolsUsed: string[];
+  mediaCards: ToolMediaCard[];
   model: string;
 }
 
@@ -61,7 +63,7 @@ export async function runGeminiToolChat(params: {
     "- NEVER fabricate scholarship names, deadlines, CGPA cutoffs, awards, or official URLs. Always distinguish verified published criteria from AI advice.",
     "- If a scholarship isn't in Jomvera's verified database, say so honestly and advise checking official provider websites.",
     "- Never invent academic achievements, work history, or personal stories for a student.",
-    "- Write warmly and clearly in light Markdown (short paragraphs, **bold** key details, `-` bullet lists, official links when returned by tools).",
+    "- Write warmly and clearly in light Markdown (short paragraphs, **bold** key details, `-` bullet lists, and clickable Markdown links like `[Official Portal](https://...)` whenever tools return an officialUrl).",
     params.systemHint || "",
   ]
     .filter(Boolean)
@@ -88,7 +90,9 @@ export async function runGeminiToolChat(params: {
       }));
       const toolsUsed: string[] = [];
       const collectedSources: GroundedSource[] = [];
+      const collectedMediaCards: ToolMediaCard[] = [];
       const seenUrls = new Set<string>();
+      const seenCardTitles = new Set<string>();
 
       for (let round = 0; round < 3; round += 1) {
         const res = await fetch(
@@ -127,6 +131,7 @@ export async function runGeminiToolChat(params: {
               reply: text.slice(0, 6000),
               sources: collectedSources.slice(0, 8),
               toolsUsed,
+              mediaCards: collectedMediaCards.slice(0, 4),
               model,
             };
           }
@@ -149,6 +154,12 @@ export async function runGeminiToolChat(params: {
             if (src.url && !seenUrls.has(src.url)) {
               seenUrls.add(src.url);
               collectedSources.push(src);
+            }
+          }
+          for (const card of result.mediaCards || []) {
+            if (card.title && !seenCardTitles.has(card.title.toLowerCase())) {
+              seenCardTitles.add(card.title.toLowerCase());
+              collectedMediaCards.push(card);
             }
           }
           toolResponseParts.push({

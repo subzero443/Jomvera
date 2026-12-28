@@ -425,6 +425,16 @@ export async function POST(request: NextRequest) {
               sources: Array<{ title: string; url: string }>;
               grounded: boolean;
               toolsUsed?: string[];
+              mediaCards?: Array<{
+                slug?: string | null;
+                title: string;
+                sponsor: string;
+                reward: string;
+                deadline: string;
+                location: string;
+                officialUrl: string | null;
+                photoUrl: string;
+              }>;
             } | null = null;
 
             if (useTools) {
@@ -443,6 +453,7 @@ export async function POST(request: NextRequest) {
                   sources: toolRes.sources,
                   grounded: toolRes.sources.length > 0 || toolRes.toolsUsed.length > 0,
                   toolsUsed: toolRes.toolsUsed,
+                  mediaCards: toolRes.mediaCards,
                 };
               }
             }
@@ -472,6 +483,7 @@ export async function POST(request: NextRequest) {
                 grounded: Boolean(geminiAnswer?.grounded),
                 sources: geminiAnswer?.sources || [],
                 toolsUsed: geminiAnswer?.toolsUsed || [],
+                mediaCards: geminiAnswer?.mediaCards || [],
                 reply: answer.reply || "",
                 heading: answer.heading,
                 bullets: answer.bullets,
@@ -515,6 +527,7 @@ export async function POST(request: NextRequest) {
           sources: toolRes.sources,
           grounded: toolRes.sources.length > 0 || toolRes.toolsUsed.length > 0,
           toolsUsed: toolRes.toolsUsed,
+          mediaCards: toolRes.mediaCards,
         }
       : await generateGeminiAssistantAnswer({
           question,
@@ -535,6 +548,7 @@ export async function POST(request: NextRequest) {
         grounded: Boolean(geminiAnswer?.grounded),
         sources: geminiAnswer?.sources || [],
         toolsUsed: (geminiAnswer as { toolsUsed?: string[] } | null)?.toolsUsed || [],
+        mediaCards: (geminiAnswer as { mediaCards?: unknown[] } | null)?.mediaCards || [],
         reply: answer.reply || "",
         heading: answer.heading,
         bullets: answer.bullets,

@@ -4,6 +4,7 @@ import {
   mapDbRowToFullProfile,
   type FullStudentProfile,
 } from "@/lib/opportunities/student-profile";
+import { resolveScholarshipCardPhoto } from "@/lib/opportunities/scholarship-images";
 
 export const GEMINI_FUNCTION_DECLARATIONS = [
   {
@@ -89,10 +90,22 @@ export interface ToolExecutionContext {
   sessionHasProfile?: boolean;
 }
 
+export interface ToolMediaCard {
+  slug?: string | null;
+  title: string;
+  sponsor: string;
+  reward: string;
+  deadline: string;
+  location: string;
+  officialUrl: string | null;
+  photoUrl: string;
+}
+
 export interface ExecutedToolResult {
   name: string;
   data: Record<string, unknown>;
   sources: Array<{ title: string; url: string }>;
+  mediaCards: ToolMediaCard[];
 }
 
 export async function executeAiTool(
@@ -102,6 +115,7 @@ export async function executeAiTool(
 ): Promise<ExecutedToolResult> {
   const admin = createAdminClient();
   const sources: Array<{ title: string; url: string }> = [];
+  const mediaCards: ToolMediaCard[] = [];
 
   if (name === "search_verified_scholarships") {
     const query = String(args.query || "").trim().toLowerCase().slice(0, 100);
@@ -113,7 +127,7 @@ export async function executeAiTool(
     let dbQuery = admin
       .from("scholarships")
       .select(
-        "id, title, short_title, sponsor, reward, funding_type, location, deadline, deadline_at, external_url, source_name, verified_source, link_status, last_verified_at, min_cgpa_5, eligibility, tags, summary"
+        "id, slug, title, short_title, sponsor, reward, funding_type, location, deadline, deadline_at, external_url, source_name, verified_source, link_status, last_verified_at, min_cgpa_5, eligibility, tags, summary"
       )
       .eq("status", "open")
       .is("archived_at", null)
@@ -128,7 +142,7 @@ export async function executeAiTool(
 
     const { data, error } = await dbQuery;
     if (error) {
-      return { name, data: { error: error.message, results: [] }, sources };
+      return { name, data: { error: error.message, results: [] }, sources, mediaCards };
     }
 
     const matches = (data || [])
@@ -161,6 +175,21 @@ export async function executeAiTool(
           url: String(r.external_url),
         });
       }
+      mediaCards.push({
+        slug: r.slug ? String(r.slug) : null,
+        title: String(r.title),
+        sponsor: String(r.sponsor || ""),
+        reward: String(r.reward || ""),
+        deadline: String(r.deadline || "Check official portal"),
+        location: String(r.location || ""),
+        officialUrl: r.external_url ? String(r.external_url) : null,
+        photoUrl: resolveScholarshipCardPhoto({
+          slug: r.slug ? String(r.slug) : null,
+          title: String(r.title),
+          location: String(r.location || ""),
+          sponsor: String(r.sponsor || ""),
+        }),
+      });
       return {
         id: r.id,
         title: r.title,
@@ -186,6 +215,7 @@ export async function executeAiTool(
         results,
       },
       sources,
+      mediaCards,
     };
   }
 
@@ -198,6 +228,7 @@ export async function executeAiTool(
           note: "User is not signed in. Ask them to share their course, level, country, and CGPA in chat or sign in.",
         },
         sources,
+        mediaCards,
       };
     }
     const { data } = await admin
@@ -215,6 +246,7 @@ export async function executeAiTool(
           note: "No saved student profile yet. Invite the user to share their details in chat or complete the Profile tab.",
         },
         sources,
+        mediaCards,
       };
     }
     const p = mapDbRowToFullProfile(data);
@@ -227,13 +259,14 @@ export async function executeAiTool(
         profile: p,
       },
       sources,
+      mediaCards,
     };
   }
 
   if (name === "check_scholarship_eligibility") {
     const q = String(args.scholarship_query || "").trim().toLowerCase();
     if (!q) {
-      return { name, data: { error: "Provide a scholarship name or ID." }, sources };
+      return { name, data: { error: "Provide a scholarship name or ID." }, sources, mediaCards };
     }
 
     let profile: FullStudentProfile | null = null;
@@ -268,6 +301,7 @@ export async function executeAiTool(
           note: `No exact verified scholarship matching "${args.scholarship_query}" was found in Jomvera's database. Be honest and do not invent eligibility criteria.`,
         },
         sources,
+        mediaCards,
       };
     }
 
@@ -277,6 +311,21 @@ export async function executeAiTool(
         url: String(found.external_url),
       });
     }
+    mediaCards.push({
+      slug: found.slug ? String(found.slug) : null,
+      title: String(found.title),
+      sponsor: String(found.sponsor || ""),
+      reward: String(found.reward || ""),
+      deadline: String(found.deadline || "Check official portal"),
+      location: String(found.location || ""),
+      officialUrl: found.external_url ? String(found.external_url) : null,
+      photoUrl: resolveScholarshipCardPhoto({
+        slug: found.slug ? String(found.slug) : null,
+        title: String(found.title),
+        location: String(found.location || ""),
+        sponsor: String(found.sponsor || ""),
+      }),
+    });
 
     const assessment = assessStructuredEligibility({
       profile,
@@ -326,6 +375,7 @@ export async function executeAiTool(
         assessment,
       },
       sources,
+      mediaCards,
     };
   }
 
@@ -335,6 +385,7 @@ export async function executeAiTool(
         name,
         data: { authenticated: false, saved: [], applications: [] },
         sources,
+        mediaCards,
       };
     }
     const [savedRes, appsRes] = await Promise.all([
@@ -361,6 +412,7 @@ export async function executeAiTool(
         applications: appsRes.data || [],
       },
       sources,
+      mediaCards,
     };
   }
 
@@ -370,12 +422,13 @@ export async function executeAiTool(
         name,
         data: { saved: false, error: "Sign in to save scholarships." },
         sources,
+        mediaCards,
       };
     }
     const opportunityId = String(args.opportunity_id || "").trim().slice(0, 160);
     const title = String(args.title || "").trim().slice(0, 200);
     if (!opportunityId || !title) {
-      return { name, data: { saved: false, error: "Missing scholarship ID or title." }, sources };
+      return { name, data: { saved: false, error: "Missing scholarship ID or title." }, sources, mediaCards };
     }
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       opportunityId
@@ -396,8 +449,9 @@ export async function executeAiTool(
       name,
       data: error ? { saved: false, error: error.message } : { saved: true, title },
       sources,
+      mediaCards,
     };
   }
 
-  return { name, data: { error: `Unknown tool: ${name}` }, sources };
+  return { name, data: { error: `Unknown tool: ${name}` }, sources, mediaCards };
 }

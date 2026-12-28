@@ -127,6 +127,16 @@ type AssistantAnswer = {
   poweredBy?: "gemini" | "builtin";
   grounded?: boolean;
   sources?: Array<{ title: string; url: string }>;
+  mediaCards?: Array<{
+    slug?: string | null;
+    title: string;
+    sponsor: string;
+    reward: string;
+    deadline: string;
+    location: string;
+    officialUrl: string | null;
+    photoUrl: string;
+  }>;
 };
 
 type ChatIntent =
@@ -1127,6 +1137,9 @@ export default function JomveraAiOpportunityPanel({
       const sources = Array.isArray(data.sources)
         ? (data.sources as Array<{ title: string; url: string }>)
         : [];
+      const mediaCards = Array.isArray(data.mediaCards)
+        ? (data.mediaCards as NonNullable<AssistantAnswer["mediaCards"]>)
+        : [];
       const isOpportunityTopic =
         intent === "scholarships" ||
         intent === "eligibility" ||
@@ -1197,6 +1210,7 @@ export default function JomveraAiOpportunityPanel({
         poweredBy: data.poweredBy === "gemini" ? "gemini" : "builtin",
         grounded: Boolean(data.grounded),
         sources,
+        mediaCards,
       };
       const matchResult = await matchPromise;
       const attachedScholarships =
@@ -2185,6 +2199,76 @@ export default function JomveraAiOpportunityPanel({
                                   <ActIcon className="h-3.5 w-3.5" />
                                   <span>{act.label}</span>
                                 </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* Rich Visual Cards (real photo + sponsor logo + official link) when Vera cites verified scholarships */}
+                        {answer?.mediaCards && answer.mediaCards.length > 0 && (
+                          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            {answer.mediaCards.map((card) => {
+                              const cardVisual = resolveOpportunityVisual({
+                                mediaImage: card.photoUrl,
+                                title: card.title,
+                                sponsor: card.sponsor,
+                                sourceUrl: card.officialUrl,
+                              });
+                              return (
+                                <div
+                                  key={card.title}
+                                  className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xs dark:border-neutral-700 dark:bg-neutral-900"
+                                >
+                                  <div className="relative h-28 w-full overflow-hidden bg-neutral-100">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={card.photoUrl}
+                                      alt={card.title}
+                                      loading="lazy"
+                                      decoding="async"
+                                      onError={(e) => {
+                                        const img = e.currentTarget;
+                                        if (!img.src.endsWith("/images/students-reading-together.jpg")) {
+                                          img.src = "/images/students-reading-together.jpg";
+                                        }
+                                      }}
+                                      className="h-full w-full object-cover"
+                                    />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+                                    <div className="absolute inset-x-2.5 bottom-2 flex items-center gap-2 text-white">
+                                      <OpportunityLogoTile
+                                        visual={cardVisual}
+                                        alt={card.sponsor}
+                                        size="sm"
+                                        className="h-7 w-7 rounded-lg border-white/70 bg-white p-0.5"
+                                      />
+                                      <p className="line-clamp-1 text-[11px] font-black drop-shadow-xs">
+                                        {card.title}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-[10.5px]">
+                                    <div className="min-w-0">
+                                      <p className="truncate font-bold text-neutral-900 dark:text-white">
+                                        {card.reward || card.sponsor}
+                                      </p>
+                                      <p className="truncate text-[10px] text-neutral-500">
+                                        {card.deadline}
+                                      </p>
+                                    </div>
+                                    {card.officialUrl && (
+                                      <a
+                                        href={card.officialUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-neutral-950 px-2.5 py-1 text-[10px] font-extrabold text-[#FCBC0C] hover:bg-neutral-800"
+                                      >
+                                        <span>Open</span>
+                                        <ExternalLink className="h-2.5 w-2.5" />
+                                      </a>
+                                    )}
+                                  </div>
+                                </div>
                               );
                             })}
                           </div>
