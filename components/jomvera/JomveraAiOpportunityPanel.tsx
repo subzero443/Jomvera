@@ -138,6 +138,11 @@ type AssistantAnswer = {
     officialUrl: string | null;
     photoUrl: string;
   }>;
+  images?: Array<{
+    title: string;
+    imageUrl: string;
+    pageUrl: string;
+  }>;
 };
 
 type ChatIntent =
@@ -1158,6 +1163,9 @@ export default function JomveraAiOpportunityPanel({
       const mediaCards = Array.isArray(data.mediaCards)
         ? (data.mediaCards as NonNullable<AssistantAnswer["mediaCards"]>)
         : [];
+      const images = Array.isArray(data.images)
+        ? (data.images as NonNullable<AssistantAnswer["images"]>)
+        : [];
       const isOpportunityTopic =
         intent === "scholarships" ||
         intent === "eligibility" ||
@@ -1229,6 +1237,7 @@ export default function JomveraAiOpportunityPanel({
         grounded: Boolean(data.grounded),
         sources,
         mediaCards,
+        images,
       };
       const matchResult = await matchPromise;
       const attachedScholarships =
@@ -2219,6 +2228,38 @@ export default function JomveraAiOpportunityPanel({
                                 </button>
                               );
                             })}
+                          </div>
+                        )}
+
+                        {/* Real Web Photographs when Vera fetches pictures of places, campuses, landmarks, or anything requested */}
+                        {answer?.images && answer.images.length > 0 && (
+                          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            {answer.images.map((img) => (
+                              <a
+                                key={img.imageUrl}
+                                href={img.pageUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="group block overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 shadow-2xs transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900"
+                              >
+                                <div className="relative h-40 w-full overflow-hidden">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={img.imageUrl}
+                                    alt={img.title}
+                                    loading="lazy"
+                                    decoding="async"
+                                    referrerPolicy="no-referrer"
+                                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                  />
+                                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-2.5 py-2">
+                                    <p className="line-clamp-1 text-[10.5px] font-bold text-white drop-shadow-xs">
+                                      {img.title}
+                                    </p>
+                                  </div>
+                                </div>
+                              </a>
+                            ))}
                           </div>
                         )}
 

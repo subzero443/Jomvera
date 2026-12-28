@@ -68,6 +68,25 @@ export const GEMINI_FUNCTION_DECLARATIONS = [
     },
   },
   {
+    name: "find_images",
+    description:
+      "Fetch real high-resolution photographs (universities, campuses, cities, landmarks, countries, people, science, objects) to display directly inside the chat. ALWAYS call this whenever the user asks for a picture, photo, image, 'show me', or 'what does X look like'. NEVER say you cannot send pictures.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Clear Wikipedia search term, e.g. 'Trent University', 'University of Oxford', 'Lagos skyline', 'Eiffel Tower'.",
+        },
+        limit: {
+          type: "integer",
+          description: "Number of photos to return (1-4).",
+        },
+      },
+      required: ["query"],
+    },
+  },
+  {
     name: "save_scholarship",
     description:
       "Bookmark a verified scholarship into the authenticated student's Saved Scholarships list when the user explicitly asks to save or bookmark it.",
@@ -101,11 +120,18 @@ export interface ToolMediaCard {
   photoUrl: string;
 }
 
+export interface ToolImageResult {
+  title: string;
+  imageUrl: string;
+  pageUrl: string;
+}
+
 export interface ExecutedToolResult {
   name: string;
   data: Record<string, unknown>;
   sources: Array<{ title: string; url: string }>;
   mediaCards: ToolMediaCard[];
+  images: ToolImageResult[];
 }
 
 export async function executeAiTool(
@@ -116,6 +142,7 @@ export async function executeAiTool(
   const admin = createAdminClient();
   const sources: Array<{ title: string; url: string }> = [];
   const mediaCards: ToolMediaCard[] = [];
+  const images: ToolImageResult[] = [];
 
   if (name === "search_verified_scholarships") {
     const query = String(args.query || "").trim().toLowerCase().slice(0, 100);
@@ -142,7 +169,7 @@ export async function executeAiTool(
 
     const { data, error } = await dbQuery;
     if (error) {
-      return { name, data: { error: error.message, results: [] }, sources, mediaCards };
+      return { name, data: { error: error.message, results: [] }, sources, mediaCards, images };
     }
 
     const matches = (data || [])
@@ -216,6 +243,7 @@ export async function executeAiTool(
       },
       sources,
       mediaCards,
+      images,
     };
   }
 
@@ -229,6 +257,7 @@ export async function executeAiTool(
         },
         sources,
         mediaCards,
+        images,
       };
     }
     const { data } = await admin
@@ -247,6 +276,7 @@ export async function executeAiTool(
         },
         sources,
         mediaCards,
+        images,
       };
     }
     const p = mapDbRowToFullProfile(data);
@@ -260,13 +290,14 @@ export async function executeAiTool(
       },
       sources,
       mediaCards,
+      images,
     };
   }
 
   if (name === "check_scholarship_eligibility") {
     const q = String(args.scholarship_query || "").trim().toLowerCase();
     if (!q) {
-      return { name, data: { error: "Provide a scholarship name or ID." }, sources, mediaCards };
+      return { name, data: { error: "Provide a scholarship name or ID." }, sources, mediaCards, images };
     }
 
     let profile: FullStudentProfile | null = null;
@@ -302,6 +333,7 @@ export async function executeAiTool(
         },
         sources,
         mediaCards,
+        images,
       };
     }
 
@@ -376,6 +408,7 @@ export async function executeAiTool(
       },
       sources,
       mediaCards,
+      images,
     };
   }
 
@@ -386,6 +419,7 @@ export async function executeAiTool(
         data: { authenticated: false, saved: [], applications: [] },
         sources,
         mediaCards,
+        images,
       };
     }
     const [savedRes, appsRes] = await Promise.all([
@@ -413,6 +447,98 @@ export async function executeAiTool(
       },
       sources,
       mediaCards,
+      images,
+    };
+  }
+
+  if (name === "find_images") {
+    const query = String(args.query || "").trim().slice(0, 120);
+    const limit = Math.min(4, Math.max(1, Number(args.limit || 4)));
+    if (!query) {
+      return { name, data: { count: 0, images: [] }, sources, mediaCards, images };
+    }
+
+    try {
+      const ua = "JomveraVera/1.0 (https://jomvera.com; marvinsdev401@gmail.com)";
+      const searchRes = await fetch(
+        `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=3&format=json`,
+        { headers: { "User-Agent": ua }, signal: AbortSignal.timeout(5500) }
+      );
+      const searchData = (await searchRes.json()) as {
+        query?: { search?: Array<{ title?: string }> };
+      };
+      const topTitle = searchData.query?.search?.[0]?.title;
+      if (topTitle) {
+        const imgRes = await fetch(
+          `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(topTitle)}&generator=images&gimlimit=18&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=960&format=json`,
+          { headers: { "User-Agent": ua }, signal: AbortSignal.timeout(5500) }
+        );
+        const imgData = (await imgRes.json()) as {
+          query?: {
+            pages?: Record<
+              string,
+              {
+                title?: string;
+                imageinfo?: Array<{
+                  url?: string;
+                  thumburl?: string;
+                  descriptionurl?: string;
+                  mime?: string;
+                  width?: number;
+                  height?: number;
+                }>;
+              }
+            >;
+          };
+        };
+
+        const found = Object.values(imgData.query?.pages || {})
+          .map((p) => {
+            const info = p.imageinfo?.[0];
+            if (!info) return null;
+            if (!/^image\/(jpeg|png|webp)$/i.test(info.mime || "")) return null;
+            if ((info.width || 0) < 400 || (info.height || 0) < 250) return null;
+            const rawTitle = String(p.title || "");
+            if (/logo|icon|seal|crest|flag|coat_of_arms|map|wordmark|signature|locator|commons-logo|wiki|ambox/i.test(rawTitle)) {
+              return null;
+            }
+            const imgUrl = info.thumburl || info.url;
+            if (!imgUrl) return null;
+            return {
+              title: rawTitle
+                .replace(/^File:/i, "")
+                .replace(/\.[a-z]+$/i, "")
+                .replace(/_/g, " ")
+                .trim()
+                .slice(0, 72),
+              imageUrl: imgUrl,
+              pageUrl: info.descriptionurl || imgUrl,
+            };
+          })
+          .filter((x): x is ToolImageResult => x !== null)
+          .slice(0, limit);
+
+        for (const item of found) {
+          images.push(item);
+        }
+      }
+    } catch {
+      // Fail gracefully without crashing chat
+    }
+
+    return {
+      name,
+      data: {
+        count: images.length,
+        note:
+          images.length > 0
+            ? `Real photographs for "${query}" are now displayed directly in the chat above/below your message. Briefly describe them warmly!`
+            : `No freely licensed photo was found for "${query}". Describe it vividly and share a Google Images search suggestion.`,
+        images,
+      },
+      sources,
+      mediaCards,
+      images,
     };
   }
 
@@ -423,12 +549,13 @@ export async function executeAiTool(
         data: { saved: false, error: "Sign in to save scholarships." },
         sources,
         mediaCards,
+        images,
       };
     }
     const opportunityId = String(args.opportunity_id || "").trim().slice(0, 160);
     const title = String(args.title || "").trim().slice(0, 200);
     if (!opportunityId || !title) {
-      return { name, data: { saved: false, error: "Missing scholarship ID or title." }, sources, mediaCards };
+      return { name, data: { saved: false, error: "Missing scholarship ID or title." }, sources, mediaCards, images };
     }
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       opportunityId
@@ -450,8 +577,9 @@ export async function executeAiTool(
       data: error ? { saved: false, error: error.message } : { saved: true, title },
       sources,
       mediaCards,
+      images,
     };
   }
 
-  return { name, data: { error: `Unknown tool: ${name}` }, sources, mediaCards };
+  return { name, data: { error: `Unknown tool: ${name}` }, sources, mediaCards, images };
 }

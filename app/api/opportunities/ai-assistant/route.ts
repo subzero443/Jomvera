@@ -435,6 +435,11 @@ export async function POST(request: NextRequest) {
                 officialUrl: string | null;
                 photoUrl: string;
               }>;
+              images?: Array<{
+                title: string;
+                imageUrl: string;
+                pageUrl: string;
+              }>;
             } | null = null;
 
             if (useTools) {
@@ -454,6 +459,7 @@ export async function POST(request: NextRequest) {
                   grounded: toolRes.sources.length > 0 || toolRes.toolsUsed.length > 0,
                   toolsUsed: toolRes.toolsUsed,
                   mediaCards: toolRes.mediaCards,
+                  images: toolRes.images,
                 };
               }
             }
@@ -484,6 +490,7 @@ export async function POST(request: NextRequest) {
                 sources: geminiAnswer?.sources || [],
                 toolsUsed: geminiAnswer?.toolsUsed || [],
                 mediaCards: geminiAnswer?.mediaCards || [],
+                images: geminiAnswer?.images || [],
                 reply: answer.reply || "",
                 heading: answer.heading,
                 bullets: answer.bullets,
@@ -528,6 +535,7 @@ export async function POST(request: NextRequest) {
           grounded: toolRes.sources.length > 0 || toolRes.toolsUsed.length > 0,
           toolsUsed: toolRes.toolsUsed,
           mediaCards: toolRes.mediaCards,
+          images: toolRes.images,
         }
       : await generateGeminiAssistantAnswer({
           question,
@@ -549,6 +557,7 @@ export async function POST(request: NextRequest) {
         sources: geminiAnswer?.sources || [],
         toolsUsed: (geminiAnswer as { toolsUsed?: string[] } | null)?.toolsUsed || [],
         mediaCards: (geminiAnswer as { mediaCards?: unknown[] } | null)?.mediaCards || [],
+        images: (geminiAnswer as { images?: unknown[] } | null)?.images || [],
         reply: answer.reply || "",
         heading: answer.heading,
         bullets: answer.bullets,

@@ -1,6 +1,7 @@
 import {
   executeAiTool,
   GEMINI_FUNCTION_DECLARATIONS,
+  type ToolImageResult,
   type ToolMediaCard,
 } from "@/lib/opportunities/ai-tools";
 import type { ChatTurn, GroundedSource } from "@/lib/opportunities/gemini-client";
@@ -37,6 +38,7 @@ export interface ToolChatResult {
   sources: GroundedSource[];
   toolsUsed: string[];
   mediaCards: ToolMediaCard[];
+  images: ToolImageResult[];
   model: string;
 }
 
@@ -63,6 +65,7 @@ export async function runGeminiToolChat(params: {
     "- NEVER fabricate scholarship names, deadlines, CGPA cutoffs, awards, or official URLs. Always distinguish verified published criteria from AI advice.",
     "- If a scholarship isn't in Jomvera's verified database, say so honestly and advise checking official provider websites.",
     "- Never invent academic achievements, work history, or personal stories for a student.",
+    "- You CAN show real pictures directly in chat using the `find_images` tool! Whenever the user asks for a picture, pic, photo, image, 'show me X', or 'what does X look like', ALWAYS call `find_images(query)` first — NEVER say you cannot send actual pictures.",
     "- Write warmly and clearly in light Markdown (short paragraphs, **bold** key details, `-` bullet lists, and clickable Markdown links like `[Official Portal](https://...)` whenever tools return an officialUrl).",
     params.systemHint || "",
   ]
@@ -91,8 +94,10 @@ export async function runGeminiToolChat(params: {
       const toolsUsed: string[] = [];
       const collectedSources: GroundedSource[] = [];
       const collectedMediaCards: ToolMediaCard[] = [];
+      const collectedImages: ToolImageResult[] = [];
       const seenUrls = new Set<string>();
       const seenCardTitles = new Set<string>();
+      const seenImageUrls = new Set<string>();
 
       for (let round = 0; round < 3; round += 1) {
         const res = await fetch(
@@ -132,6 +137,7 @@ export async function runGeminiToolChat(params: {
               sources: collectedSources.slice(0, 8),
               toolsUsed,
               mediaCards: collectedMediaCards.slice(0, 4),
+              images: collectedImages.slice(0, 4),
               model,
             };
           }
@@ -160,6 +166,12 @@ export async function runGeminiToolChat(params: {
             if (card.title && !seenCardTitles.has(card.title.toLowerCase())) {
               seenCardTitles.add(card.title.toLowerCase());
               collectedMediaCards.push(card);
+            }
+          }
+          for (const img of result.images || []) {
+            if (img.imageUrl && !seenImageUrls.has(img.imageUrl)) {
+              seenImageUrls.add(img.imageUrl);
+              collectedImages.push(img);
             }
           }
           toolResponseParts.push({
@@ -206,6 +218,15 @@ export function shouldUseVerifiedDbTools(question: string): boolean {
       q
     );
   if (isConceptual) return false;
+
+  // Always invoke Vera's image tool when the user asks for a pic / photo / what something looks like
+  if (
+    /\b(pic|pics|picture|pictures|photo|photos|image|images|show me|look like|looks like|see what|view of|campus photo)\b/i.test(
+      q
+    )
+  ) {
+    return true;
+  }
 
   // Named providers or explicit listing/eligibility/profile/application requests use verified DB tools
   if (
