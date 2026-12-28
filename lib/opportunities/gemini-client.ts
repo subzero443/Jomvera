@@ -13,11 +13,15 @@ function getGeminiApiKey(): string {
 function getCandidateModels(): string[] {
   const custom = (process.env.GEMINI_MODEL || "").trim();
   const defaults = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.8-flash",
   ];
   return custom ? [custom, ...defaults.filter((m) => m !== custom)] : defaults;
+}
+
+function isSearchGroundingEnabled(): boolean {
+  return process.env.GEMINI_ENABLE_SEARCH_GROUNDING === "1";
 }
 
 export interface GroundedSource {
@@ -426,46 +430,53 @@ export async function generateGeminiAssistantAnswer(params: {
   const systemText = buildConversationalSystemPrompt(params);
   const contents = buildGeminiTurns(params.question, params.history);
 
-  for (const model of getCandidateModels()) {
-    try {
-      const response = await fetch(
-        `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey,
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemText }] },
-            contents,
-            tools: [{ google_search: {} }],
-            generationConfig: { temperature: 0.72, maxOutputTokens: 1600 },
-          }),
-          signal: AbortSignal.timeout(22000),
-          cache: "no-store",
+  const trySearchModes = isSearchGroundingEnabled() ? [true, false] : [false];
+
+  for (const useSearch of trySearchModes) {
+    for (const model of getCandidateModels()) {
+      try {
+        const body: Record<string, unknown> = {
+          systemInstruction: { parts: [{ text: systemText }] },
+          contents,
+          generationConfig: { temperature: 0.72, maxOutputTokens: 1600 },
+        };
+        if (useSearch) {
+          body.tools = [{ google_search: {} }];
         }
-      );
-      if (!response.ok) continue;
-      const payload = (await response.json()) as GeminiPayload;
-      const text = (
-        payload.candidates?.[0]?.content?.parts
-          ?.map((p) => p.text || "")
-          .join("") || ""
-      ).trim();
-      if (!text) continue;
-      const sources = extractGroundedSources(payload);
-      return {
-        reply: text.slice(0, 6000),
-        heading: "",
-        bullets: [],
-        tip: "",
-        sources,
-        grounded: sources.length > 0,
-        model,
-      };
-    } catch {
-      continue;
+        const response = await fetch(
+          `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+            },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(22000),
+            cache: "no-store",
+          }
+        );
+        if (!response.ok) continue;
+        const payload = (await response.json()) as GeminiPayload;
+        const text = (
+          payload.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || "")
+            .join("") || ""
+        ).trim();
+        if (!text) continue;
+        const sources = extractGroundedSources(payload);
+        return {
+          reply: text.slice(0, 6000),
+          heading: "",
+          bullets: [],
+          tip: "",
+          sources,
+          grounded: sources.length > 0,
+          model,
+        };
+      } catch {
+        continue;
+      }
     }
   }
   return null;
@@ -500,83 +511,90 @@ export async function streamGeminiAssistantResponse(
   const systemText = buildConversationalSystemPrompt(params);
   const contents = buildGeminiTurns(params.question, params.history);
 
-  for (const model of getCandidateModels()) {
-    try {
-      const response = await fetch(
-        `${GEMINI_API_BASE}/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey,
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemText }] },
-            contents,
-            tools: [{ google_search: {} }],
-            generationConfig: { temperature: 0.72, maxOutputTokens: 1600 },
-          }),
-          signal: AbortSignal.timeout(28000),
-          cache: "no-store",
+  const trySearchModes = isSearchGroundingEnabled() ? [true, false] : [false];
+
+  for (const useSearch of trySearchModes) {
+    for (const model of getCandidateModels()) {
+      try {
+        const body: Record<string, unknown> = {
+          systemInstruction: { parts: [{ text: systemText }] },
+          contents,
+          generationConfig: { temperature: 0.72, maxOutputTokens: 1600 },
+        };
+        if (useSearch) {
+          body.tools = [{ google_search: {} }];
         }
-      );
+        const response = await fetch(
+          `${GEMINI_API_BASE}/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+            },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(28000),
+            cache: "no-store",
+          }
+        );
 
-      if (!response.ok || !response.body) {
-        continue;
-      }
+        if (!response.ok || !response.body) {
+          continue;
+        }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let sseBuffer = "";
-      let fullText = "";
-      let lastSources: GroundedSource[] = [];
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let sseBuffer = "";
+        let fullText = "";
+        let lastSources: GroundedSource[] = [];
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        sseBuffer += decoder.decode(value, { stream: true });
-        const events = sseBuffer.split(/\r?\n\r?\n/);
-        sseBuffer = events.pop() || "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          sseBuffer += decoder.decode(value, { stream: true });
+          const events = sseBuffer.split(/\r?\n\r?\n/);
+          sseBuffer = events.pop() || "";
 
-        for (const event of events) {
-          for (const line of event.split(/\r?\n/)) {
-            if (!line.startsWith("data:")) continue;
-            const jsonStr = line.slice(5).trim();
-            if (!jsonStr || jsonStr === "[DONE]") continue;
-            try {
-              const payload = JSON.parse(jsonStr) as GeminiPayload;
-              const chunkText = payload.candidates?.[0]?.content?.parts
-                ?.map((p) => p.text || "")
-                .join("");
-              if (chunkText) {
-                fullText += chunkText;
-                onChunk(chunkText);
+          for (const event of events) {
+            for (const line of event.split(/\r?\n/)) {
+              if (!line.startsWith("data:")) continue;
+              const jsonStr = line.slice(5).trim();
+              if (!jsonStr || jsonStr === "[DONE]") continue;
+              try {
+                const payload = JSON.parse(jsonStr) as GeminiPayload;
+                const chunkText = payload.candidates?.[0]?.content?.parts
+                  ?.map((p) => p.text || "")
+                  .join("");
+                if (chunkText) {
+                  fullText += chunkText;
+                  onChunk(chunkText);
+                }
+                const srcs = extractGroundedSources(payload);
+                if (srcs.length > 0) {
+                  lastSources = srcs;
+                }
+              } catch {
+                // Ignore partial SSE chunk
               }
-              const srcs = extractGroundedSources(payload);
-              if (srcs.length > 0) {
-                lastSources = srcs;
-              }
-            } catch {
-              // Ignore partial SSE chunk
             }
           }
         }
-      }
 
-      const trimmed = fullText.trim();
-      if (trimmed) {
-        return {
-          reply: trimmed.slice(0, 6000),
-          heading: "",
-          bullets: [],
-          tip: "",
-          sources: lastSources,
-          grounded: lastSources.length > 0,
-          model,
-        };
+        const trimmed = fullText.trim();
+        if (trimmed) {
+          return {
+            reply: trimmed.slice(0, 6000),
+            heading: "",
+            bullets: [],
+            tip: "",
+            sources: lastSources,
+            grounded: lastSources.length > 0,
+            model,
+          };
+        }
+      } catch {
+        continue;
       }
-    } catch {
-      continue;
     }
   }
 

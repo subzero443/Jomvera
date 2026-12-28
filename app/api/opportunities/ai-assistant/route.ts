@@ -235,29 +235,40 @@ function buildTailoredAnswer(
     };
   }
 
-  const qualPoints = [
-    profile && (course || level || cgpaText || institution)
-      ? `Academic standing: As a ${profileLine}${cgpaText ? ` with a ${cgpaText} CGPA` : ""}${institutionPhrase}, you fit the core academic profile sought by ${oppTitle}.`
-      : `Share your course, level, school, and CGPA right here in chat and I'll check exactly how well you qualify for ${oppTitle}.`,
-    country
-      ? `Nationality & location: Your ${country} profile qualifies for both local national awards and pan-African/international scholarships open to ${country} applicants.`
-      : `Nationality & eligibility: Most awards filter by nationality, degree level, and minimum CGPA — tell me yours anytime and I'll narrow them down.`,
-    `Interest & goal alignment: Connecting your application to ${interests} strengthens your fit for merit scholarships, grants, fellowships, and innovation programmes.`,
-  ];
+  // Only show eligibility bullets when the user actually asked about qualifying/matching
+  if (/(qualify|eligib|match|chance|fit for)/i.test(q)) {
+    const qualPoints = [
+      profile && (course || level || cgpaText || institution)
+        ? `Academic standing: As a ${profileLine}${cgpaText ? ` with a ${cgpaText} CGPA` : ""}${institutionPhrase}, you fit the core academic profile sought by ${oppTitle}.`
+        : `Share your course, level, school, and CGPA right here in chat and I'll check exactly how well you qualify for ${oppTitle}.`,
+      country
+        ? `Nationality & location: Your ${country} profile qualifies for both local national awards and pan-African/international scholarships open to ${country} applicants.`
+        : `Nationality & eligibility: Most awards filter by nationality, degree level, and minimum CGPA — tell me yours anytime and I'll narrow them down.`,
+      `Interest & goal alignment: Connecting your application to ${interests} strengthens your fit for merit scholarships, grants, fellowships, and innovation programmes.`,
+    ];
 
-  if (opp?.eligibility && opp.eligibility.length > 0) {
-    qualPoints.push(
-      `Provider eligibility highlights: ${opp.eligibility.slice(0, 3).join(" · ")}.`
-    );
-  }
-  if (opp?.reward) {
-    qualPoints.push(`Benefits & coverage: ${opp.reward}.`);
+    if (opp?.eligibility && opp.eligibility.length > 0) {
+      qualPoints.push(
+        `Provider eligibility highlights: ${opp.eligibility.slice(0, 3).join(" · ")}.`
+      );
+    }
+    if (opp?.reward) {
+      qualPoints.push(`Benefits & coverage: ${opp.reward}.`);
+    }
+
+    return {
+      heading: `Why you may qualify for ${oppTitle}${opp?.matchScore ? ` (${opp.matchScore}% match)` : ""}`,
+      bullets: qualPoints,
+      tip: `Stand out by pairing your ${cgpaText ? `${cgpaText} record` : "achievements"} with measurable impact stories linked directly to ${oppTitle}.`,
+    };
   }
 
+  // Friendly natural conversational fallback — never dump eligibility bullets on unrelated chat
   return {
-    heading: `Why you may qualify for ${oppTitle}${opp?.matchScore ? ` (${opp.matchScore}% match)` : ""}`,
-    bullets: qualPoints,
-    tip: `Stand out by pairing your ${cgpaText ? `${cgpaText} record` : "achievements"} with measurable impact stories (campus projects, leadership, or entrepreneurship initiatives) linked directly to ${oppTitle}.`,
+    reply: `I'm having a quick connection hiccup reaching my AI brain right now — try sending **"${question.slice(0, 80)}"** again in a moment! In the meantime, you can also browse live awards in the **Verified Matches** tab or ask me to check a scholarship.`,
+    heading: "",
+    bullets: [],
+    tip: "",
   };
 }
 
