@@ -450,7 +450,7 @@ export function resolveOfficialSiteUrl(params: {
 const CATEGORY_FALLBACK_IMAGES: Record<PillarOneCategoryId, string> = {
   scholarships: "/images/students-reading-together.jpg",
   grants_fellowships:
-    "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=85",
+    "https://images.unsplash.com/photo-1580537659466-0a9bfa916a54?auto=format&fit=crop&w=1200&q=85",
   internships_graduate:
     "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=85",
   entrepreneurship_startups:
@@ -631,7 +631,7 @@ export function resolveOpportunityImage(params: {
   }
   const titleLower = (params.title || "").toLowerCase();
   if (/canada|uk|chevening|commonwealth|erasmus|exchange|abroad/.test(titleLower)) {
-    return "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=85";
+    return "https://images.unsplash.com/photo-1580537659466-0a9bfa916a54?auto=format&fit=crop&w=1200&q=85";
   }
   if (/mtn|nigeria|undergraduate|planning|urban/.test(titleLower)) {
     return "/images/students-reading-together.jpg";

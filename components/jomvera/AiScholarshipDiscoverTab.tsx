@@ -14,9 +14,13 @@ import {
   Loader2,
   FileText,
 } from "lucide-react";
+import { OpportunityLogoTile } from "@/components/jomvera/OpportunityBrandVisual";
+import { resolveOpportunityVisual } from "@/lib/opportunities/ai-matcher";
+import { resolveScholarshipCardPhoto } from "@/lib/opportunities/scholarship-images";
 
 interface ScholarshipRecord {
   id: string;
+  slug?: string | null;
   title: string;
   sponsor: string;
   summary: string;
@@ -257,39 +261,87 @@ export default function AiScholarshipDiscoverTab({
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {items.map((item) => {
             const badge = STATUS_BADGE[item.assessment.eligibilityStatus] || STATUS_BADGE.missing_info;
+            const photoUrl = resolveScholarshipCardPhoto({
+              slug: item.slug,
+              title: item.title,
+              location: item.location,
+              sponsor: item.sponsor,
+            });
+            const visual = resolveOpportunityVisual({
+              mediaImage: photoUrl,
+              title: item.title,
+              sponsor: item.sponsor,
+              sourceUrl: item.externalUrl,
+            });
             return (
               <article
                 key={item.id}
-                className="flex flex-col justify-between rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs dark:border-neutral-800 dark:bg-[#141418]"
+                className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xs transition hover:shadow-md dark:border-neutral-800 dark:bg-[#141418]"
               >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                          <ShieldCheck className="h-3 w-3" />
-                          Verified Source
-                        </span>
-                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-                          {item.fundingCoverage}
-                        </span>
-                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${badge.cls}`}>
-                          {badge.label}
-                        </span>
-                      </div>
-                      <h3 className="mt-2 text-sm font-black text-neutral-950 dark:text-white">
-                        {item.title}
-                      </h3>
-                      <p className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-                        {item.sponsor} · {item.location} · {item.deadline}
-                      </p>
-                    </div>
+                {/* Real Scholarship Banner Photo + Official Provider Logo Tile */}
+                <div className="relative h-44 w-full overflow-hidden bg-neutral-100 dark:bg-neutral-900">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photoUrl}
+                    alt={item.title}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (!img.src.endsWith("/images/students-reading-together.jpg")) {
+                        img.src = "/images/students-reading-together.jpg";
+                      }
+                    }}
+                    className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
+
+                  {/* Top overlay badges */}
+                  <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold text-emerald-700 shadow-xs backdrop-blur-xs">
+                      <ShieldCheck className="h-3 w-3" />
+                      Verified Source
+                    </span>
                     {item.assessment.matchScore > 0 && (
-                      <div className="shrink-0 rounded-2xl bg-neutral-950 px-2.5 py-1.5 text-center text-[#FCBC0C]">
-                        <p className="text-sm font-black">{item.assessment.matchScore}%</p>
-                        <p className="text-[9px] font-bold uppercase">Match</p>
+                      <div className="shrink-0 rounded-full bg-neutral-950/90 px-3 py-1 text-center text-[#FCBC0C] shadow-xs backdrop-blur-xs">
+                        <span className="text-xs font-black">
+                          {item.assessment.matchScore}% Match
+                        </span>
                       </div>
                     )}
+                  </div>
+
+                  {/* Bottom overlay: Official Logo + Title */}
+                  <div className="absolute inset-x-3.5 bottom-3 flex items-end gap-3 text-white">
+                    <OpportunityLogoTile
+                      visual={visual}
+                      alt={item.sponsor}
+                      size="sm"
+                      className="border-white/80 bg-white shadow-md"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="line-clamp-2 text-sm font-black leading-tight text-white drop-shadow-xs">
+                        {item.title}
+                      </h3>
+                      <p className="mt-0.5 truncate text-[11px] font-semibold text-white/85">
+                        {item.sponsor} · {item.location}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-1 flex-col justify-between p-5">
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[10px] font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                      {item.fundingCoverage}
+                    </span>
+                    <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${badge.cls}`}>
+                      {badge.label}
+                    </span>
+                    <span className="ml-auto text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
+                      {item.deadline}
+                    </span>
                   </div>
 
                   <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
@@ -413,6 +465,7 @@ export default function AiScholarshipDiscoverTab({
                     </button>
                   </div>
                 )}
+                </div>
               </article>
             );
           })}
