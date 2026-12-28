@@ -6,6 +6,7 @@ import {
   mapDbRowToFullProfile,
   type FullStudentProfile,
 } from "@/lib/opportunities/student-profile";
+import { searchWebScholarships } from "@/lib/opportunities/web-scholarship-search";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -20,6 +21,7 @@ export async function GET(request: NextRequest) {
     const course = (sp.get("course") || "").trim().toLowerCase();
     const minCgpaRaw = sp.get("cgpa");
     const verifiedOnly = sp.get("verifiedOnly") === "1";
+    const includeWeb = sp.get("web") !== "0" && !verifiedOnly;
     const includeMatch = sp.get("match") === "1";
     const limit = Math.min(80, Math.max(1, Number(sp.get("limit") || 40)));
 
@@ -243,12 +245,69 @@ export async function GET(request: NextRequest) {
       filtered.sort((a, b) => b.assessment.matchScore - a.assessment.matchScore);
     }
 
+    const dbResults = filtered.slice(0, limit).map((item) => ({
+      ...item,
+      sourceOrigin: "verified_db" as const,
+      ogImage: null as string | null,
+      iconUrl: null as string | null,
+    }));
+
+    // When the user types a search query, expand results live from the broader web
+    // enriched with real official website metadata (og:image, apple-touch-icon, HTTP status).
+    let webResults: Array<Record<string, unknown>> = [];
+    if (includeWeb && q.length >= 2 && dbResults.length < 6) {
+      const existingTitles = new Set(dbResults.map((r) => String(r.title || "").toLowerCase()));
+      const discovered = await searchWebScholarships({
+        query: q,
+        degreeLevel: degreeLevel || undefined,
+        country: country || undefined,
+        fundingType: fundingType || undefined,
+        existingTitles,
+        limit: Math.min(5, Math.max(3, 6 - dbResults.length)),
+      });
+      webResults = discovered.map((item) => {
+        const assessment = assessStructuredEligibility({
+          profile,
+          scholarship: {
+            title: item.title,
+            summary: item.summary,
+            reward: item.reward,
+            fundingType: item.fundingType,
+            location: item.location,
+            minCgpa5: null,
+            verifiedCriteria: item.verifiedCriteria,
+            excludedConditions: [],
+            degreeLevels: [],
+            academicLevels: [],
+            eligibleNationalities: [],
+            requiredCourses: [],
+            tags: [],
+          },
+        });
+        return {
+          ...item,
+          featured: false,
+          reportCount: 0,
+          tags: ["Web Result"],
+          assessment: {
+            ...assessment,
+            aiExplanation:
+              "Discovered live from the web — always verify final deadlines and exact requirements directly on the official provider page.",
+          },
+        };
+      });
+    }
+
+    const combined = [...dbResults, ...webResults].slice(0, limit);
+
     return NextResponse.json(
       {
         ok: true,
-        count: Math.min(filtered.length, limit),
+        count: combined.length,
+        verifiedCount: dbResults.length,
+        webResultsCount: webResults.length,
         profileCompletionPct: profile?.completionPct ?? 0,
-        scholarships: filtered.slice(0, limit),
+        scholarships: combined,
       },
       { headers: NO_STORE_HEADERS }
     );

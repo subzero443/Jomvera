@@ -34,6 +34,9 @@ interface ScholarshipRecord {
   sourceName: string;
   sourceDomain: string;
   verifiedSource: boolean;
+  sourceOrigin?: "verified_db" | "web_discovery";
+  ogImage?: string | null;
+  iconUrl?: string | null;
   linkStatus: string;
   lastVerifiedAt: string | null;
   minCgpa5: number | null;
@@ -90,7 +93,13 @@ export default function AiScholarshipDiscoverTab({
   const fetchScholarships = async () => {
     setLoading(true);
     try {
-      const sp = new URLSearchParams({ match: "1", verifiedOnly: "1" });
+      const hasSearch = query.trim().length >= 2;
+      const sp = new URLSearchParams({ match: "1" });
+      if (!hasSearch) {
+        sp.set("verifiedOnly", "1");
+      } else {
+        sp.set("web", "1");
+      }
       if (query.trim()) sp.set("q", query.trim());
       if (fundingType !== "all") sp.set("fundingType", fundingType);
       if (degreeLevel) sp.set("degreeLevel", degreeLevel);
@@ -129,12 +138,15 @@ export default function AiScholarshipDiscoverTab({
 
   const handleTrack = async (item: ScholarshipRecord) => {
     setToast("");
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      item.id
+    );
     const res = await fetch("/api/ai/applications", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         opportunityId: item.id,
-        opportunityDbId: item.id,
+        opportunityDbId: isUuid ? item.id : null,
         title: item.title,
         sponsor: item.sponsor,
         status: "saved",
@@ -158,12 +170,15 @@ export default function AiScholarshipDiscoverTab({
   };
 
   const handleSubmitReport = async (oppId: string) => {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      oppId
+    );
     const res = await fetch("/api/ai/reports", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         opportunityId: oppId,
-        opportunityDbId: oppId,
+        opportunityDbId: isUuid ? oppId : null,
         reason: reportReason,
         details: reportDetails,
       }),
@@ -251,7 +266,9 @@ export default function AiScholarshipDiscoverTab({
       {loading ? (
         <div className="flex items-center justify-center rounded-3xl border border-neutral-200 bg-white py-14 text-xs font-semibold text-neutral-500 dark:border-neutral-800 dark:bg-[#141418]">
           <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#E5A00D]" />
-          Loading verified scholarships...
+          {query.trim().length >= 2
+            ? `Searching verified database & live web for "${query.trim()}"...`
+            : "Loading verified scholarships..."}
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-3xl border border-neutral-200 bg-white p-10 text-center text-xs text-neutral-500 dark:border-neutral-800 dark:bg-[#141418]">
@@ -261,12 +278,22 @@ export default function AiScholarshipDiscoverTab({
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {items.map((item) => {
             const badge = STATUS_BADGE[item.assessment.eligibilityStatus] || STATUS_BADGE.missing_info;
-            const asset = resolveScholarshipAsset({
+            const isWebResult = item.sourceOrigin === "web_discovery" || !item.verifiedSource;
+            const fallbackAsset = resolveScholarshipAsset({
               slug: item.slug,
               title: item.title,
               location: item.location,
               sponsor: item.sponsor,
             });
+            const asset = isWebResult && item.ogImage
+              ? { src: item.ogImage, kind: "photo" as const }
+              : isWebResult && item.iconUrl
+                ? {
+                    src: item.iconUrl,
+                    kind: "logo" as const,
+                    bgClass: "bg-gradient-to-br from-sky-50 via-white to-neutral-100",
+                  }
+                : fallbackAsset;
             const isLogoBanner = asset.kind === "logo";
             const visual = resolveOpportunityVisual({
               mediaImage: asset.src,
@@ -316,10 +343,17 @@ export default function AiScholarshipDiscoverTab({
 
                   {/* Top overlay badges */}
                   <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold text-emerald-700 shadow-xs backdrop-blur-xs">
-                      <ShieldCheck className="h-3 w-3" />
-                      Verified Source
-                    </span>
+                    {isWebResult ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold text-sky-700 shadow-xs backdrop-blur-xs">
+                        <Search className="h-3 w-3" />
+                        Live Web Result
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold text-emerald-700 shadow-xs backdrop-blur-xs">
+                        <ShieldCheck className="h-3 w-3" />
+                        Verified Source
+                      </span>
+                    )}
                     {item.assessment.matchScore > 0 && (
                       <div className="shrink-0 rounded-full bg-neutral-950/90 px-3 py-1 text-center text-[#FCBC0C] shadow-xs backdrop-blur-xs">
                         <span className="text-xs font-black">
