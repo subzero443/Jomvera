@@ -98,7 +98,7 @@ export default function OpportunitiesPage() {
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }> = [
-    { id: "chat", label: "AI Chat", icon: MessageSquareText },
+    { id: "chat", label: "Ask Vera", icon: MessageSquareText },
     { id: "discover", label: "Verified Matches", icon: Compass },
     { id: "tracker", label: "Applications", icon: ClipboardList },
     { id: "documents", label: "Docs & Studio", icon: FolderLock },
@@ -112,10 +112,10 @@ export default function OpportunitiesPage() {
         <div className="flex flex-col gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 dark:border-neutral-800">
           <div className="min-w-0">
             <h1 className="text-xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
-              Opportunities &amp; Jomvera AI
+              Opportunities &amp; Vera
             </h1>
             <p className="mt-1 text-xs text-neutral-500 sm:text-sm dark:text-neutral-400">
-              Verified scholarships, eligibility checks, document vault, application tracking &amp; AI chat.
+              Verified scholarships, eligibility checks, document vault, application tracking &amp; Vera AI.
             </p>
           </div>
         </div>

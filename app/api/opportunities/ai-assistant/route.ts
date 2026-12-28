@@ -56,7 +56,7 @@ function buildTailoredAnswer(
           ? "Good evening!"
           : "Hi!";
     return {
-      reply: `${timeGreet} How are you doing today? 😊 I'm Jomvera AI — talk to me like a friend about anything on your mind, whether it's verified scholarships, your CV, an A4 SOP, or just brainstorming ideas.`,
+      reply: `${timeGreet} How are you doing today? 😊 I'm **Vera** — talk to me like a friend about anything on your mind, whether it's coding, studying, verified scholarships, your CV, or an A4 SOP.`,
       heading: "",
       bullets: [],
       tip: "",
@@ -96,7 +96,7 @@ function buildTailoredAnswer(
   if (/who\s+are\s+you|what\s+can\s+you\s+do|about\s+yourself/.test(q)) {
     return {
       reply:
-        "I'm Jomvera AI — your friendly study, career, and everyday thinking partner on Jomvera! You can chat with me casually, ask deep questions on almost any topic, match with verified Nigerian & global scholarships, review your CV, or draft an A4 Statement of Purpose in PDF or Word.",
+        "I'm **Vera** by Jomvera — your friendly study, career, and everyday AI assistant! You can chat with me about almost anything, match with verified Nigerian & global scholarships, review your CV, or draft an A4 Statement of Purpose in PDF or Word.",
       heading: "",
       bullets: [],
       tip: "",

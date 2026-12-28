@@ -962,7 +962,7 @@ export default function JomveraAiOpportunityPanel({
     const q = (questionOverride ?? assistantQuestion).trim();
     if (!q) {
       setAssistantError(
-        "Ask Jomvera AI why you qualify, what documents you need, or how to prepare your application."
+        "Ask Vera anything — scholarships, coding, studying, CVs, SOPs, or ideas."
       );
       return;
     }
@@ -1018,7 +1018,7 @@ export default function JomveraAiOpportunityPanel({
     setStreamStep(
       wantsScholarshipCards
         ? "Checking verified scholarships..."
-        : "Jomvera AI is typing..."
+        : "Vera is typing..."
     );
     const activeSessionProfile = sessionProfileSubmitted ? profile : null;
     const profileIncomplete =
@@ -1057,7 +1057,7 @@ export default function JomveraAiOpportunityPanel({
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(
-          errData.error || "Unable to get a response from Jomvera AI."
+          errData.error || "Unable to get a response from Vera."
         );
       }
 
@@ -1113,7 +1113,7 @@ export default function JomveraAiOpportunityPanel({
       }
 
       if (!data) {
-        throw new Error("Unable to get a response from Jomvera AI.");
+        throw new Error("Unable to get a response from Vera.");
       }
 
       const replyStr =
@@ -1238,7 +1238,7 @@ export default function JomveraAiOpportunityPanel({
       setAssistantError(
         err instanceof Error
           ? err.message
-          : "Unable to get a response from Jomvera AI."
+          : "Unable to get a response from Vera."
       );
     } finally {
       setAssistantLoading(false);
@@ -1442,7 +1442,7 @@ export default function JomveraAiOpportunityPanel({
     ]);
     setAssistantLoading(true);
     setStreamingText("");
-    setStreamStep(`Jomvera AI is reviewing ${file.name}...`);
+    setStreamStep(`Vera is reviewing ${file.name}...`);
 
     try {
       const formData = new FormData();
@@ -1566,8 +1566,8 @@ export default function JomveraAiOpportunityPanel({
     setStreamingText("");
     setStreamStep(
       isSop
-        ? "Jomvera AI is drafting your A4 SOP..."
-        : "Jomvera AI is drafting your referee email..."
+        ? "Vera is drafting your A4 SOP..."
+        : "Vera is drafting your referee email..."
     );
 
     try {
@@ -1722,19 +1722,19 @@ export default function JomveraAiOpportunityPanel({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icon.svg"
-              alt="Jomvera AI"
+              alt="Vera by Jomvera"
               className="h-full w-full object-contain"
             />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <h2 className="truncate text-sm font-black text-neutral-950 sm:text-[15px] dark:text-white">
-                Jomvera AI
+                Vera
               </h2>
               <VerifiedTick variant="creator" className="h-4 w-4" />
             </div>
             <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-              Online · Always here to chat
+              AI by Jomvera · Online
             </p>
           </div>
         </div>
@@ -1953,7 +1953,7 @@ export default function JomveraAiOpportunityPanel({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/icon.svg"
-                  alt="Jomvera AI"
+                  alt="Vera by Jomvera"
                   className="h-full w-full object-contain"
                 />
               </div>
@@ -2047,7 +2047,7 @@ export default function JomveraAiOpportunityPanel({
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src="/icon.svg"
-                        alt="Jomvera AI"
+                        alt="Vera by Jomvera"
                         className="h-full w-full object-contain"
                       />
                     </div>
@@ -2625,7 +2625,7 @@ export default function JomveraAiOpportunityPanel({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src="/icon.svg"
-                      alt="Jomvera AI"
+                      alt="Vera by Jomvera"
                       className="h-full w-full object-contain"
                     />
                   </div>
@@ -2640,7 +2640,7 @@ export default function JomveraAiOpportunityPanel({
                         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D] [animation-delay:120ms]" />
                         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D] [animation-delay:240ms]" />
                       </span>
-                      <span>{streamStep || "Jomvera AI is typing..."}</span>
+                      <span>{streamStep || "Vera is typing..."}</span>
                     </div>
                   )}
                 </div>
@@ -2681,7 +2681,7 @@ export default function JomveraAiOpportunityPanel({
               type="button"
               disabled={assistantLoading}
               onClick={handleOpenFilePicker}
-              aria-label="Upload PDF or document photo for Jomvera AI review"
+              aria-label="Upload PDF or document photo for Vera to review"
               title="Upload PDF or document photo"
               className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#F5F5F7] text-neutral-700 transition hover:border-[#FCBC0C] hover:text-neutral-950 disabled:opacity-50 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-300"
             >
@@ -2701,13 +2701,13 @@ export default function JomveraAiOpportunityPanel({
               type="text"
               value={assistantQuestion}
               onChange={(e) => setAssistantQuestion(e.target.value)}
-              placeholder="Message Jomvera AI..."
+              placeholder="Message Vera..."
               className="min-w-0 flex-1 rounded-full border border-neutral-200 bg-[#F5F5F7] px-4 py-2.5 text-[13.5px] font-medium text-neutral-950 outline-none transition placeholder:text-neutral-500 focus:border-[#FCBC0C] focus:bg-white dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-white dark:placeholder:text-neutral-400"
             />
             <button
               type="submit"
               disabled={assistantLoading || !assistantQuestion.trim()}
-              aria-label="Send message to Jomvera AI"
+              aria-label="Send message to Vera"
               className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[#FCBC0C] shadow-xs transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#FCBC0C] dark:text-neutral-950 dark:hover:bg-[#e5aa06]"
             >
               {assistantLoading ? (
@@ -2971,7 +2971,7 @@ export default function JomveraAiOpportunityPanel({
                           className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-[11px] font-extrabold text-amber-950 transition hover:bg-amber-100 dark:border-amber-500/30 dark:text-[#FCBC0C]"
                         >
                           <MessageSquareText className="h-3.5 w-3.5 text-[#E5A00D]" />
-                          <span>Ask Jomvera AI</span>
+                          <span>Ask Vera</span>
                         </button>
 
                         {/* Quick AI Toolkit: SOP, Referee Email, Checklist PDF & Share */}
