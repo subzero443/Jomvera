@@ -134,8 +134,8 @@ export async function GET(request: NextRequest) {
             ? `/${encodeURIComponent(handle)}/settings?email_updated=1`
             : "/settings?email_updated=1"
           : handle
-            ? `/${encodeURIComponent(handle)}/home`
-            : "/home";
+            ? `/${encodeURIComponent(handle)}/opportunities`
+            : "/opportunities";
 
       return attachRememberCookie(
         NextResponse.redirect(new URL(destination, baseOrigin))
@@ -143,7 +143,7 @@ export async function GET(request: NextRequest) {
     }
 
     return attachRememberCookie(
-      NextResponse.redirect(new URL(safeNext || "/home", baseOrigin))
+      NextResponse.redirect(new URL(safeNext || "/opportunities", baseOrigin))
     );
   }
 

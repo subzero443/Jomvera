@@ -45,7 +45,7 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [enteringAccount, setEnteringAccount] = useState(false);
   const [showCreatorOnboarding, setShowCreatorOnboarding] = useState(false);
-  const [pendingDestination, setPendingDestination] = useState("/home");
+  const [pendingDestination, setPendingDestination] = useState("/opportunities");
   const [onboardingUserKey, setOnboardingUserKey] = useState("");
   const [currentHandle, setCurrentHandle] = useState("");
   const [errorMsg, setErrorMsg] = useState(() =>
@@ -125,7 +125,7 @@ function LoginForm() {
         // Ignore storage restrictions
       }
 
-      const destination = redirectTarget || data.redirectPath || "/home";
+      const destination = redirectTarget || data.redirectPath || "/opportunities";
       const userKey = String(
         data.user?.id || data.profile?.handle || email.trim().toLowerCase()
       );

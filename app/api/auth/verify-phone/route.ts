@@ -64,8 +64,8 @@ export async function POST(request: NextRequest) {
       success: true,
       rememberMe,
       redirectPath: handle
-        ? `/${encodeURIComponent(handle)}/home`
-        : "/home",
+        ? `/${encodeURIComponent(handle)}/opportunities`
+        : "/opportunities",
     });
 
     response.cookies.set(REMEMBER_ME_COOKIE_NAME, rememberMe ? "1" : "0", {

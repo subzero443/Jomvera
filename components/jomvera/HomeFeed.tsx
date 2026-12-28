@@ -1503,13 +1503,45 @@ export default function HomeFeedPage() {
               className="h-9 w-9 shrink-0"
             />
             <span className="truncate text-xs font-medium text-neutral-500 dark:text-neutral-300 sm:text-sm">
-              What&apos;s Happening today?
+              Share an opportunity, win, tip, or collab...
             </span>
           </div>
           <span className="shrink-0 rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-extrabold text-[#FCBC0C]">
             Share
           </span>
         </button>
+
+        {/* Community Pulse Focus Chips: Opportunities · Wins · Tips · Collabs */}
+        <div
+          aria-label="Community feed filters"
+          className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+        >
+          {(
+            [
+              { id: "all", label: "All Pulse" },
+              { id: "opportunity", label: "🎓 Opportunities" },
+              { id: "achievement", label: "🏆 Wins" },
+              { id: "knowledge", label: "💡 Tips" },
+              { id: "collaboration", label: "🤝 Collabs" },
+            ] as const
+          ).map((chip) => {
+            const active = activeCategoryFilter === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setActiveCategoryFilter(chip.id)}
+                className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${
+                  active
+                    ? "border-neutral-950 bg-neutral-950 text-[#FCBC0C]"
+                    : "border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-[#141418] dark:text-neutral-200"
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Horizontal Peers strip removed from above posts so posts show immediately */}

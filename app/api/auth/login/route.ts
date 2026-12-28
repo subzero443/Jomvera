@@ -147,8 +147,8 @@ export async function POST(request: NextRequest) {
           }
         : null,
       redirectPath: profile?.handle
-        ? `/${encodeURIComponent(profile.handle)}/home`
-        : "/home",
+        ? `/${encodeURIComponent(profile.handle)}/opportunities`
+        : "/opportunities",
     });
 
     const rememberExpires = rememberMe

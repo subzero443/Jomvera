@@ -371,15 +371,15 @@ function AppShellInner({
   const subscriptionsHref = userHref("subscriptions");
   const settingsHref = userHref("settings");
 
-  // Primary platform navigation: Home, Opportunities, Inbox, Profile
+  // Primary platform navigation: Opportunities (default), Community, Inbox, Profile
   const primaryNav = [
-    { label: "Home", section: "home", href: homeHref, icon: Home },
     {
       label: "Opportunities",
       section: "opportunities",
       href: opportunitiesHref,
       icon: GraduationCap,
     },
+    { label: "Community", section: "home", href: homeHref, icon: Home },
     {
       label: "Inbox",
       section: "messages",

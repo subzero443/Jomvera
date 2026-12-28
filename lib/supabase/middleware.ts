@@ -202,8 +202,8 @@ export async function updateSession(request: NextRequest) {
 
     const destination =
       typeof handle === "string" && handle
-        ? `/${encodeURIComponent(handle)}/home`
-        : "/home";
+        ? `/${encodeURIComponent(handle)}/opportunities`
+        : "/opportunities";
     return createRedirectWithSessionCookies(
       new URL(destination, request.url),
       supabaseResponse
