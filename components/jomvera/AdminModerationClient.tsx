@@ -11,7 +11,6 @@ import AdminPartnersPanel from "@/components/jomvera/AdminPartnersPanel";
 import AdminAiInsightsPanel from "@/components/jomvera/AdminAiInsightsPanel";
 import AdminScholarshipsPanel from "@/components/jomvera/AdminScholarshipsPanel";
 import {
-  FEED_POST_CATEGORIES,
   detectPostCategory,
   type FeedPostCategoryId,
 } from "@/lib/posts/post-categories";
@@ -472,7 +471,7 @@ export default function AdminModerationClient({
   const [postTypeFilter, setPostTypeFilter] = useState<
     "all" | "videos" | "images" | "text" | "removed"
   >(() => (initialSection === "videos" ? "videos" : "all"));
-  const [postCategoryFilter, setPostCategoryFilter] = useState<
+  const [postCategoryFilter] = useState<
     "all" | FeedPostCategoryId
   >("all");
 
@@ -1734,37 +1733,6 @@ export default function AdminModerationClient({
                       </button>
                     </div>
                   </div>
-
-                  {section === "posts" && (
-                    <div className="flex gap-1.5 overflow-x-auto pb-1">
-                      <button
-                        type="button"
-                        onClick={() => setPostCategoryFilter("all")}
-                        className={`shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
-                          postCategoryFilter === "all"
-                            ? "bg-neutral-950 text-[#FCBC0C]"
-                            : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C]"
-                        }`}
-                      >
-                        All Categories
-                      </button>
-                      {FEED_POST_CATEGORIES.map((cat) => (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => setPostCategoryFilter(cat.id)}
-                          className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
-                            postCategoryFilter === cat.id
-                              ? "bg-[#FCBC0C] text-neutral-950"
-                              : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C]"
-                          }`}
-                        >
-                          <span>{cat.emoji}</span>
-                          <span>{cat.shortLabel}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
 
                   {filteredPosts.length === 0 ? (
                     <div className="rounded-3xl border border-neutral-200 bg-white p-10 text-center text-xs font-semibold text-neutral-500">

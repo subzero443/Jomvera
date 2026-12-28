@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { OpportunityLogoTile } from "@/components/jomvera/OpportunityBrandVisual";
 import { resolveOpportunityVisual } from "@/lib/opportunities/ai-matcher";
-import { resolveScholarshipCardPhoto } from "@/lib/opportunities/scholarship-images";
+import { resolveScholarshipAsset } from "@/lib/opportunities/scholarship-images";
 
 interface ScholarshipRecord {
   id: string;
@@ -261,14 +261,15 @@ export default function AiScholarshipDiscoverTab({
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {items.map((item) => {
             const badge = STATUS_BADGE[item.assessment.eligibilityStatus] || STATUS_BADGE.missing_info;
-            const photoUrl = resolveScholarshipCardPhoto({
+            const asset = resolveScholarshipAsset({
               slug: item.slug,
               title: item.title,
               location: item.location,
               sponsor: item.sponsor,
             });
+            const isLogoBanner = asset.kind === "logo";
             const visual = resolveOpportunityVisual({
-              mediaImage: photoUrl,
+              mediaImage: asset.src,
               title: item.title,
               sponsor: item.sponsor,
               sourceUrl: item.externalUrl,
@@ -278,23 +279,40 @@ export default function AiScholarshipDiscoverTab({
                 key={item.id}
                 className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-2xs transition hover:shadow-md dark:border-neutral-800 dark:bg-[#141418]"
               >
-                {/* Real Scholarship Banner Photo + Official Provider Logo Tile */}
-                <div className="relative h-44 w-full overflow-hidden bg-neutral-100 dark:bg-neutral-900">
+                {/* Real Official Scholarship Provider Banner Photo or Crisp Official Logo Card */}
+                <div
+                  className={`relative h-44 w-full overflow-hidden ${
+                    isLogoBanner
+                      ? asset.bgClass || "bg-gradient-to-br from-neutral-50 via-white to-amber-50/40"
+                      : "bg-neutral-100 dark:bg-neutral-900"
+                  }`}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={photoUrl}
-                    alt={item.title}
+                    src={asset.src}
+                    alt={`${item.sponsor} — ${item.title}`}
                     loading="lazy"
                     decoding="async"
+                    referrerPolicy="no-referrer"
                     onError={(e) => {
                       const img = e.currentTarget;
                       if (!img.src.endsWith("/images/students-reading-together.jpg")) {
                         img.src = "/images/students-reading-together.jpg";
                       }
                     }}
-                    className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
+                    className={
+                      isLogoBanner
+                        ? "mx-auto h-full w-auto max-w-[60%] object-contain p-7 pb-14 transition duration-500 group-hover:scale-105"
+                        : "h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
+                    }
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
+                  <div
+                    className={
+                      isLogoBanner
+                        ? "absolute inset-0 bg-gradient-to-t from-neutral-950/85 via-neutral-950/15 to-transparent"
+                        : "absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10"
+                    }
+                  />
 
                   {/* Top overlay badges */}
                   <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
