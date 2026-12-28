@@ -480,7 +480,7 @@ export default function JomveraAiOpportunityPanel({
   // Start every Jomvera AI chat fresh — never pre-load saved profile settings into chat
   const [profile, setProfile] = useState<StudentAiProfile>(EMPTY_PROFILE);
   const [sessionProfileSubmitted, setSessionProfileSubmitted] = useState(false);
-  const [greetingName] = useState<string>(() => {
+  const [greetingName, setGreetingName] = useState<string>(() => {
     const s = socialStore.getSettings();
     const rawUser = (s.currentUsername || "").trim();
     if (rawUser && rawUser.toLowerCase() !== "member") {
@@ -489,6 +489,28 @@ export default function JomveraAiOpportunityPanel({
     const first = (s.displayName || "").trim().split(/\s+/)[0];
     return first || "there";
   });
+
+  // Ensure greeting always shows the signed-in user's real username even on fresh browsers
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        const handle = String(
+          data.profile?.handle || data.user?.user_metadata?.handle || ""
+        )
+          .trim()
+          .replace(/^@/, "");
+        if (handle && handle.toLowerCase() !== "member") {
+          setGreetingName(handle);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [matches, setMatches] = useState<AiOpportunityMatch[] | null>(null);
@@ -720,24 +742,19 @@ export default function JomveraAiOpportunityPanel({
   const [savedThreads, setSavedThreads] = useState<SavedChatThread[]>(() =>
     loadSavedThreads(getAiThreadsStorageKey())
   );
-  const [activeThreadId, setActiveThreadId] = useState<string>(() => {
-    const initial = loadSavedThreads(getAiThreadsStorageKey());
-    return initial[0]?.id || "chat-initial";
-  });
+  const [activeThreadId, setActiveThreadId] = useState<string>("chat-initial");
   const [showChatsDrawer, setShowChatsDrawer] = useState(false);
 
   const [chatHistory, setChatHistory] = useState<
     Array<{ role: "user" | "assistant"; content: string }>
-  >(() => loadSavedThreads(getAiThreadsStorageKey())[0]?.chatHistory || []);
+  >([]);
 
-  // Interactive Ask Jomvera AI Assistant
+  // Interactive Ask Vera Assistant
   const [assistantQuestion, setAssistantQuestion] = useState("");
   const [assistantTargetOppId, setAssistantTargetOppId] = useState<string>("");
   const [assistantLoading, setAssistantLoading] = useState(false);
   const [assistantError, setAssistantError] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>(
-    () => loadSavedThreads(getAiThreadsStorageKey())[0]?.messages || []
-  );
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const chatThreadRef = useRef<HTMLDivElement | null>(null);
 
   // Derive live thread list purely with useMemo; effect only persists to localStorage
