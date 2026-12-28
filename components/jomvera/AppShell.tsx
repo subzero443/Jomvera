@@ -8,7 +8,7 @@ import NewFeatureShareProfilePopup from "@/components/jomvera/NewFeatureSharePro
 import { performClientLogout } from "@/lib/auth/client-logout";
 import { AccountEntrySplash } from "@/components/jomvera/JomveraAnimatedSplash";
 import {
-  Home,
+  Users,
   GraduationCap,
   MessageCircle,
   User,
@@ -379,7 +379,7 @@ function AppShellInner({
       href: opportunitiesHref,
       icon: GraduationCap,
     },
-    { label: "Community", section: "home", href: homeHref, icon: Home },
+    { label: "Community", section: "home", href: homeHref, icon: Users },
     {
       label: "Inbox",
       section: "messages",
