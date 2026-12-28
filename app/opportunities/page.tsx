@@ -13,7 +13,6 @@ import { type OpportunityItem } from "@/lib/jomvera-data";
 import { type ApplicationTrackStatus } from "@/lib/opportunities/ai-matcher";
 import { socialStore } from "@/lib/jomvera-store";
 import {
-  Sparkles,
   MessageSquareText,
   Compass,
   ClipboardList,
@@ -94,15 +93,6 @@ export default function OpportunitiesPage() {
     }
   };
 
-  const scrollToJomveraAi = () => {
-    setActiveTab("chat");
-    setTimeout(() => {
-      document
-        .getElementById("jomvera-ai")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 60);
-  };
-
   const DASHBOARD_TABS: Array<{
     id: AiDashboardTab;
     label: string;
@@ -128,15 +118,6 @@ export default function OpportunitiesPage() {
               Verified scholarships, eligibility checks, document vault, application tracking &amp; AI chat.
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={scrollToJomveraAi}
-            className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-extrabold text-[#FCBC0C] shadow-xs transition hover:bg-neutral-800 sm:w-auto sm:py-2"
-          >
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
-            <span>Ask Jomvera AI</span>
-          </button>
         </div>
 
         {/* Modular Dashboard Navigation Pills */}
