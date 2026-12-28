@@ -64,6 +64,7 @@ import {
   Globe,
   PenLine,
   Paperclip,
+  Plus,
   History,
   Trash2,
 } from "lucide-react";
@@ -2765,20 +2766,11 @@ export default function JomveraAiOpportunityPanel({
               type="button"
               disabled={assistantLoading}
               onClick={handleOpenFilePicker}
-              aria-label="Upload PDF or document photo for Vera to review"
-              title="Upload PDF or document photo"
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#F5F5F7] text-neutral-700 transition hover:border-[#FCBC0C] hover:text-neutral-950 disabled:opacity-50 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-300"
+              aria-label="Upload PDF, image, or document for Vera"
+              title="Upload file"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#F5F5F7] text-neutral-800 transition hover:border-[#FCBC0C] hover:bg-amber-50 hover:text-neutral-950 disabled:opacity-50 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
             >
-              <Paperclip className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => openInlineMatchForm()}
-              aria-label="Match scholarships to my profile"
-              title="Match my CGPA & course"
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#F5F5F7] text-neutral-700 transition hover:border-[#FCBC0C] hover:text-neutral-950 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-300"
-            >
-              <Target className="h-4 w-4" />
+              <Plus className="h-5 w-5" />
             </button>
             <input
               id="jomvera-ai-question-input"
