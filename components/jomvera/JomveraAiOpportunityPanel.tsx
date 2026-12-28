@@ -220,6 +220,10 @@ function persistSavedThreads(storageKey: string, threads: SavedChatThread[]) {
   }
 }
 
+function createThreadId(): string {
+  return `chat-${Date.now()}`;
+}
+
 function buildThreadTitle(messages: ChatMessage[]): string {
   const firstUser = messages.find((m) => m.role === "user" && m.text.trim());
   if (!firstUser) return "New conversation";
@@ -686,7 +690,7 @@ export default function JomveraAiOpportunityPanel({
   );
   const [activeThreadId, setActiveThreadId] = useState<string>(() => {
     const initial = loadSavedThreads(getAiThreadsStorageKey());
-    return initial[0]?.id || `chat-${Date.now()}`;
+    return initial[0]?.id || "chat-initial";
   });
   const [showChatsDrawer, setShowChatsDrawer] = useState(false);
 
@@ -964,6 +968,10 @@ export default function JomveraAiOpportunityPanel({
 
     const target = targetMatchOverride ?? activeAssistantMatch;
     if (targetMatchOverride) setAssistantTargetOppId(targetMatchOverride.opportunity.id);
+
+    if (activeThreadId === "chat-initial") {
+      setActiveThreadId(createThreadId());
+    }
 
     setMessages((prev) => [
       ...prev,
