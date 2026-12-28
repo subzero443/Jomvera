@@ -2199,7 +2199,7 @@ export default function JomveraAiOpportunityPanel({
           </div>
 
           {messages.length === 0 && !assistantLoading ? (
-            <div className="mx-auto flex max-w-2xl flex-col items-center justify-center space-y-5 py-8 text-center sm:py-12">
+            <div className="mx-auto flex min-h-[320px] max-w-2xl flex-col items-center justify-center space-y-4 py-12 text-center">
               <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-amber-200 bg-neutral-950 p-2 shadow-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -2209,59 +2209,13 @@ export default function JomveraAiOpportunityPanel({
                 />
               </div>
 
-              <div className="space-y-2">
-                <h1 className="text-2xl font-black tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
-                  Hello{" "}
-                  <span className="text-[#C68400] dark:text-[#FCBC0C]">
-                    {greetingName}
-                  </span>
-                  , What&apos;s up today?
-                </h1>
-                <p className="mx-auto max-w-md text-xs font-medium leading-relaxed text-neutral-500 sm:text-sm dark:text-neutral-400">
-                  Chat naturally about anything on your mind — scholarships,
-                  your CV, A4 SOPs, study plans, or ideas.
-                </p>
-              </div>
-
-              {/* Clean Starter Shortcut Pills */}
-              <div className="flex flex-wrap justify-center gap-2">
-                {CHAT_PROMPTS.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      disabled={assistantLoading}
-                      onClick={() => void askJomveraAi(item.prompt)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200/90 bg-white px-3.5 py-2 text-[11.5px] font-bold text-neutral-800 shadow-2xs transition hover:border-[#FCBC0C] hover:bg-amber-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
-                    >
-                      <Icon className="h-3.5 w-3.5 text-[#A36D00] dark:text-[#FCBC0C]" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Compact Quick Action: Draft A4 SOP right in chat */}
-              <button
-                type="button"
-                onClick={() =>
-                  void handleDraftInlineInChat(
-                    activeAssistantMatch || SHOWCASE_MTN_MATCH,
-                    "sop"
-                  )
-                }
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-200/90 bg-white px-4 py-2 text-xs font-extrabold text-neutral-900 shadow-2xs transition hover:border-[#FCBC0C] hover:bg-amber-50/50 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-white"
-              >
-                <FileText className="h-3.5 w-3.5 text-[#A36D00] dark:text-[#FCBC0C]" />
-                <span>Try A4 SOP Drafter</span>
-                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-black text-rose-800">
-                  PDF
+              <h1 className="text-2xl font-black tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
+                Hello{" "}
+                <span className="text-[#C68400] dark:text-[#FCBC0C]">
+                  {greetingName}
                 </span>
-                <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[9px] font-black text-blue-800">
-                  DOCX
-                </span>
-              </button>
+                , What&apos;s up today?
+              </h1>
             </div>
           ) : (
             <div className="space-y-4">
