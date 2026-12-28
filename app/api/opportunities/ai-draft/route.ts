@@ -5,6 +5,8 @@ import {
   type DraftDocumentResult,
 } from "@/lib/opportunities/gemini-client";
 import { logAiDemandEvent } from "@/lib/opportunities/ai-analytics";
+import { enforceAiRateLimit } from "@/lib/opportunities/rate-limit";
+import { createClient } from "@/lib/supabase/server";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -80,6 +82,25 @@ Sincerely,
 
 export async function POST(request: NextRequest) {
   try {
+    let userId: string | null = null;
+    try {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      userId = user?.id || null;
+    } catch {
+      userId = null;
+    }
+    const limited = await enforceAiRateLimit({
+      request,
+      routeKey: "ai-draft",
+      userId,
+      maxHits: userId ? 15 : 6,
+      windowSeconds: 60,
+    });
+    if (limited) return limited;
+
     const body = (await request.json().catch(() => null)) as Record<
       string,
       unknown

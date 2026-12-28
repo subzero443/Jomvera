@@ -5,6 +5,8 @@ import {
   type DocumentReviewResult,
 } from "@/lib/opportunities/gemini-client";
 import { logAiDemandEvent } from "@/lib/opportunities/ai-analytics";
+import { enforceAiRateLimit } from "@/lib/opportunities/rate-limit";
+import { createClient } from "@/lib/supabase/server";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4MB cap for CV/statement PDFs
@@ -73,6 +75,25 @@ function buildFallbackReview(
 
 export async function POST(request: NextRequest) {
   try {
+    let userId: string | null = null;
+    try {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      userId = user?.id || null;
+    } catch {
+      userId = null;
+    }
+    const limited = await enforceAiRateLimit({
+      request,
+      routeKey: "ai-review-doc",
+      userId,
+      maxHits: userId ? 12 : 4,
+      windowSeconds: 60,
+    });
+    if (limited) return limited;
+
     const contentType = request.headers.get("content-type") || "";
     let docType: "cv" | "statement" = "cv";
     let text = "";

@@ -7,6 +7,8 @@ import {
 } from "@/lib/opportunities/ai-matcher";
 import { generateGeminiMatchInsights } from "@/lib/opportunities/gemini-client";
 import { logAiDemandEvent } from "@/lib/opportunities/ai-analytics";
+import { enforceAiRateLimit } from "@/lib/opportunities/rate-limit";
+import { createClient } from "@/lib/supabase/server";
 import type { OpportunityItem } from "@/lib/jomvera-data";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
@@ -25,6 +27,25 @@ function formatDeadlineLabel(date: Date): string {
 
 export async function POST(request: NextRequest) {
   try {
+    let userId: string | null = null;
+    try {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      userId = user?.id || null;
+    } catch {
+      userId = null;
+    }
+    const limited = await enforceAiRateLimit({
+      request,
+      routeKey: "ai-match",
+      userId,
+      maxHits: userId ? 20 : 8,
+      windowSeconds: 60,
+    });
+    if (limited) return limited;
+
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json(

@@ -1,0 +1,423 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import {
+  Search,
+  ShieldCheck,
+  ExternalLink,
+  Bookmark,
+  Flag,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  Sparkles,
+  Loader2,
+  FileText,
+} from "lucide-react";
+
+interface ScholarshipRecord {
+  id: string;
+  title: string;
+  sponsor: string;
+  summary: string;
+  reward: string;
+  fundingType: string;
+  fundingCoverage: string;
+  location: string;
+  deadline: string;
+  deadlineAt: string | null;
+  externalUrl: string | null;
+  sourceName: string;
+  sourceDomain: string;
+  verifiedSource: boolean;
+  linkStatus: string;
+  lastVerifiedAt: string | null;
+  minCgpa5: number | null;
+  verifiedCriteria: string[];
+  requiredDocuments: Array<{ docType: string; label: string; required: boolean }>;
+  assessment: {
+    matchScore: number;
+    eligibilityStatus: "eligible" | "partially_eligible" | "missing_info" | "not_eligible";
+    fundingCoverage: string;
+    reasons: string[];
+    missingRequirements: string[];
+    disqualifyingConditions: string[];
+    verifiedCriteria: string[];
+    aiExplanation: string;
+  };
+}
+
+const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
+  eligible: {
+    label: "Eligible",
+    cls: "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
+  },
+  partially_eligible: {
+    label: "Partially Eligible",
+    cls: "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-500/15 dark:text-[#FCBC0C] dark:border-amber-500/30",
+  },
+  missing_info: {
+    label: "Complete Profile",
+    cls: "bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700",
+  },
+  not_eligible: {
+    label: "Check Blocker",
+    cls: "bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30",
+  },
+};
+
+export default function AiScholarshipDiscoverTab({
+  onDraftForScholarship,
+}: {
+  onDraftForScholarship?: (title: string, sponsor: string) => void;
+}) {
+  const [items, setItems] = useState<ScholarshipRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [profilePct, setProfilePct] = useState(0);
+  const [query, setQuery] = useState("");
+  const [fundingType, setFundingType] = useState("all");
+  const [degreeLevel, setDegreeLevel] = useState("");
+  const [country, setCountry] = useState("");
+  const [toast, setToast] = useState("");
+  const [reportingId, setReportingId] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState("broken_link");
+  const [reportDetails, setReportDetails] = useState("");
+
+  const fetchScholarships = async () => {
+    setLoading(true);
+    try {
+      const sp = new URLSearchParams({ match: "1", verifiedOnly: "1" });
+      if (query.trim()) sp.set("q", query.trim());
+      if (fundingType !== "all") sp.set("fundingType", fundingType);
+      if (degreeLevel) sp.set("degreeLevel", degreeLevel);
+      if (country.trim()) sp.set("country", country.trim());
+      const res = await fetch(`/api/ai/scholarships?${sp.toString()}`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (data?.ok) {
+        setItems(data.scholarships || []);
+        setProfilePct(Number(data.profileCompletionPct || 0));
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/ai/scholarships?match=1&verifiedOnly=1", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        if (data?.ok) {
+          setItems(data.scholarships || []);
+          setProfilePct(Number(data.profileCompletionPct || 0));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleTrack = async (item: ScholarshipRecord) => {
+    setToast("");
+    const res = await fetch("/api/ai/applications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        opportunityId: item.id,
+        opportunityDbId: item.id,
+        title: item.title,
+        sponsor: item.sponsor,
+        status: "saved",
+        sourceUrl: item.externalUrl,
+        deadline: item.deadline,
+        deadlineAt: item.deadlineAt,
+        checklistState: item.requiredDocuments.map((d, i) => ({
+          id: `${d.docType}-${i}`,
+          label: d.label,
+          done: false,
+          required: d.required,
+        })),
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setToast(
+      res.ok
+        ? `Saved "${item.title}" to your Application Tracker.`
+        : data.error || "Sign in to save scholarships."
+    );
+  };
+
+  const handleSubmitReport = async (oppId: string) => {
+    const res = await fetch("/api/ai/reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        opportunityId: oppId,
+        opportunityDbId: oppId,
+        reason: reportReason,
+        details: reportDetails,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setToast(
+      res.ok
+        ? "Report submitted for Admin verification. Thank you!"
+        : data.error || "Sign in to report an issue."
+    );
+    setReportingId(null);
+    setReportDetails("");
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Filter Bar */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void fetchScholarships();
+        }}
+        className="grid grid-cols-1 gap-2.5 rounded-3xl border border-neutral-200 bg-white p-4 shadow-2xs sm:grid-cols-2 lg:grid-cols-5 dark:border-neutral-800 dark:bg-[#141418]"
+      >
+        <div className="relative lg:col-span-2">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search MTN, Chevening, engineering, UK..."
+            className="w-full rounded-xl border border-neutral-200 bg-neutral-50 py-2 pr-3 pl-9 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+          />
+        </div>
+        <select
+          value={fundingType}
+          onChange={(e) => setFundingType(e.target.value)}
+          className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs font-semibold outline-none dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+        >
+          <option value="all">All Funding</option>
+          <option value="fully_funded">Fully Funded</option>
+          <option value="partially_funded">Partially Funded</option>
+          <option value="grant">Grant / Seed</option>
+          <option value="prize">Competition Prize</option>
+        </select>
+        <select
+          value={degreeLevel}
+          onChange={(e) => setDegreeLevel(e.target.value)}
+          className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs font-semibold outline-none dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+        >
+          <option value="">All Levels</option>
+          <option value="undergrad">Undergraduate</option>
+          <option value="master">Masters / MSc</option>
+          <option value="phd">Doctoral / PhD</option>
+        </select>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={country}
+            onChange={(e) => setCountry(e.target.value)}
+            placeholder="Country"
+            className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs outline-none dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+          />
+          <button
+            type="submit"
+            className="shrink-0 cursor-pointer rounded-xl bg-neutral-950 px-4 py-2 text-xs font-extrabold text-[#FCBC0C]"
+          >
+            Filter
+          </button>
+        </div>
+      </form>
+
+      {toast && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800">
+          {toast}
+        </div>
+      )}
+
+      {profilePct < 15 && !loading && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          Complete the <strong>Profile</strong> tab to unlock match percentages, eligibility checks, and missing-requirement analysis on every scholarship below.
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex items-center justify-center rounded-3xl border border-neutral-200 bg-white py-14 text-xs font-semibold text-neutral-500 dark:border-neutral-800 dark:bg-[#141418]">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#E5A00D]" />
+          Loading verified scholarships...
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-3xl border border-neutral-200 bg-white p-10 text-center text-xs text-neutral-500 dark:border-neutral-800 dark:bg-[#141418]">
+          No verified scholarships matched your filter. Try clearing the search term or funding filter.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {items.map((item) => {
+            const badge = STATUS_BADGE[item.assessment.eligibilityStatus] || STATUS_BADGE.missing_info;
+            return (
+              <article
+                key={item.id}
+                className="flex flex-col justify-between rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs dark:border-neutral-800 dark:bg-[#141418]"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          <ShieldCheck className="h-3 w-3" />
+                          Verified Source
+                        </span>
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                          {item.fundingCoverage}
+                        </span>
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${badge.cls}`}>
+                          {badge.label}
+                        </span>
+                      </div>
+                      <h3 className="mt-2 text-sm font-black text-neutral-950 dark:text-white">
+                        {item.title}
+                      </h3>
+                      <p className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                        {item.sponsor} · {item.location} · {item.deadline}
+                      </p>
+                    </div>
+                    {item.assessment.matchScore > 0 && (
+                      <div className="shrink-0 rounded-2xl bg-neutral-950 px-2.5 py-1.5 text-center text-[#FCBC0C]">
+                        <p className="text-sm font-black">{item.assessment.matchScore}%</p>
+                        <p className="text-[9px] font-bold uppercase">Match</p>
+                      </div>
+                    )}
+                  </div>
+
+                  <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
+                    <strong className="text-neutral-950 dark:text-white">{item.reward}.</strong>{" "}
+                    {item.summary}
+                  </p>
+
+                  {/* Strictly separated: Verified Provider Criteria */}
+                  <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/40 p-3 dark:border-emerald-500/20 dark:bg-emerald-500/5">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                      Verified Provider Criteria
+                    </p>
+                    <ul className="mt-1.5 space-y-1 text-[11px] text-neutral-700 dark:text-neutral-300">
+                      {item.verifiedCriteria.slice(0, 4).map((c, i) => (
+                        <li key={i} className="flex items-start gap-1.5">
+                          <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />
+                          <span>{c}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Strictly separated: AI Match Explanation & Warnings */}
+                  <div className="rounded-2xl border border-amber-200/70 bg-amber-50/40 p-3 dark:border-amber-500/20 dark:bg-amber-500/5">
+                    <p className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#A36D00] dark:text-[#FCBC0C]">
+                      <Sparkles className="h-3 w-3" />
+                      <span>AI Eligibility Assessment</span>
+                    </p>
+                    <p className="mt-1 text-[11px] text-neutral-700 dark:text-neutral-300">
+                      {item.assessment.aiExplanation}
+                    </p>
+                    {item.assessment.missingRequirements.map((m, i) => (
+                      <p key={i} className="mt-1 flex items-start gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                        <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                        <span>{m}</span>
+                      </p>
+                    ))}
+                    {item.assessment.disqualifyingConditions.map((d, i) => (
+                      <p key={i} className="mt-1 flex items-start gap-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                        <XCircle className="mt-0.5 h-3 w-3 shrink-0" />
+                        <span>{d}</span>
+                      </p>
+                    ))}
+                  </div>
+
+                  <p className="text-[10px] font-medium text-neutral-400">
+                    Source: {item.sourceName}
+                    {item.lastVerifiedAt
+                      ? ` · Verified ${new Date(item.lastVerifiedAt).toLocaleDateString()}`
+                      : ""}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+                  {item.externalUrl && (
+                    <a
+                      href={item.externalUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-3.5 py-1.5 text-[11px] font-extrabold text-[#FCBC0C] hover:bg-neutral-800"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      <span>Official Portal</span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void handleTrack(item)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-800 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                  >
+                    <Bookmark className="h-3 w-3" />
+                    <span>Save &amp; Track</span>
+                  </button>
+                  {onDraftForScholarship && (
+                    <button
+                      type="button"
+                      onClick={() => onDraftForScholarship(item.title, item.sponsor)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-800 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                    >
+                      <FileText className="h-3 w-3" />
+                      <span>Draft Docs</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setReportingId(reportingId === item.id ? null : item.id)}
+                    className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-[10px] font-semibold text-neutral-400 hover:text-rose-600"
+                  >
+                    <Flag className="h-3 w-3" />
+                    <span>Report</span>
+                  </button>
+                </div>
+
+                {reportingId === item.id && (
+                  <div className="mt-3 space-y-2 rounded-2xl border border-rose-200 bg-rose-50/50 p-3 text-xs dark:border-rose-500/30 dark:bg-rose-500/10">
+                    <select
+                      value={reportReason}
+                      onChange={(e) => setReportReason(e.target.value)}
+                      className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                    >
+                      <option value="broken_link">Broken / dead link</option>
+                      <option value="expired">Opportunity expired</option>
+                      <option value="wrong_deadline">Wrong deadline</option>
+                      <option value="wrong_eligibility">Wrong eligibility criteria</option>
+                      <option value="scam_or_fake">Suspicious / fake</option>
+                      <option value="duplicate">Duplicate listing</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={reportDetails}
+                      onChange={(e) => setReportDetails(e.target.value)}
+                      placeholder="Optional details for Admin review"
+                      className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleSubmitReport(item.id)}
+                      className="cursor-pointer rounded-full bg-rose-600 px-3.5 py-1 text-[11px] font-bold text-white"
+                    >
+                      Submit Report
+                    </button>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

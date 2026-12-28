@@ -1,0 +1,187 @@
+import {
+  executeAiTool,
+  GEMINI_FUNCTION_DECLARATIONS,
+} from "@/lib/opportunities/ai-tools";
+import type { ChatTurn, GroundedSource } from "@/lib/opportunities/gemini-client";
+
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+
+function getGeminiApiKey(): string {
+  return (process.env.GEMINI_API_KEY || "").trim();
+}
+
+function getCandidateModels(): string[] {
+  const configured = (process.env.GEMINI_MODEL || "").trim();
+  return [
+    ...(configured ? [configured] : []),
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+  ];
+}
+
+interface GeminiPart {
+  text?: string;
+  functionCall?: { name: string; args?: Record<string, unknown> };
+  functionResponse?: { name: string; response: Record<string, unknown> };
+}
+
+interface GeminiContent {
+  role: "user" | "model";
+  parts: GeminiPart[];
+}
+
+export interface ToolChatResult {
+  reply: string;
+  sources: GroundedSource[];
+  toolsUsed: string[];
+  model: string;
+}
+
+/**
+ * Runs a Gemini multi-turn function-calling loop (up to 3 tool rounds) connected
+ * directly to Jomvera's verified PostgreSQL scholarship DB, student profile,
+ * eligibility engine, and application tracker.
+ */
+export async function runGeminiToolChat(params: {
+  question: string;
+  history?: ChatTurn[];
+  userId: string | null;
+  systemHint?: string;
+}): Promise<ToolChatResult | null> {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) return null;
+
+  const systemText = [
+    "You are Jomvera AI — a warm, accurate, intelligent scholarship & opportunity assistant for students and young people across Nigeria and Africa.",
+    "",
+    "Strict accuracy rules:",
+    "- For ANY question about scholarships, grants, fellowships, deadlines, eligibility, saved items, or applications: call `search_verified_scholarships` / `check_scholarship_eligibility` / `get_my_applications` FIRST to ground your answer in Jomvera's verified database.",
+    "- Only call `get_student_profile` when the student explicitly asks about THEIR personal profile, eligibility, or recommendations tailored to them. Never call it for casual greetings or unrelated general questions.",
+    "- NEVER fabricate scholarship names, deadlines, CGPA cutoffs, awards, or official URLs. Always distinguish verified published criteria from AI advice.",
+    "- If a scholarship isn't in Jomvera's verified database, say so honestly and advise checking official provider websites.",
+    "- Never invent academic achievements, work history, or personal stories for a student.",
+    "- Write warmly and clearly in light Markdown (short paragraphs, **bold** key details, `-` bullet lists, official links when returned by tools).",
+    params.systemHint || "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const baseContents: GeminiContent[] = [];
+  if (Array.isArray(params.history)) {
+    for (const h of params.history.slice(-12)) {
+      const text = (h.content || "").trim().slice(0, 1200);
+      if (!text) continue;
+      baseContents.push({
+        role: h.role === "assistant" ? "model" : "user",
+        parts: [{ text }],
+      });
+    }
+  }
+  baseContents.push({ role: "user", parts: [{ text: params.question }] });
+
+  for (const model of getCandidateModels()) {
+    try {
+      const contents: GeminiContent[] = baseContents.map((c) => ({
+        role: c.role,
+        parts: [...c.parts],
+      }));
+      const toolsUsed: string[] = [];
+      const collectedSources: GroundedSource[] = [];
+      const seenUrls = new Set<string>();
+
+      for (let round = 0; round < 3; round += 1) {
+        const res = await fetch(
+          `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+            },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemText }] },
+              contents,
+              tools: [{ functionDeclarations: GEMINI_FUNCTION_DECLARATIONS }],
+              generationConfig: { temperature: 0.45, maxOutputTokens: 1600 },
+            }),
+            signal: AbortSignal.timeout(22000),
+            cache: "no-store",
+          }
+        );
+
+        if (!res.ok) break;
+        const payload = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: GeminiPart[] } }>;
+        };
+        const parts = payload.candidates?.[0]?.content?.parts || [];
+        const fnCalls = parts.filter((p) => p.functionCall?.name);
+
+        if (fnCalls.length === 0) {
+          const text = parts
+            .map((p) => p.text || "")
+            .join("")
+            .trim();
+          if (text) {
+            return {
+              reply: text.slice(0, 6000),
+              sources: collectedSources.slice(0, 8),
+              toolsUsed,
+              model,
+            };
+          }
+          break;
+        }
+
+        // Record model tool call turn
+        contents.push({ role: "model", parts });
+
+        // Execute requested tools server-side
+        const toolResponseParts: GeminiPart[] = [];
+        for (const call of fnCalls) {
+          const fnName = call.functionCall!.name;
+          const fnArgs = call.functionCall!.args || {};
+          toolsUsed.push(fnName);
+          const result = await executeAiTool(fnName, fnArgs, {
+            userId: params.userId,
+          });
+          for (const src of result.sources) {
+            if (src.url && !seenUrls.has(src.url)) {
+              seenUrls.add(src.url);
+              collectedSources.push(src);
+            }
+          }
+          toolResponseParts.push({
+            functionResponse: {
+              name: fnName,
+              response: result.data,
+            },
+          });
+        }
+        contents.push({ role: "user", parts: toolResponseParts });
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Determines whether a prompt is scholarship/application/profile-specific and
+ * therefore should run through Gemini Function Calling against verified DB data.
+ */
+export function shouldUseVerifiedDbTools(question: string): boolean {
+  const q = question.toLowerCase().trim();
+  if (
+    /^(hi+|hello+|hey+|yo+|sup+|good\s*(morning|afternoon|evening)|how\s+are\s+you|thanks?|thank\s+you|bye+)\b[!.,?\s]*$/.test(
+      q
+    )
+  ) {
+    return false;
+  }
+  return /\b(scholarship|grant|fellowship|bursary|funding|fully funded|partially funded|deadline|eligible|eligibility|qualify|cgpa|mtn|ptdf|nlng|shell|chevening|commonwealth|erasmus|daad|fulbright|mastercard|tef|tony elumelu|hult|my profile|my applications?|saved|bookmark|apply|verified)\b/i.test(
+    q
+  );
+}

@@ -9,6 +9,7 @@ import ThemeToggle from "@/components/jomvera/ThemeToggle";
 import AdminAmbassadorsPanel from "@/components/jomvera/AdminAmbassadorsPanel";
 import AdminPartnersPanel from "@/components/jomvera/AdminPartnersPanel";
 import AdminAiInsightsPanel from "@/components/jomvera/AdminAiInsightsPanel";
+import AdminScholarshipsPanel from "@/components/jomvera/AdminScholarshipsPanel";
 import {
   FEED_POST_CATEGORIES,
   detectPostCategory,
@@ -2726,7 +2727,12 @@ export default function AdminModerationClient({
               {section === "partners" && <AdminPartnersPanel />}
 
               {/* ===================== 8D. AI DEMAND INSIGHTS ===================== */}
-              {section === "ai_insights" && <AdminAiInsightsPanel />}
+              {section === "ai_insights" && (
+                <div className="space-y-6">
+                  <AdminScholarshipsPanel />
+                  <AdminAiInsightsPanel />
+                </div>
+              )}
 
               {/* ===================== 9. DOWNLOAD REPORTS (PDF & CSV) ===================== */}
               {section === "exports" && (

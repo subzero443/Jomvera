@@ -8,7 +8,13 @@ import {
   streamGeminiAssistantResponse,
   type ChatTurn,
 } from "@/lib/opportunities/gemini-client";
+import {
+  runGeminiToolChat,
+  shouldUseVerifiedDbTools,
+} from "@/lib/opportunities/gemini-tools-chat";
 import { logAiDemandEvent } from "@/lib/opportunities/ai-analytics";
+import { enforceAiRateLimit } from "@/lib/opportunities/rate-limit";
+import { createClient } from "@/lib/supabase/server";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -227,6 +233,25 @@ function buildTailoredAnswer(
 
 export async function POST(request: NextRequest) {
   try {
+    let userId: string | null = null;
+    try {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      userId = user?.id || null;
+    } catch {
+      userId = null;
+    }
+    const limited = await enforceAiRateLimit({
+      request,
+      routeKey: "ai-assistant",
+      userId,
+      maxHits: userId ? 35 : 15,
+      windowSeconds: 60,
+    });
+    if (limited) return limited;
+
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json(
@@ -350,14 +375,47 @@ export async function POST(request: NextRequest) {
           };
 
           try {
-            const geminiAnswer = await streamGeminiAssistantResponse(
-              { question, profile, opportunity, history },
-              (delta) => {
-                if (delta) {
-                  send({ type: "delta", text: delta });
-                }
+            const useTools = shouldUseVerifiedDbTools(question);
+            let geminiAnswer: {
+              reply?: string;
+              heading: string;
+              bullets: string[];
+              tip: string;
+              sources: Array<{ title: string; url: string }>;
+              grounded: boolean;
+              toolsUsed?: string[];
+            } | null = null;
+
+            if (useTools) {
+              const toolRes = await runGeminiToolChat({
+                question,
+                history,
+                userId,
+              });
+              if (toolRes?.reply) {
+                send({ type: "delta", text: toolRes.reply });
+                geminiAnswer = {
+                  reply: toolRes.reply,
+                  heading: "",
+                  bullets: [],
+                  tip: "",
+                  sources: toolRes.sources,
+                  grounded: toolRes.sources.length > 0 || toolRes.toolsUsed.length > 0,
+                  toolsUsed: toolRes.toolsUsed,
+                };
               }
-            );
+            }
+
+            if (!geminiAnswer) {
+              geminiAnswer = await streamGeminiAssistantResponse(
+                { question, profile, opportunity, history },
+                (delta) => {
+                  if (delta) {
+                    send({ type: "delta", text: delta });
+                  }
+                }
+              );
+            }
 
             const answer =
               geminiAnswer ||
@@ -372,6 +430,7 @@ export async function POST(request: NextRequest) {
                 poweredBy: geminiAnswer ? "gemini" : "builtin",
                 grounded: Boolean(geminiAnswer?.grounded),
                 sources: geminiAnswer?.sources || [],
+                toolsUsed: geminiAnswer?.toolsUsed || [],
                 reply: answer.reply || "",
                 heading: answer.heading,
                 bullets: answer.bullets,
@@ -401,12 +460,27 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const geminiAnswer = await generateGeminiAssistantAnswer({
-      question,
-      profile,
-      opportunity,
-      history,
-    });
+    const useTools = shouldUseVerifiedDbTools(question);
+    const toolRes = useTools
+      ? await runGeminiToolChat({ question, history, userId })
+      : null;
+
+    const geminiAnswer = toolRes?.reply
+      ? {
+          reply: toolRes.reply,
+          heading: "",
+          bullets: [] as string[],
+          tip: "",
+          sources: toolRes.sources,
+          grounded: toolRes.sources.length > 0 || toolRes.toolsUsed.length > 0,
+          toolsUsed: toolRes.toolsUsed,
+        }
+      : await generateGeminiAssistantAnswer({
+          question,
+          profile,
+          opportunity,
+          history,
+        });
 
     const answer =
       geminiAnswer || buildTailoredAnswer(question, profile, opportunity);
@@ -419,6 +493,7 @@ export async function POST(request: NextRequest) {
         poweredBy: geminiAnswer ? "gemini" : "builtin",
         grounded: Boolean(geminiAnswer?.grounded),
         sources: geminiAnswer?.sources || [],
+        toolsUsed: (geminiAnswer as { toolsUsed?: string[] } | null)?.toolsUsed || [],
         reply: answer.reply || "",
         heading: answer.heading,
         bullets: answer.bullets,
