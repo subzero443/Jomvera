@@ -16,9 +16,11 @@ import {
   Megaphone,
   Plus,
   Rocket,
+  Send,
   ShieldCheck,
   Trash2,
   UserPlus,
+  Users,
   AlertCircle,
 } from "lucide-react";
 
@@ -48,6 +50,42 @@ interface PartnerStats {
   liveVerified: number;
   totalEngagement: number;
 }
+
+interface PartnerApplicant {
+  id: string;
+  opportunityId: string;
+  opportunityTitle: string;
+  sponsor: string;
+  status: string;
+  progressPct: number;
+  partnerNote: string;
+  submittedAt: string | null;
+  updatedAt: string | null;
+  studentName: string;
+  studentHandle: string;
+  campus: string;
+  course: string;
+  academicLevel: string;
+  cgpa: string;
+}
+
+const APPLICANT_STATUS_OPTIONS = [
+  { value: "submitted", label: "Submitted / Under Review" },
+  { value: "interview", label: "Shortlisted / Interview" },
+  { value: "awarded", label: "Awarded" },
+  { value: "rejected", label: "Not Selected" },
+] as const;
+
+const APPLICANT_BADGE: Record<string, string> = {
+  saved: "border border-neutral-200 bg-neutral-100 text-neutral-700",
+  in_progress: "border border-amber-200 bg-amber-50 text-amber-800",
+  ready_to_submit: "border border-sky-200 bg-sky-50 text-sky-800",
+  submitted: "border border-sky-200 bg-sky-50 text-sky-800",
+  interview: "border border-emerald-200 bg-emerald-50 text-emerald-800",
+  awarded: "border border-amber-300 bg-[#FCBC0C] text-neutral-950",
+  rejected: "border border-rose-200 bg-rose-50 text-rose-700",
+  withdrawn: "border border-neutral-200 bg-neutral-100 text-neutral-500",
+};
 
 const REVIEW_BADGE: Record<ReviewStatus, { label: string; cls: string }> = {
   pending_review: {
@@ -80,7 +118,10 @@ export default function PartnerPortalPage() {
     totalEngagement: 0,
   });
 
-  const [activeTab, setActiveTab] = useState<"submissions" | "submit">("submissions");
+  const [activeTab, setActiveTab] = useState<"submissions" | "applicants" | "submit">("submissions");
+  const [applicants, setApplicants] = useState<PartnerApplicant[]>([]);
+  const [statusDrafts, setStatusDrafts] = useState<Record<string, string>>({});
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [toast, setToast] = useState("");
@@ -128,6 +169,11 @@ export default function PartnerPortalPage() {
           data.stats || { total: 0, pendingReview: 0, liveVerified: 0, totalEngagement: 0 }
         );
       }
+      const appRes = await fetch("/api/partners/applicants", { cache: "no-store" });
+      const appData = await appRes.json().catch(() => null);
+      if (appRes.ok && appData?.ok) {
+        setApplicants(appData.applicants || []);
+      }
     } catch {
       setErrorMsg("Unable to load your submissions right now.");
     }
@@ -156,6 +202,11 @@ export default function PartnerPortalPage() {
               totalEngagement: 0,
             }
           );
+          const appRes = await fetch("/api/partners/applicants", { cache: "no-store" });
+          const appData = await appRes.json().catch(() => null);
+          if (active && appRes.ok && appData?.ok) {
+            setApplicants(appData.applicants || []);
+          }
         }
       })
       .catch(() => {
@@ -246,6 +297,54 @@ export default function PartnerPortalPage() {
         return;
       }
       await refreshSubmissions();
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const handleUpdateApplicantStatus = async (app: PartnerApplicant) => {
+    const nextStatus =
+      statusDrafts[app.id] ||
+      (APPLICANT_STATUS_OPTIONS.some((o) => o.value === app.status)
+        ? app.status
+        : "submitted");
+    const note = (noteDrafts[app.id] ?? "").trim();
+
+    setBusyId(`app-${app.id}`);
+    setErrorMsg("");
+    setToast("");
+    try {
+      const res = await fetch("/api/partners/applicants", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          applicationId: app.id,
+          status: nextStatus,
+          note,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "Unable to update applicant status.");
+        return;
+      }
+      setApplicants((prev) =>
+        prev.map((row) =>
+          row.id === app.id
+            ? {
+                ...row,
+                status: data.status || nextStatus,
+                partnerNote: data.partnerNote || row.partnerNote,
+              }
+            : row
+        )
+      );
+      setNoteDrafts((prev) => ({ ...prev, [app.id]: "" }));
+      setToast(
+        `Updated ${app.studentName} to "${APPLICANT_STATUS_OPTIONS.find((o) => o.value === nextStatus)?.label || nextStatus}" and notified the student live on Jomvera.`
+      );
+    } catch {
+      setErrorMsg("Network error while notifying applicant.");
     } finally {
       setBusyId("");
     }
@@ -442,6 +541,18 @@ export default function PartnerPortalPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setActiveTab("applicants")}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 transition ${
+                    activeTab === "applicants"
+                      ? "bg-neutral-950 text-[#FCBC0C]"
+                      : "text-neutral-600 hover:text-neutral-950"
+                  }`}
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  <span>Applicants ({applicants.length})</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setActiveTab("submit")}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 transition ${
                     activeTab === "submit"
@@ -560,6 +671,130 @@ export default function PartnerPortalPage() {
                         })}
                       </tbody>
                     </table>
+                  </div>
+                )}
+              </section>
+            ) : activeTab === "applicants" ? (
+              <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">
+                  <div>
+                    <h2 className="text-base font-black text-neutral-950 sm:text-lg">
+                      Live Applicant Status Updates
+                    </h2>
+                    <p className="mt-1 text-xs text-neutral-600">
+                      End the scholarship radio-silence black hole: update shortlisted, interview, awarded, or not-selected statuses here and each student is notified instantly inside their Jomvera Application Tracker.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-extrabold text-emerald-800">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    No private Vault docs exposed
+                  </span>
+                </div>
+
+                {applicants.length === 0 ? (
+                  <div className="px-6 py-14 text-center">
+                    <Users className="mx-auto h-7 w-7 text-neutral-400" />
+                    <p className="mt-2 text-sm font-black text-neutral-950">
+                      No tracked applicants yet
+                    </p>
+                    <p className="mx-auto mt-1 max-w-md text-xs text-neutral-500">
+                      Once your opportunity is approved &amp; verified, students who click <strong>Save &amp; Track</strong> inside Jomvera AI will appear here so you can post live status updates.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="mt-4 space-y-3">
+                    {applicants.map((app) => {
+                      const selectedStatus =
+                        statusDrafts[app.id] ||
+                        (APPLICANT_STATUS_OPTIONS.some((o) => o.value === app.status)
+                          ? app.status
+                          : "submitted");
+                      return (
+                        <article
+                          key={app.id}
+                          className="rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-4"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-sm font-black text-neutral-950">
+                                  {app.studentName}
+                                </p>
+                                <span className="text-xs font-semibold text-neutral-500">
+                                  @{app.studentHandle}
+                                </span>
+                                <span
+                                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize ${
+                                    APPLICANT_BADGE[app.status] || "bg-neutral-100 text-neutral-700"
+                                  }`}
+                                >
+                                  {app.status === "interview"
+                                    ? "Shortlisted / Interview"
+                                    : app.status === "rejected"
+                                      ? "Not Selected"
+                                      : app.status.replace(/_/g, " ")}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-[11px] font-semibold text-neutral-600">
+                                {app.opportunityTitle} · {app.campus} · {app.course}
+                                {app.academicLevel ? ` (${app.academicLevel})` : ""} · CGPA:{" "}
+                                {app.cgpa}
+                              </p>
+                              {app.partnerNote && (
+                                <p className="mt-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-900">
+                                  {app.partnerNote}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <select
+                              value={selectedStatus}
+                              onChange={(e) =>
+                                setStatusDrafts((prev) => ({
+                                  ...prev,
+                                  [app.id]: e.target.value,
+                                }))
+                              }
+                              className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-bold text-neutral-900 outline-none focus:border-neutral-950"
+                            >
+                              {APPLICANT_STATUS_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+
+                            <input
+                              placeholder="Optional note (e.g. Check email for CBT test link on Friday)"
+                              value={noteDrafts[app.id] ?? ""}
+                              onChange={(e) =>
+                                setNoteDrafts((prev) => ({
+                                  ...prev,
+                                  [app.id]: e.target.value,
+                                }))
+                              }
+                              className="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 outline-none focus:border-neutral-950"
+                            />
+
+                            <button
+                              type="button"
+                              disabled={busyId === `app-${app.id}`}
+                              onClick={() => void handleUpdateApplicantStatus(app)}
+                              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 disabled:opacity-60"
+                            >
+                              {busyId === `app-${app.id}` ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Send className="h-3.5 w-3.5" />
+                              )}
+                              <span>Update &amp; Notify</span>
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
                 )}
               </section>

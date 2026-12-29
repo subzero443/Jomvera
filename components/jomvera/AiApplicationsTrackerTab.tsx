@@ -203,6 +203,15 @@ export default function AiApplicationsTrackerTab() {
                   <p className="text-[11px] font-semibold text-neutral-500">
                     {app.sponsor} · Deadline: {app.deadline || "Check official portal"}
                   </p>
+                  {app.interviewNotes?.startsWith("[Partner Update") ? (
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                      Partner-Verified Live Status
+                    </span>
+                  ) : (
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 text-[10px] font-semibold text-neutral-600">
+                      Self-Tracked (External Portal)
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <select
@@ -239,6 +248,12 @@ export default function AiApplicationsTrackerTab() {
               </div>
 
               {/* Progress bar */}
+              {app.interviewNotes?.startsWith("[Partner Update") && (
+                <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-[11px] font-semibold text-emerald-900">
+                  {app.interviewNotes}
+                </div>
+              )}
+
               <div className="mt-3">
                 <div className="flex justify-between text-[10px] font-bold text-neutral-500">
                   <span>Checklist Progress</span>
