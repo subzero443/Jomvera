@@ -144,42 +144,46 @@ export async function exportAmbassadorLetterPdf(
   doc.line(marginX, 108, pageWidth - marginX, 108);
 
   // Title (no Campus Assignment / Status line)
-  let cursorY = 152;
+  let cursorY = 138;
   doc.setFont(logoFont, "bold");
-  doc.setFontSize(19);
+  doc.setFontSize(18);
   doc.setTextColor(9, 9, 11);
   doc.text("Jomvera Campus Ambassador Agreement", marginX, cursorY);
 
   // Formal Opening Line: "I, <Full Name> (@<username>),"
-  cursorY += 38;
+  cursorY += 28;
   const cleanUsername = app.username.replace(/^@+/, "");
   doc.setFont(bodyFont, "normal");
-  doc.setFontSize(12);
+  doc.setFontSize(10.5);
   doc.setTextColor(24, 24, 27);
 
-  const openingParagraph = `I, ${app.full_name} (@${cleanUsername}), hereby accept my official appointment as a Jomvera Campus Ambassador representing ${app.campus}. I am honoured to join the Jomvera community and pledge to uphold the platform's mission to Discover Opportunities, Build Connections, and Grow Together.`;
+  const openingParagraph = `I, ${app.full_name} (@${cleanUsername}), hereby accept my official appointment as a Jomvera Campus Ambassador representing ${app.campus}. I am honoured to join Jomvera — Africa's AI-powered platform helping students and young people discover verified scholarships, grants, and career opportunities, build profiles to collaborate across universities, and connect directly with scholarship bodies, NGOs, tech companies, and employers.`;
   const openingLines = doc.splitTextToSize(openingParagraph, contentWidth);
   doc.text(openingLines, marginX, cursorY);
-  cursorY += openingLines.length * 19 + 14;
+  cursorY += openingLines.length * 14.5 + 10;
 
-  // Body paragraphs
+  // Body paragraphs (updated to reflect Vera AI, Business Promotions & B2B Partner Campaigns)
   const bodyParagraphs = [
-    "As an approved Jomvera Campus Ambassador, I agree to represent Jomvera positively across my campus community, introduce students, innovators, creators, and local businesses to the platform, and encourage purposeful, respectful engagement on Jomvera.",
-    "I commit to sharing accurate information about Jomvera AI opportunity discovery (scholarships, grants, fellowships, internships, and startup programmes), student projects and collaborations, Campus Business listings, Campus Events, and Sponsored Ads, while following Jomvera's community standards, safety policies, and Terms of Service at all times.",
-    "This appointment remains valid while I continue to actively support the Jomvera campus community in good standing. By signing below, I acknowledge and accept the responsibilities and values of being a Jomvera Campus Ambassador.",
+    "1. Vera AI & Student Opportunity Growth: I commit to introducing students, youth, and graduates across my campus to Vera (by Jomvera) — our AI-powered assistant for verified scholarship and grant matching, scam-link checking, private document vault analysis, grounded A4 SOP/CV drafting (PDF & Word), application checklists, deadline reminders, and cross-university networking.",
+    "2. Verified Business & Event Promotions (/business): I agree to promote Jomvera's self-serve Business Portal (jomvera.com/business) to credible campus brands, student founders, startups, and event organisers looking to reach students through verified Business Profiles, Sponsored Campaign Ads, and Promoted Campus Events.",
+    "3. B2B Partnerships & Institutional Campaigns (/partners): I will actively support Jomvera's B2B revenue growth by identifying, introducing, and helping onboard scholarship bodies, foundations, NGOs, EdTechs, study-abroad agencies, and tech companies interested in verified opportunity listings, graduate recruitment cohorts, and targeted campus campaign ads via jomvera.com/partners.",
+    "4. Integrity & Community Standards: I pledge to share accurate, verified information, never misrepresent official deadlines or fees, and uphold Jomvera's safety policies, brand reputation, and Terms of Service at all times. Core scholarship discovery remains free for students.",
+    "This appointment remains valid while I continue to actively support the Jomvera community in good standing. By signing below, I acknowledge and accept the responsibilities and values of being a Jomvera Campus Ambassador.",
   ];
 
+  doc.setFontSize(9.8);
   for (const para of bodyParagraphs) {
     const lines = doc.splitTextToSize(para, contentWidth);
     doc.text(lines, marginX, cursorY);
-    cursorY += lines.length * 18 + 14;
+    cursorY += lines.length * 13.8 + 9;
   }
 
   // Ambassador Summary Box
-  cursorY += 8;
+  cursorY += 10;
+  const boxHeight = 86;
   doc.setFillColor(250, 250, 248);
   doc.setDrawColor(232, 232, 228);
-  doc.roundedRect(marginX, cursorY, contentWidth, 92, 10, 10, "FD");
+  doc.roundedRect(marginX, cursorY, contentWidth, boxHeight, 10, 10, "FD");
 
   doc.setFont(bodyFont, "bold");
   doc.setFontSize(9.5);
@@ -218,8 +222,8 @@ export async function exportAmbassadorLetterPdf(
   doc.setFont(bodyFont, "normal");
   doc.text(formattedDate, marginX + contentWidth / 2 + 72, cursorY + 80);
 
-  // Signatures Section (Bottom of page — both left & right blank for printing/signing)
-  const sigBaseY = pageHeight - 175;
+  // Signatures Section (Bottom of page — dynamically clear of box with generous signing space)
+  const sigBaseY = Math.max(pageHeight - 148, cursorY + boxHeight + 52);
   const leftLineX1 = marginX;
   const leftLineX2 = marginX + 205;
   const rightLineX1 = pageWidth - marginX - 205;
