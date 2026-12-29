@@ -225,13 +225,20 @@ function PartnersContent() {
               </p>
 
               <div className="mt-7 flex flex-wrap gap-3">
+                <Link
+                  href="/partners/portal"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#FCBC0C] px-6 py-3 text-xs font-black text-neutral-950 shadow-sm transition hover:bg-[#eab00a] sm:text-sm"
+                >
+                  <GraduationCap className="h-4 w-4" />
+                  <span>Open Partner Portal</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
                 <button
                   type="button"
                   onClick={() => handleSelectBundle("campus-launch")}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FCBC0C] px-6 py-3 text-xs font-black text-neutral-950 shadow-sm transition hover:bg-[#eab00a] sm:text-sm"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-3 text-xs font-extrabold text-white transition hover:border-[#FCBC0C] hover:text-[#FCBC0C] sm:text-sm"
                 >
                   <span>Request a Campaign Proposal</span>
-                  <ArrowRight className="h-4 w-4" />
                 </button>
                 <a
                   href={buildSupportGmailUrl({
@@ -239,7 +246,7 @@ function PartnersContent() {
                   })}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-3 text-xs font-extrabold text-white transition hover:bg-white/20 sm:text-sm"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-3 text-xs font-extrabold text-neutral-200 transition hover:bg-white/15 sm:text-sm"
                 >
                   <Mail className="h-4 w-4 text-[#FCBC0C]" />
                   <span>{JOMVERA_SUPPORT_EMAIL}</span>

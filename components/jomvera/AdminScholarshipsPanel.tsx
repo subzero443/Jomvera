@@ -28,6 +28,7 @@ interface AdminScholarshipRow {
   link_status?: string;
   last_verified_at?: string | null;
   status: string;
+  tags?: string[] | null;
   report_count?: number;
   archived_at?: string | null;
 }
@@ -84,7 +85,9 @@ export default function AdminScholarshipsPanel() {
   const [applications, setApplications] = useState<AdminApplicationRow[]>([]);
   const [topTargets, setTopTargets] = useState<Array<{ title: string; count: number }>>([]);
   const [stats, setStats] = useState<AdminScholarshipStats | null>(null);
-  const [panelTab, setPanelTab] = useState<"scholarships" | "applications" | "reports">("scholarships");
+  const [panelTab, setPanelTab] = useState<
+    "scholarships" | "partner_review" | "applications" | "reports"
+  >("scholarships");
   const [appStatusFilter, setAppStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
@@ -265,6 +268,42 @@ export default function AdminScholarshipsPanel() {
     }
   };
 
+  const partnerQueue = scholarships.filter(
+    (o) =>
+      Array.isArray(o.tags) &&
+      o.tags.includes("partner_submission") &&
+      (o.status === "draft" ||
+        o.tags.includes("pending_review") ||
+        o.tags.includes("changes_requested"))
+  );
+
+  const handlePartnerDecision = async (
+    id: string,
+    action: "approve_partner" | "request_changes"
+  ) => {
+    setBusyId(id);
+    try {
+      const res = await fetch("/api/admin/scholarships", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, id }),
+      });
+      const data = await res.json();
+      if (data?.ok) {
+        setMessage(
+          action === "approve_partner"
+            ? `Partner listing approved & live (${data.linkStatus || "verified"}).`
+            : "Marked as Needs Changes (kept in draft)."
+        );
+      } else {
+        setMessage(data?.error || "Unable to update submission.");
+      }
+      await loadData();
+    } finally {
+      setBusyId("");
+    }
+  };
+
   return (
     <section className="rounded-3xl border border-neutral-200 bg-white p-5 text-neutral-950 shadow-2xs sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -330,11 +369,12 @@ export default function AdminScholarshipsPanel() {
         </div>
       )}
 
-      {/* Sub-navigation: Scholarships | Student Applications | Reports */}
+      {/* Sub-navigation: Scholarships | Partner Review | Student Applications | Reports */}
       <div className="mt-5 flex flex-wrap items-center gap-2 border-b border-neutral-200 pb-3">
         {(
           [
             { id: "scholarships", label: `Scholarships (${scholarships.length})` },
+            { id: "partner_review", label: `Partner Review (${partnerQueue.length})` },
             { id: "applications", label: `Student Applications (${applications.length})` },
             { id: "reports", label: `Reports (${reports.filter((r) => r.status === "open").length})` },
           ] as const
@@ -582,6 +622,90 @@ export default function AdminScholarshipsPanel() {
                   </div>
                 ))}
             </div>
+          )}
+        </div>
+      )}
+
+      {/* Partner Submissions Review Queue */}
+      {panelTab === "partner_review" && (
+        <div className="mt-4 space-y-2">
+          {partnerQueue.length === 0 ? (
+            <p className="py-6 text-center text-xs text-neutral-500">
+              No pending partner submissions right now. Partners submit via{" "}
+              <span className="font-bold text-neutral-800">/partners/portal</span>.
+            </p>
+          ) : (
+            partnerQueue.map((opp) => {
+              const needsChanges =
+                Array.isArray(opp.tags) && opp.tags.includes("changes_requested");
+              return (
+                <div
+                  key={opp.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/40 px-3.5 py-3 text-xs"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate font-extrabold text-neutral-950">{opp.title}</p>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          needsChanges
+                            ? "border border-rose-200 bg-rose-50 text-rose-700"
+                            : "border border-amber-300 bg-[#FEF08A] text-neutral-950"
+                        }`}
+                      >
+                        {needsChanges ? "Needs Changes" : "Pending Review"}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-neutral-600">
+                      {opp.sponsor} · {opp.reward} · {opp.deadline || "Check portal"} · URL:{" "}
+                      {opp.link_status || "unchecked"}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {opp.external_url && (
+                      <a
+                        href={opp.external_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[10px] font-bold text-neutral-700 hover:border-neutral-950"
+                      >
+                        <span>Official Link</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busyId === opp.id}
+                      onClick={() => void handlePartnerDecision(opp.id, "approve_partner")}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-[10px] font-extrabold text-white hover:bg-emerald-700 disabled:opacity-60"
+                    >
+                      {busyId === opp.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="h-3 w-3" />
+                      )}
+                      <span>Approve &amp; Verify</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === opp.id}
+                      onClick={() => void handlePartnerDecision(opp.id, "request_changes")}
+                      className="cursor-pointer rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-[10px] font-bold text-neutral-700 hover:border-rose-300 hover:text-rose-700 disabled:opacity-60"
+                    >
+                      Needs Changes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(opp.id)}
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-500 hover:border-rose-300 hover:text-rose-600"
+                      title="Delete submission"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
           )}
         </div>
       )}

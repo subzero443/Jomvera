@@ -397,6 +397,87 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
     }
 
+    if (action === "approve_partner" && typeof body.id === "string") {
+      const { data: opp } = await admin
+        .from("opportunities")
+        .select("id, external_url, tags")
+        .eq("id", body.id)
+        .maybeSingle();
+      if (!opp) {
+        return NextResponse.json({ error: "Submission not found." }, { status: 404, headers: NO_STORE_HEADERS });
+      }
+      const urlOk = opp.external_url
+        ? await verifyOfficialUrl(String(opp.external_url))
+        : false;
+      const linkStatus = urlOk ? "live" : "check";
+      const existingTags = Array.isArray(opp.tags) ? (opp.tags as string[]) : [];
+      const nextTags = Array.from(
+        new Set([
+          ...existingTags.filter(
+            (t) => t !== "pending_review" && t !== "changes_requested"
+          ),
+          "partner_submission",
+          "partner_approved",
+        ])
+      );
+      await admin
+        .from("opportunities")
+        .update({
+          status: "open",
+          verified_source: true,
+          link_status: linkStatus,
+          last_verified_at: nowIso,
+          tags: nextTags,
+          updated_at: nowIso,
+        })
+        .eq("id", opp.id);
+      await admin
+        .from("opportunity_sources")
+        .update({
+          verified: true,
+          verified_by: userId,
+          link_status: linkStatus,
+          last_verified_at: nowIso,
+          updated_at: nowIso,
+        })
+        .eq("opportunity_id", opp.id);
+      return NextResponse.json(
+        { ok: true, status: "open", linkStatus },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    if (action === "request_changes" && typeof body.id === "string") {
+      const { data: opp } = await admin
+        .from("opportunities")
+        .select("id, tags")
+        .eq("id", body.id)
+        .maybeSingle();
+      if (!opp) {
+        return NextResponse.json({ error: "Submission not found." }, { status: 404, headers: NO_STORE_HEADERS });
+      }
+      const existingTags = Array.isArray(opp.tags) ? (opp.tags as string[]) : [];
+      const nextTags = Array.from(
+        new Set([
+          ...existingTags.filter(
+            (t) => t !== "pending_review" && t !== "partner_approved"
+          ),
+          "partner_submission",
+          "changes_requested",
+        ])
+      );
+      await admin
+        .from("opportunities")
+        .update({
+          status: "draft",
+          verified_source: false,
+          tags: nextTags,
+          updated_at: nowIso,
+        })
+        .eq("id", opp.id);
+      return NextResponse.json({ ok: true, status: "draft" }, { headers: NO_STORE_HEADERS });
+    }
+
     if (action === "resolve_report" && typeof body.reportId === "string") {
       const status = body.status === "dismissed" ? "dismissed" : "resolved";
       await admin
