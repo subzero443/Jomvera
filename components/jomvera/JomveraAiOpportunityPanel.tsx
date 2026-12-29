@@ -1608,7 +1608,7 @@ export default function JomveraAiOpportunityPanel({
         icon: Brain,
         onClick: () =>
           void askJomveraAi(
-            "Give me 5 practice quiz questions based on what we just reviewed and wait for my answers before grading."
+            "Give me 5 short, easy practice quiz questions based on what we just reviewed using checkbox choices (A–D) and wait for my answers before grading."
           ),
       });
     }
@@ -2271,7 +2271,13 @@ export default function JomveraAiOpportunityPanel({
                         {answer?.reply && (
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
-                              <FormattedAiMessage content={answer.reply} />
+                              <FormattedAiMessage
+                                content={answer.reply}
+                                disabled={assistantLoading}
+                                onSubmitQuiz={(quizAnswers) =>
+                                  void askJomveraAi(quizAnswers)
+                                }
+                              />
                             </div>
                             <button
                               type="button"

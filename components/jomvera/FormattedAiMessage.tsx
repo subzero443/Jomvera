@@ -1,6 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
+import InteractiveQuizCard, {
+  parseQuizFromContent,
+} from "@/components/jomvera/InteractiveQuizCard";
 
 function renderInline(text: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
@@ -66,17 +69,7 @@ function renderInline(text: string): React.ReactNode[] {
   return parts;
 }
 
-/**
- * Lightweight, XSS-safe Markdown renderer for Jomvera AI conversational replies.
- * Renders pure React elements without dangerouslySetInnerHTML.
- */
-export default function FormattedAiMessage({
-  content,
-  streaming = false,
-}: {
-  content: string;
-  streaming?: boolean;
-}) {
+function renderMarkdownBlocks(content: string): React.ReactNode[] {
   const lines = content.replace(/\r\n/g, "\n").split("\n");
   const blocks: React.ReactNode[] = [];
   let listItems: Array<{ ordered: boolean; text: string }> = [];
@@ -145,10 +138,47 @@ export default function FormattedAiMessage({
   }
 
   flushList();
+  return blocks;
+}
+
+/**
+ * Lightweight, XSS-safe Markdown renderer for Jomvera AI conversational replies.
+ * Renders pure React elements without dangerouslySetInnerHTML, and upgrades quiz
+ * questions into interactive checkbox cards when `onSubmitQuiz` is provided.
+ */
+export default function FormattedAiMessage({
+  content,
+  streaming = false,
+  disabled = false,
+  onSubmitQuiz,
+}: {
+  content: string;
+  streaming?: boolean;
+  disabled?: boolean;
+  onSubmitQuiz?: (formattedMessage: string) => void;
+}) {
+  const parsedQuiz = useMemo(() => {
+    if (streaming || !onSubmitQuiz) return null;
+    return parseQuizFromContent(content);
+  }, [content, streaming, onSubmitQuiz]);
+
+  if (parsedQuiz && onSubmitQuiz) {
+    return (
+      <div className="space-y-2.5 text-[13.5px] font-medium text-neutral-800 sm:text-[14.5px] dark:text-neutral-100">
+        {parsedQuiz.introText && renderMarkdownBlocks(parsedQuiz.introText)}
+        <InteractiveQuizCard
+          questions={parsedQuiz.questions}
+          disabled={disabled}
+          onSubmit={onSubmitQuiz}
+        />
+        {parsedQuiz.outroText && renderMarkdownBlocks(parsedQuiz.outroText)}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2.5 text-[13.5px] font-medium text-neutral-800 sm:text-[14.5px] dark:text-neutral-100">
-      {blocks}
+      {renderMarkdownBlocks(content)}
       {streaming && (
         <span
           aria-hidden="true"
