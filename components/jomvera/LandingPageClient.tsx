@@ -36,8 +36,8 @@ const HERO_COPY = [
   "AI-Matched.",
   "Built for ambitious African students.",
   "Free for students — powered by scholarship bodies, tech companies & global employers.",
-  "Get matched with legit Nigerian and international scholarships, grants, internships & graduate programmes using Vera (by Jomvera), and showcase your builder profile across universities.",
-  "Try Vera (Free)",
+  "Get matched with legit Nigerian and international scholarships, grants, internships & graduate programmes using Jomvera AI, and showcase your builder profile across universities.",
+  "Try Jomvera AI (Free)",
   "Partner With Us",
 ] as const;
 
@@ -207,7 +207,7 @@ export default function LandingPageClient() {
             {[
               {
                 title: "Opportunities",
-                description: "Verified scholarships, Vera AI & A4 SOPs.",
+                description: "Verified scholarships, Jomvera AI & A4 SOPs.",
                 icon: GraduationCap,
                 iconWrap: "bg-amber-100 text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]",
                 accent: "from-[#FCBC0C]/60 to-transparent",
@@ -279,9 +279,9 @@ export default function LandingPageClient() {
                   step: "01",
                   badge: "Free for Students",
                   title: "Verified Scholarships & Builder Profiles",
-                  desc: "Verified scholarships, Vera AI matching, CV/SOP assistance, student builder profiles, and cross-university collaborations — bringing ambitious, verified students in fast.",
+                  desc: "Verified scholarships, Jomvera AI matching, CV/SOP assistance, student builder profiles, and cross-university collaborations — bringing ambitious, verified students in fast.",
                   href: "/opportunities",
-                  cta: "Open Vera",
+                  cta: "Open Jomvera AI",
                 },
                 {
                   step: "02",
@@ -458,7 +458,7 @@ export default function LandingPageClient() {
                 Opportunities, Business &amp; Partners.
               </h2>
               <p className="mt-3 text-base text-neutral-600">
-                Verified scholarships with Vera AI &amp; A4 SOPs for youth,
+                Verified scholarships with Jomvera AI &amp; A4 SOPs for youth,
                 business profiles &amp; Sponsored Ads for brands, and targeted
                 campaigns for scholarship bodies &amp; tech companies.
               </p>
@@ -495,7 +495,7 @@ export default function LandingPageClient() {
               {
                 emoji: "🎓",
                 title: "Opportunities",
-                desc: "Verified local & global scholarships, Vera AI eligibility matching, CV review, deadline alerts, and A4 SOP drafting.",
+                desc: "Verified local & global scholarships, Jomvera AI eligibility matching, CV review, deadline alerts, and A4 SOP drafting.",
               },
               {
                 emoji: "🏪",

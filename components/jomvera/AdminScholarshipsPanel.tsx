@@ -68,14 +68,14 @@ interface AdminScholarshipStats {
 }
 
 const APP_STATUS_BADGE: Record<string, string> = {
-  saved: "bg-neutral-700 text-neutral-200",
-  in_progress: "bg-amber-500/20 text-amber-300",
-  ready_to_submit: "bg-sky-500/20 text-sky-300",
-  submitted: "bg-emerald-500/20 text-emerald-300",
-  interview: "bg-violet-500/20 text-violet-300",
+  saved: "bg-neutral-100 text-neutral-700 border border-neutral-200",
+  in_progress: "bg-amber-50 text-amber-800 border border-amber-200",
+  ready_to_submit: "bg-sky-50 text-sky-800 border border-sky-200",
+  submitted: "bg-emerald-50 text-emerald-800 border border-emerald-200",
+  interview: "bg-violet-50 text-violet-800 border border-violet-200",
   awarded: "bg-[#FCBC0C] text-neutral-950",
-  rejected: "bg-rose-500/20 text-rose-300",
-  withdrawn: "bg-neutral-800 text-neutral-400",
+  rejected: "bg-rose-50 text-rose-700 border border-rose-200",
+  withdrawn: "bg-neutral-100 text-neutral-500 border border-neutral-200",
 };
 
 export default function AdminScholarshipsPanel() {
@@ -266,15 +266,18 @@ export default function AdminScholarshipsPanel() {
   };
 
   return (
-    <section className="rounded-3xl border border-neutral-800 bg-[#121216] p-5 text-white">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="rounded-3xl border border-neutral-200 bg-white p-5 text-neutral-950 shadow-2xs sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-base font-black text-white">
-            <ShieldCheck className="h-4 w-4 text-[#FCBC0C]" />
-            <span>Verified Scholarships &amp; AI Operations</span>
-          </h3>
-          <p className="mt-0.5 text-xs text-neutral-400">
-            Manage verified sources, deadlines, expired listings, user reports &amp; AI adoption.
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF08A] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-neutral-950">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>Jomvera AI &amp; Scholarships</span>
+          </span>
+          <h2 className="mt-2.5 text-lg font-black tracking-tight text-neutral-950 sm:text-xl">
+            Verified Scholarships &amp; Applications
+          </h2>
+          <p className="mt-1 text-xs text-neutral-600">
+            Manage verified sources, deadlines, expired listings, student applications &amp; user reports.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -282,15 +285,15 @@ export default function AdminScholarshipsPanel() {
             type="button"
             onClick={() => void handleArchiveExpired()}
             disabled={busyId === "archive"}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-bold text-neutral-200 hover:border-[#FCBC0C]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-[#FAFAF8] px-3 py-1.5 text-xs font-bold text-neutral-800 transition hover:border-[#FCBC0C] hover:bg-amber-50"
           >
-            <Archive className="h-3.5 w-3.5" />
+            <Archive className="h-3.5 w-3.5 text-neutral-600" />
             <span>Archive Expired</span>
           </button>
           <button
             type="button"
             onClick={() => setShowAddForm((p) => !p)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCBC0C] px-3.5 py-1.5 text-xs font-extrabold text-neutral-950 hover:bg-amber-400"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{showAddForm ? "Cancel" : "Add Scholarship"}</span>
@@ -299,7 +302,7 @@ export default function AdminScholarshipsPanel() {
       </div>
 
       {message && (
-        <div className="mt-3 rounded-xl border border-[#FCBC0C]/40 bg-[#FCBC0C]/10 px-3 py-2 text-xs font-semibold text-[#FCBC0C]">
+        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900">
           {message}
         </div>
       )}
@@ -314,18 +317,21 @@ export default function AdminScholarshipsPanel() {
             { label: "Submitted / Won", value: stats.submittedApplications ?? 0 },
             { label: "Vault Docs", value: stats.totalDocuments },
           ].map((s) => (
-            <div key={s.label} className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+            <div
+              key={s.label}
+              className="rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3"
+            >
+              <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
                 {s.label}
               </p>
-              <p className="mt-1 text-lg font-black text-white">{s.value}</p>
+              <p className="mt-1 text-lg font-black text-neutral-950">{s.value}</p>
             </div>
           ))}
         </div>
       )}
 
       {/* Sub-navigation: Scholarships | Student Applications | Reports */}
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-b border-neutral-800 pb-3">
+      <div className="mt-5 flex flex-wrap items-center gap-2 border-b border-neutral-200 pb-3">
         {(
           [
             { id: "scholarships", label: `Scholarships (${scholarships.length})` },
@@ -339,8 +345,8 @@ export default function AdminScholarshipsPanel() {
             onClick={() => setPanelTab(t.id)}
             className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
               panelTab === t.id
-                ? "bg-[#FCBC0C] text-neutral-950"
-                : "border border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-[#FCBC0C]"
+                ? "bg-neutral-950 text-[#FCBC0C]"
+                : "border border-neutral-200 bg-[#FAFAF8] text-neutral-700 hover:border-[#FCBC0C]"
             }`}
           >
             {t.label}
@@ -351,33 +357,33 @@ export default function AdminScholarshipsPanel() {
       {showAddForm && (
         <form
           onSubmit={handleAddScholarship}
-          className="mt-4 grid grid-cols-1 gap-3 rounded-2xl border border-neutral-700 bg-neutral-900/80 p-4 sm:grid-cols-2"
+          className="mt-4 grid grid-cols-1 gap-3 rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-4 sm:grid-cols-2"
         >
           <input
             required
             placeholder="Scholarship Title *"
             value={form.title}
             onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-[#FCBC0C]"
           />
           <input
             required
             placeholder="Sponsor / Organization *"
             value={form.sponsor}
             onChange={(e) => setForm((p) => ({ ...p, sponsor: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-[#FCBC0C]"
           />
           <input
             required
             placeholder="Award / Reward * (e.g. Full Tuition + Stipend)"
             value={form.reward}
             onChange={(e) => setForm((p) => ({ ...p, reward: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-[#FCBC0C]"
           />
           <select
             value={form.fundingType}
             onChange={(e) => setForm((p) => ({ ...p, fundingType: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-950 outline-none focus:border-[#FCBC0C]"
           >
             <option value="fully_funded">Fully Funded</option>
             <option value="partially_funded">Partially Funded</option>
@@ -390,7 +396,7 @@ export default function AdminScholarshipsPanel() {
             placeholder="Location / Destination *"
             value={form.location}
             onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-[#FCBC0C]"
           />
           <input
             required
@@ -398,31 +404,31 @@ export default function AdminScholarshipsPanel() {
             placeholder="Official Portal URL * (https://...)"
             value={form.externalUrl}
             onChange={(e) => setForm((p) => ({ ...p, externalUrl: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-[#FCBC0C]"
           />
           <input
             placeholder="Deadline Label (e.g. Annual Cycle · Nov 2026)"
             value={form.deadline}
             onChange={(e) => setForm((p) => ({ ...p, deadline: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-[#FCBC0C]"
           />
           <input
             type="date"
             value={form.deadlineAt}
             onChange={(e) => setForm((p) => ({ ...p, deadlineAt: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-[#FCBC0C]"
           />
           <input
             placeholder="Min CGPA (5.0 scale, e.g. 3.5)"
             value={form.minCgpa5}
             onChange={(e) => setForm((p) => ({ ...p, minCgpa5: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-[#FCBC0C]"
           />
           <input
             placeholder="Category (Scholarship / Fellowship / Grant)"
             value={form.category}
             onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-[#FCBC0C]"
           />
           <textarea
             required
@@ -430,20 +436,20 @@ export default function AdminScholarshipsPanel() {
             placeholder="Official summary & coverage *"
             value={form.summary}
             onChange={(e) => setForm((p) => ({ ...p, summary: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white sm:col-span-2"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-[#FCBC0C] sm:col-span-2"
           />
           <textarea
             rows={3}
             placeholder="Verified eligibility criteria (one per line)"
             value={form.eligibilityText}
             onChange={(e) => setForm((p) => ({ ...p, eligibilityText: e.target.value }))}
-            className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs text-white sm:col-span-2"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-[#FCBC0C] sm:col-span-2"
           />
           <div className="sm:col-span-2">
             <button
               type="submit"
               disabled={busyId === "create"}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#FCBC0C] px-5 py-2 text-xs font-extrabold text-neutral-950"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2 text-xs font-extrabold text-[#FCBC0C] hover:bg-neutral-800"
             >
               {busyId === "create" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>Save &amp; Verify Official Source</span>
@@ -457,13 +463,13 @@ export default function AdminScholarshipsPanel() {
         <div className="mt-4 space-y-3">
           {topTargets.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
                 Most Tracked:
               </span>
               {topTargets.map((t) => (
                 <span
                   key={t.title}
-                  className="rounded-full border border-neutral-700 bg-neutral-900 px-2.5 py-0.5 text-[10px] font-bold text-neutral-200"
+                  className="rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-0.5 text-[10px] font-bold text-neutral-800"
                 >
                   {t.title} ({t.count})
                 </span>
@@ -479,8 +485,8 @@ export default function AdminScholarshipsPanel() {
                 onClick={() => setAppStatusFilter(st)}
                 className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-bold capitalize transition ${
                   appStatusFilter === st
-                    ? "bg-white text-neutral-950"
-                    : "border border-neutral-700 text-neutral-400 hover:text-white"
+                    ? "bg-neutral-950 text-[#FCBC0C]"
+                    : "border border-neutral-200 bg-white text-neutral-600 hover:border-[#FCBC0C] hover:text-neutral-950"
                 }`}
               >
                 {st.replace(/_/g, " ")}
@@ -489,7 +495,7 @@ export default function AdminScholarshipsPanel() {
           </div>
 
           {applications.filter((a) => appStatusFilter === "all" || a.status === appStatusFilter).length === 0 ? (
-            <p className="py-6 text-center text-xs text-neutral-400">
+            <p className="py-6 text-center text-xs text-neutral-500">
               No student scholarship applications match this filter yet.
             </p>
           ) : (
@@ -499,21 +505,21 @@ export default function AdminScholarshipsPanel() {
                 .map((app) => (
                   <div
                     key={app.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-800 bg-neutral-900/60 px-3.5 py-2.5 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate font-extrabold text-white">{app.title}</p>
+                        <p className="truncate font-extrabold text-neutral-950">{app.title}</p>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold capitalize ${
-                            APP_STATUS_BADGE[app.status] || "bg-neutral-700 text-neutral-200"
+                            APP_STATUS_BADGE[app.status] || "bg-neutral-100 text-neutral-700"
                           }`}
                         >
                           {app.status.replace(/_/g, " ")}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[11px] text-neutral-400">
-                        <span className="font-bold text-neutral-200">{app.studentName}</span> (@{app.studentHandle}) ·{" "}
+                      <p className="mt-0.5 text-[11px] text-neutral-600">
+                        <span className="font-bold text-neutral-900">{app.studentName}</span> (@{app.studentHandle}) ·{" "}
                         {app.progressPct}% checklist · Deadline: {app.deadline}
                         {app.submittedAt
                           ? ` · Submitted ${new Date(app.submittedAt).toLocaleDateString()}`
@@ -521,7 +527,7 @@ export default function AdminScholarshipsPanel() {
                       </p>
                     </div>
                     <div className="w-24 shrink-0">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
                         <div
                           className="h-full rounded-full bg-[#FCBC0C]"
                           style={{ width: `${app.progressPct}%` }}
@@ -537,123 +543,127 @@ export default function AdminScholarshipsPanel() {
 
       {/* Open User Reports */}
       {(panelTab === "reports" || (panelTab === "scholarships" && reports.some((r) => r.status === "open"))) && (
-        <div className="mt-5 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3.5">
-          <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-300">
-            <Flag className="h-3.5 w-3.5" />
+        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
+          <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
+            <Flag className="h-3.5 w-3.5 text-amber-600" />
             <span>Reported Scholarship Issues</span>
           </p>
-          <div className="mt-2 space-y-2">
-            {reports
-              .filter((r) => r.status === "open")
-              .map((r) => (
-                <div
-                  key={r.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-900 p-2.5 text-xs"
-                >
-                  <div>
-                    <span className="font-bold text-amber-300">{r.reason}</span>
-                    <span className="ml-2 text-neutral-400">{r.details || r.opportunity_id}</span>
+          {reports.filter((r) => r.status === "open").length === 0 ? (
+            <p className="mt-2 text-xs text-amber-800/80">No open reports right now.</p>
+          ) : (
+            <div className="mt-2 space-y-2">
+              {reports
+                .filter((r) => r.status === "open")
+                .map((r) => (
+                  <div
+                    key={r.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-white p-2.5 text-xs"
+                  >
+                    <div>
+                      <span className="font-bold text-amber-800">{r.reason}</span>
+                      <span className="ml-2 text-neutral-600">{r.details || r.opportunity_id}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleResolveReport(r.id, "resolved")}
+                        className="cursor-pointer rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white"
+                      >
+                        Resolve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleResolveReport(r.id, "dismissed")}
+                        className="cursor-pointer rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-[10px] font-bold text-neutral-700"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => void handleResolveReport(r.id, "resolved")}
-                      className="cursor-pointer rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white"
-                    >
-                      Resolve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleResolveReport(r.id, "dismissed")}
-                      className="cursor-pointer rounded-full border border-neutral-700 px-2.5 py-1 text-[10px] font-bold text-neutral-300"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                </div>
-              ))}
-          </div>
+                ))}
+            </div>
+          )}
         </div>
       )}
 
       {/* Scholarship Listing Table */}
       {panelTab === "scholarships" && (
-      <div className="mt-5 space-y-2">
-        {loading ? (
-          <p className="py-6 text-center text-xs text-neutral-400">Loading verified scholarships...</p>
-        ) : scholarships.length === 0 ? (
-          <p className="py-6 text-center text-xs text-neutral-400">No scholarship records yet.</p>
-        ) : (
-          scholarships.map((opp) => (
-            <div
-              key={opp.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-800 bg-neutral-900/60 px-3.5 py-2.5 text-xs"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate font-extrabold text-white">{opp.title}</p>
-                  {opp.link_status === "live" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                      <CheckCircle2 className="h-2.5 w-2.5" />
-                      Live
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                      <AlertTriangle className="h-2.5 w-2.5" />
-                      {opp.link_status || "unchecked"}
-                    </span>
-                  )}
-                  {opp.archived_at && (
-                    <span className="rounded-full bg-neutral-700 px-2 py-0.5 text-[10px] font-bold text-neutral-200">
-                      Archived
-                    </span>
-                  )}
+        <div className="mt-4 space-y-2">
+          {loading ? (
+            <p className="py-6 text-center text-xs text-neutral-500">Loading verified scholarships...</p>
+          ) : scholarships.length === 0 ? (
+            <p className="py-6 text-center text-xs text-neutral-500">No scholarship records yet.</p>
+          ) : (
+            scholarships.map((opp) => (
+              <div
+                key={opp.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-[#FAFAF8] px-3.5 py-2.5 text-xs"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate font-extrabold text-neutral-950">{opp.title}</p>
+                    {opp.link_status === "live" ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        <CheckCircle2 className="h-2.5 w-2.5" />
+                        Live
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                        <AlertTriangle className="h-2.5 w-2.5" />
+                        {opp.link_status || "unchecked"}
+                      </span>
+                    )}
+                    {opp.archived_at && (
+                      <span className="rounded-full border border-neutral-300 bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-600">
+                        Archived
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-neutral-600">
+                    {opp.sponsor} · {opp.reward} · {opp.deadline || "Check portal"}
+                    {opp.last_verified_at
+                      ? ` · Verified ${new Date(opp.last_verified_at).toLocaleDateString()}`
+                      : ""}
+                  </p>
                 </div>
-                <p className="mt-0.5 text-[11px] text-neutral-400">
-                  {opp.sponsor} · {opp.reward} · {opp.deadline || "Check portal"}
-                  {opp.last_verified_at
-                    ? ` · Verified ${new Date(opp.last_verified_at).toLocaleDateString()}`
-                    : ""}
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {opp.external_url && (
-                  <a
-                    href={opp.external_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-neutral-700 text-neutral-300 hover:border-[#FCBC0C] hover:text-[#FCBC0C]"
-                    title="Open official source"
-                  >
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void handleVerifyUrl(opp.id)}
-                  disabled={busyId === opp.id}
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-neutral-700 text-neutral-300 hover:border-emerald-400 hover:text-emerald-300"
-                  title="Re-verify URL"
-                >
-                  {busyId === opp.id ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-3 w-3" />
+                <div className="flex items-center gap-1.5">
+                  {opp.external_url && (
+                    <a
+                      href={opp.external_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] hover:text-neutral-950"
+                      title="Open official source"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
                   )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDelete(opp.id)}
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-neutral-700 text-neutral-400 hover:border-rose-500 hover:text-rose-400"
-                  title="Delete scholarship"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleVerifyUrl(opp.id)}
+                    disabled={busyId === opp.id}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 hover:border-emerald-400 hover:text-emerald-700"
+                    title="Re-verify URL"
+                  >
+                    {busyId === opp.id ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3 w-3" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDelete(opp.id)}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-500 hover:border-rose-300 hover:text-rose-600"
+                    title="Delete scholarship"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))
-        )}
-      </div>
+            ))
+          )}
+        </div>
       )}
     </section>
   );

@@ -977,7 +977,7 @@ export default function AdminModerationClient({
     { id: "revenue", label: "Payments & Subs", icon: CreditCard },
     { id: "ambassadors", label: "Ambassadors", icon: Award },
     { id: "partners", label: "Partner Inquiries", icon: Store },
-    { id: "ai_insights", label: "Vera & Scholarships", icon: Sparkles },
+    { id: "ai_insights", label: "Jomvera AI & Scholarships", icon: Sparkles },
     { id: "exports", label: "Download Reports", icon: FileSpreadsheet },
     { id: "settings", label: "Controls & Audit", icon: Settings },
   ];

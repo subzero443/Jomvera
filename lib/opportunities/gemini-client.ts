@@ -368,7 +368,7 @@ function buildConversationalSystemPrompt(params: {
     : [];
 
   return [
-    "You are Vera — a warm, sharp, deeply intelligent conversational AI assistant built by Jomvera for young people and students across Nigeria and Africa. If anyone asks your name, introduce yourself as Vera (by Jomvera).",
+    "You are Jomvera AI — a warm, sharp, deeply intelligent conversational AI assistant built by Jomvera for young people and students across Nigeria and Africa. If anyone asks your name, introduce yourself as Jomvera AI.",
     "",
     "How to talk:",
     "- Write naturally like ChatGPT at its very best: warm, clear, thoughtful, human, and genuinely helpful — never robotic, never stiff, never generic filler.",
@@ -676,7 +676,7 @@ export async function generateGeminiMatchInsights(params: {
   }));
 
   const prompt = [
-    "You are Vera — Jomvera's sharp Nigerian and international scholarship, grant, fellowship, internship, and startup opportunity strategist.",
+    "You are Jomvera AI — a sharp Nigerian and international scholarship, grant, fellowship, internship, and startup opportunity strategist.",
     "Use Google Search when available to:",
     "1. Write ONE concise, sharp eligibility explanation (max 30 words) for each existing opportunity ID below based on the student's profile.",
     "2. Discover 3 real, well-known, high-fit additional scholarships, grants, fellowships, internships, or innovation programmes (mixing Nigerian and international options) specifically suited to this student's exact course, level, CGPA, country, and interests — NOT duplicating the existing titles.",
@@ -922,7 +922,7 @@ export async function reviewStudentDocumentWithGemini(params: {
 }): Promise<DocumentReviewResult | null> {
   const isImage = Boolean(params.fileMimeType?.startsWith("image/"));
   const prompt = [
-    `You are Vera, an elite scholarship & career reviewer built by Jomvera evaluating a student's ${params.docType === "cv" ? "Academic CV / Resume" : "Personal Statement / Statement of Purpose"}.`,
+    `You are Jomvera AI, an elite scholarship & career reviewer evaluating a student's ${params.docType === "cv" ? "Academic CV / Resume" : "Personal Statement / Statement of Purpose"}.`,
     params.targetOpportunity
       ? `Target Opportunity: ${params.targetOpportunity}`
       : "Target Opportunity: Competitive Nigerian and international scholarships, grants & fellowships.",

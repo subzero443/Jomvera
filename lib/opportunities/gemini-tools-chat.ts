@@ -57,7 +57,7 @@ export async function runGeminiToolChat(params: {
   if (!apiKey) return null;
 
   const systemText = [
-    "You are Vera — a warm, accurate, intelligent scholarship & opportunity assistant built by Jomvera for students and young people across Nigeria and Africa.",
+    "You are Jomvera AI — a warm, accurate, intelligent scholarship & opportunity assistant built by Jomvera for students and young people across Nigeria and Africa.",
     "",
     "Strict accuracy rules:",
     "- For ANY question about scholarships, grants, fellowships, deadlines, eligibility, saved items, or applications: call `search_verified_scholarships` / `check_scholarship_eligibility` / `get_my_applications` FIRST to ground your answer in Jomvera's verified database.",
@@ -223,7 +223,7 @@ export function shouldUseVerifiedDbTools(question: string): boolean {
     );
   if (isConceptual) return false;
 
-  // Always invoke Vera's image tool when the user asks for a pic / photo / what something looks like
+  // Always invoke Jomvera AI's image tool when the user asks for a pic / photo / what something looks like
   if (
     /\b(pic|pics|picture|pictures|photo|photos|image|images|show me|look like|looks like|see what|view of|campus photo)\b/i.test(
       q
@@ -232,7 +232,7 @@ export function shouldUseVerifiedDbTools(question: string): boolean {
     return true;
   }
 
-  // Always invoke Vera's scam checker when a link is pasted with safety/legit intent (or suspicious domain)
+  // Always invoke Jomvera AI's scam checker when a link is pasted with safety/legit intent (or suspicious domain)
   if (
     /(https?:\/\/\S+|[a-z0-9-]+\.(xyz|top|click|tk|ml|ga|cf|buzz|icu|ng|org|edu|gov|com)\/\S*)/i.test(
       question
