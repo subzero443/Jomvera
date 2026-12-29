@@ -24,6 +24,10 @@ export interface FullStudentProfile {
   olevelResults: string;
   utmeScore: string;
   stateOfOrigin: string;
+  // Optional English proficiency test details (for international awards)
+  englishTestType: string;
+  englishTestScore: string;
+  englishTestDate: string;
   completionPct: number;
   updatedAt?: string;
 }
@@ -51,6 +55,9 @@ export const EMPTY_FULL_STUDENT_PROFILE: FullStudentProfile = {
   olevelResults: "",
   utmeScore: "",
   stateOfOrigin: "",
+  englishTestType: "",
+  englishTestScore: "",
+  englishTestDate: "",
   completionPct: 0,
 };
 
@@ -70,6 +77,17 @@ export const OLEVEL_EXAM_OPTIONS = [
   "GCE",
   "IGCSE",
   "Other",
+] as const;
+
+export const ENGLISH_TEST_OPTIONS = [
+  { value: "", label: "Select test (optional)", placeholder: "e.g. 7.5" },
+  { value: "IELTS", label: "IELTS Academic / General", placeholder: "e.g. 7.5 (out of 9.0)" },
+  { value: "TOEFL iBT", label: "TOEFL iBT", placeholder: "e.g. 102 (out of 120)" },
+  { value: "Duolingo English Test", label: "Duolingo English Test (DET)", placeholder: "e.g. 125 (out of 160)" },
+  { value: "PTE Academic", label: "PTE Academic", placeholder: "e.g. 68 (out of 90)" },
+  { value: "Cambridge English", label: "Cambridge (C1 / C2)", placeholder: "e.g. 185 (C1 Advanced)" },
+  { value: "MOI / Exempt", label: "Medium of Instruction (MOI) / Exempt", placeholder: "e.g. Degree taught in English" },
+  { value: "Other", label: "Other English Test", placeholder: "e.g. Test name & score" },
 ] as const;
 
 export const DEGREE_LEVEL_OPTIONS = [
@@ -172,6 +190,9 @@ export function mapDbRowToFullProfile(
     olevelResults: String(row.olevel_results || ""),
     utmeScore: String(row.utme_score || ""),
     stateOfOrigin: String(row.state_of_origin || ""),
+    englishTestType: String(row.english_test_type || ""),
+    englishTestScore: String(row.english_test_score || ""),
+    englishTestDate: String(row.english_test_date || ""),
     completionPct:
       typeof row.completion_pct === "number" ? row.completion_pct : 0,
     updatedAt: row.updated_at ? String(row.updated_at) : undefined,

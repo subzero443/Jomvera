@@ -222,6 +222,91 @@ export function assessStructuredEligibility(params: {
     reasons.push("Matches your preference for fully funded opportunities.");
   }
 
+  // 5.5 English Proficiency Check (IELTS / TOEFL / Duolingo / PTE / Cambridge / MOI)
+  const requiresEnglish =
+    /\b(ielts|toefl|duolingo|det|pte|english\s+proficiency|english\s+language\s+requirement|proof\s+of\s+english|cambridge\s+english)\b/i.test(
+      textBlob
+    ) ||
+    /\b(uk|united kingdom|canada|united states|usa|australia|germany|erasmus|europe|chevening|commonwealth|fulbright|daad)\b/i.test(
+      `${scholarship.location} ${scholarship.title}`.toLowerCase()
+    );
+
+  const testType = (profile.englishTestType || "").trim();
+  const testScoreRaw = (profile.englishTestScore || "").trim();
+  const testNum = Number.parseFloat(testScoreRaw);
+
+  if (requiresEnglish) {
+    if (!testType) {
+      missingRequirements.push(
+        "Add your English proficiency result (IELTS, TOEFL iBT, Duolingo, PTE, or MOI) to verify international eligibility."
+      );
+    } else if (testType === "MOI / Exempt") {
+      score += 4;
+      reasons.push(
+        "English proof noted (Medium of Instruction / Exempt) — confirm this provider accepts MOI waivers."
+      );
+    } else if (testType === "IELTS" && Number.isFinite(testNum)) {
+      const ieltsMatch = textBlob.match(/ielts[^0-9]{0,16}(\d(?:\.\d)?)/i);
+      const minIelts = ieltsMatch ? Number.parseFloat(ieltsMatch[1]) : 6.5;
+      if (testNum >= minIelts) {
+        score += 8;
+        reasons.push(
+          `IELTS ${testScoreRaw} meets or exceeds the typical/listed ${minIelts.toFixed(1)} benchmark.`
+        );
+      } else {
+        score -= 10;
+        missingRequirements.push(
+          `IELTS ${testScoreRaw} may be below the listed/typical ${minIelts.toFixed(1)} band — verify waiver or retake options.`
+        );
+      }
+    } else if (testType === "TOEFL iBT" && Number.isFinite(testNum)) {
+      const toeflMatch = textBlob.match(/toefl[^0-9]{0,18}(\d{2,3})/i);
+      const minToefl = toeflMatch ? Number.parseInt(toeflMatch[1], 10) : 90;
+      if (testNum >= minToefl) {
+        score += 8;
+        reasons.push(
+          `TOEFL iBT ${testScoreRaw} meets or exceeds the listed/typical ${minToefl} benchmark.`
+        );
+      } else {
+        score -= 10;
+        missingRequirements.push(
+          `TOEFL iBT ${testScoreRaw} may be below the listed/typical ${minToefl} score.`
+        );
+      }
+    } else if (testType === "Duolingo English Test" && Number.isFinite(testNum)) {
+      const detMatch = textBlob.match(/duolingo[^0-9]{0,18}(\d{2,3})/i);
+      const minDet = detMatch ? Number.parseInt(detMatch[1], 10) : 115;
+      if (testNum >= minDet) {
+        score += 8;
+        reasons.push(
+          `Duolingo ${testScoreRaw} meets or exceeds the listed/typical ${minDet} benchmark (confirm provider accepts DET).`
+        );
+      } else {
+        score -= 8;
+        missingRequirements.push(
+          `Duolingo ${testScoreRaw} may be below the typical ${minDet} benchmark.`
+        );
+      }
+    } else if (testType === "PTE Academic" && Number.isFinite(testNum)) {
+      const pteMatch = textBlob.match(/pte[^0-9]{0,18}(\d{2,3})/i);
+      const minPte = pteMatch ? Number.parseInt(pteMatch[1], 10) : 60;
+      if (testNum >= minPte) {
+        score += 8;
+        reasons.push(
+          `PTE Academic ${testScoreRaw} meets or exceeds the listed/typical ${minPte} benchmark.`
+        );
+      } else {
+        score -= 8;
+        missingRequirements.push(
+          `PTE Academic ${testScoreRaw} may be below the typical ${minPte} score.`
+        );
+      }
+    } else if (testScoreRaw) {
+      score += 5;
+      reasons.push(`English proficiency recorded: ${testType} (${testScoreRaw}).`);
+    }
+  }
+
   // 6. Explicit Excluded Conditions Check
   for (const excl of scholarship.excludedConditions) {
     disqualifyingConditions.push(excl);

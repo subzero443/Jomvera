@@ -71,6 +71,10 @@ export const studentProfileSchema = z.object({
   olevelResults: z.string().trim().max(600).optional().default(""),
   utmeScore: z.string().trim().max(40).optional().default(""),
   stateOfOrigin: z.string().trim().max(80).optional().default(""),
+  // Optional English proficiency test fields
+  englishTestType: z.string().trim().max(60).optional().default(""),
+  englishTestScore: z.string().trim().max(60).optional().default(""),
+  englishTestDate: z.string().trim().max(30).optional().default(""),
 });
 
 export const applicationUpsertSchema = z.object({

@@ -16,6 +16,7 @@ import {
   calculateProfileCompletion,
   DEGREE_LEVEL_OPTIONS,
   EMPTY_FULL_STUDENT_PROFILE,
+  ENGLISH_TEST_OPTIONS,
   OLEVEL_EXAM_OPTIONS,
   STUDENT_STAGE_OPTIONS,
   STUDY_DESTINATION_OPTIONS,
@@ -540,6 +541,77 @@ export default function AiStudentProfileTab({
                 setProfile((p) => ({ ...p, olevelResults: e.target.value }))
               }
               placeholder="e.g. Maths: A1, English: B2, Physics: B3, Chemistry: A1, Biology: B2, Further Maths: B2..."
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+            />
+          </label>
+        </div>
+      </div>
+
+      {/* Optional English Proficiency Test Section */}
+      <div className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs dark:border-neutral-800 dark:bg-[#141418]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-black text-neutral-950 dark:text-white">
+              English Proficiency Test Score
+            </h3>
+            <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+              Add IELTS, TOEFL iBT, Duolingo (DET), PTE Academic, Cambridge, or MOI waiver so Jomvera AI checks your international scholarship eligibility accurately.
+            </p>
+          </div>
+          <span className="rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+            Optional
+          </span>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold text-neutral-700 dark:text-neutral-300">
+              Test Type
+            </span>
+            <select
+              value={profile.englishTestType}
+              onChange={(e) =>
+                setProfile((p) => ({ ...p, englishTestType: e.target.value }))
+              }
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs font-semibold outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+            >
+              {ENGLISH_TEST_OPTIONS.map((opt) => (
+                <option key={opt.value || "none"} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold text-neutral-700 dark:text-neutral-300">
+              Overall Score / Band
+            </span>
+            <input
+              type="text"
+              value={profile.englishTestScore}
+              onChange={(e) =>
+                setProfile((p) => ({ ...p, englishTestScore: e.target.value }))
+              }
+              placeholder={
+                ENGLISH_TEST_OPTIONS.find((o) => o.value === profile.englishTestType)
+                  ?.placeholder || "e.g. 7.5"
+              }
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold text-neutral-700 dark:text-neutral-300">
+              Test Date / Year (optional)
+            </span>
+            <input
+              type="text"
+              value={profile.englishTestDate}
+              onChange={(e) =>
+                setProfile((p) => ({ ...p, englishTestDate: e.target.value }))
+              }
+              placeholder="e.g. Aug 2026"
               className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             />
           </label>
