@@ -19,6 +19,9 @@ import {
   downloadAdminPdfReport,
   type AdminReportDataset,
   type ExportableAdminPayment,
+  type ExportableAdminScholarship,
+  type ExportableAdminScholarshipApplication,
+  type ExportableAdminScholarshipStats,
   type ExportableAdminSubscription,
   type ExportableAdminUser,
 } from "@/lib/admin/export-reports";
@@ -64,6 +67,7 @@ import {
   Download,
   FileSpreadsheet,
   Calendar,
+  GraduationCap,
 } from "lucide-react";
 
 type ControlSection =
@@ -492,8 +496,19 @@ export default function AdminModerationClient({
   const [reportSubStatus, setReportSubStatus] = useState<
     "all" | "active" | "expired" | "cancelled"
   >("all");
+  const [reportScholarshipStatus, setReportScholarshipStatus] = useState<
+    "all" | "open" | "closed"
+  >("all");
+  const [reportScholarshipStats, setReportScholarshipStats] =
+    useState<ExportableAdminScholarshipStats | null>(null);
+  const [reportScholarships, setReportScholarships] = useState<
+    ExportableAdminScholarship[]
+  >([]);
+  const [reportScholarshipApps, setReportScholarshipApps] = useState<
+    ExportableAdminScholarshipApplication[]
+  >([]);
   const [reportPreviewTab, setReportPreviewTab] = useState<
-    "users" | "payments" | "subscriptions"
+    "users" | "payments" | "subscriptions" | "scholarships"
   >("users");
   const [exportingKey, setExportingKey] = useState<string | null>(null);
 
@@ -562,6 +577,39 @@ export default function AdminModerationClient({
       active = false;
     };
   }, [router]);
+
+  // Keep Download Reports Scholarships & Jomvera AI numbers synced live with the Scholarships tab
+  useEffect(() => {
+    if (section !== "exports") return;
+    let active = true;
+    fetch("/api/admin/scholarships", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          json: {
+            ok?: boolean;
+            stats?: ExportableAdminScholarshipStats;
+            scholarships?: ExportableAdminScholarship[];
+            applications?: ExportableAdminScholarshipApplication[];
+          } | null
+        ) => {
+          if (!active || !json?.ok) return;
+          if (json.stats) setReportScholarshipStats(json.stats);
+          if (Array.isArray(json.scholarships)) {
+            setReportScholarships(json.scholarships);
+          }
+          if (Array.isArray(json.applications)) {
+            setReportScholarshipApps(json.applications);
+          }
+        }
+      )
+      .catch(() => {
+        // Silent fallback — export handler retries live fetch on download
+      });
+    return () => {
+      active = false;
+    };
+  }, [section]);
 
   const runAction = async (
     key: string,
@@ -801,6 +849,43 @@ export default function AdminModerationClient({
     });
   }, [data?.subscriptions, reportSubStatus, isWithinReportDateRange]);
 
+  const reportScholarshipsFiltered = useMemo(() => {
+    return reportScholarships.filter((o) => {
+      const isClosed = Boolean(o.archived_at) || o.status !== "open";
+      if (reportScholarshipStatus === "open") return !isClosed;
+      if (reportScholarshipStatus === "closed") return isClosed;
+      return true;
+    });
+  }, [reportScholarships, reportScholarshipStatus]);
+
+  const resolvedReportScholarshipStats: ExportableAdminScholarshipStats =
+    useMemo(() => {
+      return {
+        totalScholarships:
+          reportScholarshipStats?.totalScholarships ??
+          reportScholarships.length,
+        openScholarships:
+          reportScholarshipStats?.openScholarships ??
+          reportScholarships.filter((o) => o.status === "open" && !o.archived_at)
+            .length,
+        openReports: reportScholarshipStats?.openReports ?? 0,
+        totalApplications:
+          reportScholarshipStats?.totalApplications ??
+          reportScholarshipApps.length,
+        submittedApplications:
+          reportScholarshipStats?.submittedApplications ??
+          reportScholarshipApps.filter((a) =>
+            ["submitted", "interview", "awarded"].includes(
+              String(a.status || "").toLowerCase()
+            )
+          ).length,
+        savedScholarships: reportScholarshipStats?.savedScholarships ?? 0,
+        totalConversations: reportScholarshipStats?.totalConversations ?? 0,
+        totalDocuments: reportScholarshipStats?.totalDocuments ?? 0,
+        totalStudentProfiles: reportScholarshipStats?.totalStudentProfiles ?? 0,
+      };
+    }, [reportScholarshipStats, reportScholarships, reportScholarshipApps]);
+
   const applyReportDatePreset = (days: number | null) => {
     if (days === null) {
       setReportDateFrom("");
@@ -831,24 +916,63 @@ export default function AdminModerationClient({
       let rawUsers: ExportableAdminUser[] = data?.users || [];
       let rawPayments: ExportableAdminPayment[] = data?.payments || [];
       let rawSubs: ExportableAdminSubscription[] = data?.subscriptions || [];
+      let rawScholarships: ExportableAdminScholarship[] = reportScholarships;
+      let rawScholarshipApps: ExportableAdminScholarshipApplication[] =
+        reportScholarshipApps;
+      let rawScholarshipStats: ExportableAdminScholarshipStats | undefined =
+        reportScholarshipStats ?? undefined;
       let generatedAt = new Date().toISOString();
 
       try {
-        const res = await fetch(
-          `/api/admin/reports${query ? `?${query}` : ""}`,
-          { cache: "no-store" }
-        );
-        if (res.ok) {
+        const shouldFetchCore = dataset !== "scholarships";
+        const shouldFetchScholarships =
+          dataset === "scholarships" || dataset === "all";
+
+        const [coreRes, scholRes] = await Promise.all([
+          shouldFetchCore
+            ? fetch(`/api/admin/reports${query ? `?${query}` : ""}`, {
+                cache: "no-store",
+              })
+            : Promise.resolve(null),
+          shouldFetchScholarships
+            ? fetch("/api/admin/scholarships", { cache: "no-store" })
+            : Promise.resolve(null),
+        ]);
+
+        if (coreRes?.ok) {
           const json: {
             generatedAt?: string;
             users?: ExportableAdminUser[];
             payments?: ExportableAdminPayment[];
             subscriptions?: ExportableAdminSubscription[];
-          } = await res.json();
+          } = await coreRes.json();
           if (Array.isArray(json.users)) rawUsers = json.users;
           if (Array.isArray(json.payments)) rawPayments = json.payments;
           if (Array.isArray(json.subscriptions)) rawSubs = json.subscriptions;
           if (json.generatedAt) generatedAt = json.generatedAt;
+        }
+
+        if (scholRes?.ok) {
+          const sJson: {
+            ok?: boolean;
+            stats?: ExportableAdminScholarshipStats;
+            scholarships?: ExportableAdminScholarship[];
+            applications?: ExportableAdminScholarshipApplication[];
+          } = await scholRes.json();
+          if (sJson?.ok) {
+            if (sJson.stats) {
+              rawScholarshipStats = sJson.stats;
+              setReportScholarshipStats(sJson.stats);
+            }
+            if (Array.isArray(sJson.scholarships)) {
+              rawScholarships = sJson.scholarships;
+              setReportScholarships(sJson.scholarships);
+            }
+            if (Array.isArray(sJson.applications)) {
+              rawScholarshipApps = sJson.applications;
+              setReportScholarshipApps(sJson.applications);
+            }
+          }
         }
       } catch {
         // Fallback to already-loaded live dashboard records
@@ -878,6 +1002,12 @@ export default function AdminModerationClient({
         }
         return true;
       });
+      const scholarships = rawScholarships.filter((o) => {
+        const isClosed = Boolean(o.archived_at) || o.status !== "open";
+        if (reportScholarshipStatus === "open") return !isClosed;
+        if (reportScholarshipStatus === "closed") return isClosed;
+        return true;
+      });
 
       const exportPayload = {
         dataset,
@@ -888,6 +1018,9 @@ export default function AdminModerationClient({
         users,
         payments,
         subscriptions,
+        scholarshipStats: rawScholarshipStats,
+        scholarships,
+        scholarshipApplications: rawScholarshipApps,
       };
 
       const filename =
@@ -2714,7 +2847,7 @@ export default function AdminModerationClient({
                           <span>Official White-Theme Export Center</span>
                         </span>
                         <h2 className="mt-2.5 text-lg font-black tracking-tight text-neutral-950 sm:text-xl">
-                          Download Users, Payments &amp; Subscriptions Reports
+                          Download Users, Payments, Subscriptions &amp; Scholarships Reports
                         </h2>
                         <p className="mt-1 max-w-2xl text-xs leading-relaxed text-neutral-600">
                           Export clean, printer-ready PDF documents (pure white background, upper-left Jomvera logo, and the website&apos;s Nunito typography) or Excel-ready CSV spreadsheets.
@@ -2822,8 +2955,8 @@ export default function AdminModerationClient({
                     </div>
                   </section>
 
-                  {/* 3 Dedicated Dataset Export Cards: Users, Payments, Subscriptions */}
-                  <div className="grid gap-4 lg:grid-cols-3">
+                  {/* 4 Dedicated Dataset Export Cards: Users, Payments, Subscriptions, Scholarships */}
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {/* 1. Users Report Card */}
                     <article className="flex flex-col justify-between rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs">
                       <div>
@@ -3103,6 +3236,104 @@ export default function AdminModerationClient({
                         </button>
                       </div>
                     </article>
+
+                    {/* 4. Scholarships & Jomvera AI Report Card */}
+                    <article className="flex flex-col justify-between rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs">
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-50 text-[#C98E00]">
+                            <GraduationCap className="h-5 w-5" />
+                          </span>
+                          <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-black tabular-nums text-neutral-900">
+                            {reportScholarshipsFiltered.length.toLocaleString()} opps
+                          </span>
+                        </div>
+
+                        <h3 className="mt-3 text-base font-black text-neutral-950">
+                          Scholarships Report
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+                          Synced live with Jomvera AI &amp; Scholarships: summary KPIs, verified directory, and student applications.
+                        </p>
+
+                        <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+                          <span className="rounded-lg bg-emerald-50 px-2 py-1 text-emerald-800">
+                            {resolvedReportScholarshipStats.openScholarships} Open Verified
+                          </span>
+                          <span className="rounded-lg bg-neutral-100 px-2 py-1 text-neutral-800">
+                            {resolvedReportScholarshipStats.totalStudentProfiles} Profiles
+                          </span>
+                          <span className="rounded-lg bg-amber-50 px-2 py-1 text-amber-900">
+                            {resolvedReportScholarshipStats.savedScholarships} Saved Opps
+                          </span>
+                          <span className="rounded-lg bg-sky-50 px-2 py-1 text-sky-800">
+                            {resolvedReportScholarshipStats.totalApplications} Applications
+                          </span>
+                          <span className="rounded-lg bg-emerald-50 px-2 py-1 text-emerald-800">
+                            {resolvedReportScholarshipStats.submittedApplications} Submitted/Won
+                          </span>
+                          <span className="rounded-lg bg-neutral-100 px-2 py-1 text-neutral-800">
+                            {resolvedReportScholarshipStats.totalDocuments} Vault Docs
+                          </span>
+                        </div>
+
+                        <div className="mt-4">
+                          <label
+                            htmlFor="report-scholarship-status"
+                            className="mb-1 block text-[11px] font-bold text-neutral-600"
+                          >
+                            Filter Scholarships
+                          </label>
+                          <select
+                            id="report-scholarship-status"
+                            value={reportScholarshipStatus}
+                            onChange={(e) =>
+                              setReportScholarshipStatus(
+                                e.target.value as "all" | "open" | "closed"
+                              )
+                            }
+                            className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2 text-xs font-bold text-neutral-900 outline-none focus:border-neutral-950"
+                          >
+                            <option value="all">All Scholarships</option>
+                            <option value="open">Open Verified Only</option>
+                            <option value="closed">Closed / Archived</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 grid grid-cols-2 gap-2 border-t border-neutral-100 pt-4">
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() =>
+                            void handleExportReport("scholarships", "pdf")
+                          }
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#FCBC0C] px-3 py-2.5 text-xs font-black text-neutral-950 transition hover:bg-[#eab00a] disabled:opacity-60"
+                        >
+                          {exportingKey === "scholarships-pdf" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5" />
+                          )}
+                          <span>PDF</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() =>
+                            void handleExportReport("scholarships", "csv")
+                          }
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950 disabled:opacity-60"
+                        >
+                          {exportingKey === "scholarships-csv" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                          )}
+                          <span>CSV</span>
+                        </button>
+                      </div>
+                    </article>
                   </div>
 
                   {/* Pure White-Theme Document Preview Sheet */}
@@ -3127,6 +3358,7 @@ export default function AdminModerationClient({
                             { id: "users", label: "Users" },
                             { id: "payments", label: "Payments" },
                             { id: "subscriptions", label: "Subscriptions" },
+                            { id: "scholarships", label: "Scholarships & AI" },
                           ] as const
                         ).map((tab) => (
                           <button
@@ -3319,6 +3551,122 @@ export default function AdminModerationClient({
                             )}
                           </tbody>
                         </table>
+                      )}
+
+                      {reportPreviewTab === "scholarships" && (
+                        <div className="space-y-4 bg-white p-4">
+                          {/* Table 1: Synced Jomvera AI & Scholarships Summary */}
+                          <table className="w-full min-w-[600px] text-left text-xs text-neutral-900">
+                            <thead className="border-b border-[#F5B800] bg-[#FEF9E7] text-[11px] font-extrabold uppercase tracking-wider text-neutral-900">
+                              <tr>
+                                <th className="px-4 py-2.5">Metric</th>
+                                <th className="px-4 py-2.5 text-right">Count</th>
+                                <th className="px-4 py-2.5">Description</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-neutral-200 bg-white">
+                              {[
+                                {
+                                  label: "Open Verified",
+                                  value: resolvedReportScholarshipStats.openScholarships,
+                                  desc: `Verified open scholarship listings (of ${resolvedReportScholarshipStats.totalScholarships} total)`,
+                                },
+                                {
+                                  label: "Student Profiles",
+                                  value: resolvedReportScholarshipStats.totalStudentProfiles,
+                                  desc: "Registered Jomvera AI student eligibility profiles",
+                                },
+                                {
+                                  label: "Saved Opps",
+                                  value: resolvedReportScholarshipStats.savedScholarships,
+                                  desc: "Scholarships bookmarked inside Jomvera AI",
+                                },
+                                {
+                                  label: "Applications",
+                                  value: resolvedReportScholarshipStats.totalApplications,
+                                  desc: "Total student scholarship applications tracked",
+                                },
+                                {
+                                  label: "Submitted / Won",
+                                  value: resolvedReportScholarshipStats.submittedApplications,
+                                  desc: "Applications marked Submitted, Interview, or Awarded",
+                                },
+                                {
+                                  label: "Vault Docs",
+                                  value: resolvedReportScholarshipStats.totalDocuments,
+                                  desc: "Private transcripts, CVs & supporting docs uploaded",
+                                },
+                              ].map((row) => (
+                                <tr key={row.label} className="bg-white">
+                                  <td className="px-4 py-2 font-extrabold text-neutral-950">
+                                    {row.label}
+                                  </td>
+                                  <td className="px-4 py-2 text-right font-black tabular-nums text-neutral-950">
+                                    {row.value.toLocaleString()}
+                                  </td>
+                                  <td className="px-4 py-2 text-neutral-600">
+                                    {row.desc}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+
+                          {/* Table 2: Verified Scholarships Directory Preview */}
+                          <table className="w-full min-w-[700px] text-left text-xs text-neutral-900">
+                            <thead className="border-b border-[#F5B800] bg-[#FEF9E7] text-[11px] font-extrabold uppercase tracking-wider text-neutral-900">
+                              <tr>
+                                <th className="px-4 py-2.5">Scholarship Title</th>
+                                <th className="px-4 py-2.5">Sponsor</th>
+                                <th className="px-4 py-2.5">Reward</th>
+                                <th className="px-4 py-2.5">Location</th>
+                                <th className="px-4 py-2.5">Deadline</th>
+                                <th className="px-4 py-2.5">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-neutral-200 bg-white">
+                              {reportScholarshipsFiltered.slice(0, 8).map((o) => {
+                                const closed = Boolean(o.archived_at) || o.status !== "open";
+                                return (
+                                  <tr key={o.id} className="bg-white">
+                                    <td className="px-4 py-2 font-extrabold text-neutral-950">
+                                      {o.title}
+                                    </td>
+                                    <td className="px-4 py-2 text-neutral-700">
+                                      {o.sponsor || "-"}
+                                    </td>
+                                    <td className="px-4 py-2 text-neutral-700">
+                                      {o.reward || "-"}
+                                    </td>
+                                    <td className="px-4 py-2 text-neutral-600">
+                                      {o.location || "-"}
+                                    </td>
+                                    <td className="px-4 py-2 text-neutral-600">
+                                      {o.deadline || "Check portal"}
+                                    </td>
+                                    <td
+                                      className={`px-4 py-2 font-bold capitalize ${
+                                        closed ? "text-rose-700" : "text-emerald-700"
+                                      }`}
+                                    >
+                                      {closed ? "closed" : o.link_status || o.status}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                              {reportScholarshipsFiltered.length === 0 && (
+                                <tr>
+                                  <td
+                                    colSpan={6}
+                                    className="px-4 py-6 text-center text-neutral-500"
+                                  >
+                                    No scholarships match the selected filter.
+                                  </td>
+                                </tr>
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
                       )}
                     </div>
                   </section>

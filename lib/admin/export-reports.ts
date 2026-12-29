@@ -7,7 +7,50 @@ export type AdminReportDataset =
   | "users"
   | "payments"
   | "subscriptions"
+  | "scholarships"
   | "all";
+
+export interface ExportableAdminScholarshipStats {
+  totalScholarships: number;
+  openScholarships: number;
+  openReports: number;
+  totalApplications: number;
+  submittedApplications: number;
+  savedScholarships: number;
+  totalConversations: number;
+  totalDocuments: number;
+  totalStudentProfiles: number;
+}
+
+export interface ExportableAdminScholarship {
+  id: string;
+  title: string;
+  sponsor: string;
+  reward: string;
+  funding_type?: string | null;
+  location: string;
+  deadline?: string | null;
+  external_url?: string | null;
+  verified_source?: boolean;
+  link_status?: string | null;
+  last_verified_at?: string | null;
+  status: string;
+  archived_at?: string | null;
+}
+
+export interface ExportableAdminScholarshipApplication {
+  id: string;
+  opportunityId?: string | null;
+  title: string;
+  sponsor: string;
+  status: string;
+  progressPct: number;
+  deadline: string;
+  submittedAt: string | null;
+  updatedAt?: string | null;
+  studentHandle: string;
+  studentName: string;
+}
 
 export interface ExportableAdminUser {
   id: string;
@@ -73,6 +116,9 @@ export interface AdminReportPayload {
   users: ExportableAdminUser[];
   payments: ExportableAdminPayment[];
   subscriptions: ExportableAdminSubscription[];
+  scholarshipStats?: ExportableAdminScholarshipStats;
+  scholarships?: ExportableAdminScholarship[];
+  scholarshipApplications?: ExportableAdminScholarshipApplication[];
 }
 
 interface LoadedNunitoFonts {
@@ -206,6 +252,7 @@ function titleForDataset(dataset: AdminReportDataset): string {
   if (dataset === "users") return "Users & Accounts Report";
   if (dataset === "payments") return "Payments & Transactions Report";
   if (dataset === "subscriptions") return "Subscriptions Report";
+  if (dataset === "scholarships") return "Scholarships & Jomvera AI Report";
   return "Complete Platform Executive Report";
 }
 
@@ -322,20 +369,20 @@ function drawKpiRow(
     doc.roundedRect(x, startY, cardWidth, 1.3, 0.8, 0.8, "F");
 
     doc.setFont(bodyFont, "bold");
-    doc.setFontSize(7.2);
+    doc.setFontSize(cards.length > 4 ? 6.4 : 7.2);
     doc.setTextColor(113, 113, 122);
-    doc.text(safePdfText(card.label).toUpperCase(), x + 4, startY + 6.5);
+    doc.text(safePdfText(card.label).toUpperCase(), x + 3.5, startY + 6.5);
 
     doc.setFont(logoFont, "bold");
-    doc.setFontSize(13.5);
+    doc.setFontSize(cards.length > 4 ? 12.5 : 13.5);
     doc.setTextColor(10, 10, 10);
-    doc.text(safePdfText(card.value), x + 4, startY + 13.5);
+    doc.text(safePdfText(card.value), x + 3.5, startY + 13.5);
 
     if (card.hint) {
       doc.setFont(bodyFont, "normal");
-      doc.setFontSize(7);
+      doc.setFontSize(cards.length > 4 ? 6.3 : 7);
       doc.setTextColor(113, 113, 122);
-      doc.text(safePdfText(card.hint), x + 4, startY + 17.8);
+      doc.text(safePdfText(card.hint), x + 3.5, startY + 17.8);
     }
   });
 
@@ -375,11 +422,24 @@ function getStatusColor(status: string): [number, number, number] {
     normalized === "active" ||
     normalized === "success" ||
     normalized === "verified" ||
-    normalized === "yes"
+    normalized === "yes" ||
+    normalized === "open" ||
+    normalized === "live" ||
+    normalized === "awarded" ||
+    normalized === "submitted"
   ) {
     return [4, 120, 87]; // Emerald 700
   }
-  if (normalized === "pending" || normalized === "trialing") {
+  if (
+    normalized === "pending" ||
+    normalized === "trialing" ||
+    normalized === "check" ||
+    normalized === "in_progress" ||
+    normalized === "in progress" ||
+    normalized === "ready_to_submit" ||
+    normalized === "ready to submit" ||
+    normalized === "interview"
+  ) {
     return [180, 83, 9]; // Amber 700
   }
   if (
@@ -387,7 +447,10 @@ function getStatusColor(status: string): [number, number, number] {
     normalized === "failed" ||
     normalized === "cancelled" ||
     normalized === "expired" ||
-    normalized === "abandoned"
+    normalized === "abandoned" ||
+    normalized === "closed" ||
+    normalized === "rejected" ||
+    normalized === "withdrawn"
   ) {
     return [190, 18, 60]; // Rose 700
   }
@@ -739,6 +802,331 @@ function renderSubscriptionsTable(
   return getLastTableFinalY(doc, startY + 20);
 }
 
+function resolveScholarshipStats(
+  payload: AdminReportPayload
+): ExportableAdminScholarshipStats {
+  const scholarships = payload.scholarships || [];
+  const apps = payload.scholarshipApplications || [];
+  const s = payload.scholarshipStats;
+  return {
+    totalScholarships: s?.totalScholarships ?? scholarships.length,
+    openScholarships:
+      s?.openScholarships ??
+      scholarships.filter((o) => o.status === "open" && !o.archived_at).length,
+    openReports: s?.openReports ?? 0,
+    totalApplications: s?.totalApplications ?? apps.length,
+    submittedApplications:
+      s?.submittedApplications ??
+      apps.filter((a) =>
+        ["submitted", "interview", "awarded"].includes(
+          String(a.status || "").toLowerCase()
+        )
+      ).length,
+    savedScholarships: s?.savedScholarships ?? 0,
+    totalConversations: s?.totalConversations ?? 0,
+    totalDocuments: s?.totalDocuments ?? 0,
+    totalStudentProfiles: s?.totalStudentProfiles ?? 0,
+  };
+}
+
+function formatFundingType(raw: string | null | undefined): string {
+  const val = String(raw || "").trim();
+  if (!val) return "-";
+  return val.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function renderScholarshipSummaryTable(
+  doc: jsPDF,
+  bodyFont: string,
+  startY: number,
+  stats: ExportableAdminScholarshipStats
+): number {
+  const rows: string[][] = [
+    [
+      "Open Verified",
+      stats.openScholarships.toLocaleString("en-NG"),
+      `Verified open scholarship listings (of ${stats.totalScholarships.toLocaleString("en-NG")} total records)`,
+    ],
+    [
+      "Student Profiles",
+      stats.totalStudentProfiles.toLocaleString("en-NG"),
+      "Registered Jomvera AI student eligibility profiles",
+    ],
+    [
+      "Saved Opps",
+      stats.savedScholarships.toLocaleString("en-NG"),
+      "Scholarships bookmarked by students inside Jomvera AI",
+    ],
+    [
+      "Applications",
+      stats.totalApplications.toLocaleString("en-NG"),
+      "Total student scholarship applications tracked",
+    ],
+    [
+      "Submitted / Won",
+      stats.submittedApplications.toLocaleString("en-NG"),
+      "Applications marked Submitted, Interview, or Awarded",
+    ],
+    [
+      "Vault Docs",
+      stats.totalDocuments.toLocaleString("en-NG"),
+      "Private transcripts, CVs & supporting documents uploaded",
+    ],
+  ];
+
+  autoTable(doc, {
+    startY,
+    margin: { top: 20, right: 14, bottom: 18, left: 14 },
+    head: [["Metric", "Count", "Description / Synced Source"]],
+    body: rows,
+    theme: "grid",
+    styles: {
+      font: bodyFont,
+      fontSize: 8.5,
+      textColor: [23, 23, 23],
+      fillColor: [255, 255, 255],
+      lineColor: [229, 231, 235],
+      lineWidth: 0.2,
+      cellPadding: { top: 2.8, right: 3.2, bottom: 2.8, left: 3.2 },
+      overflow: "linebreak",
+    },
+    headStyles: {
+      font: bodyFont,
+      fontStyle: "bold",
+      fontSize: 8.2,
+      fillColor: [254, 249, 231],
+      textColor: [10, 10, 10],
+      lineColor: [245, 184, 0],
+      lineWidth: 0.35,
+    },
+    alternateRowStyles: {
+      fillColor: [250, 250, 249],
+    },
+    columnStyles: {
+      0: { cellWidth: 56, fontStyle: "bold" },
+      1: { cellWidth: 32, halign: "right", fontStyle: "bold" },
+      2: { cellWidth: 181 },
+    },
+    willDrawPage: (hookData) => {
+      if (hookData.pageNumber > 1) {
+        drawWhitePageBackground(doc);
+      }
+    },
+  });
+
+  return getLastTableFinalY(doc, startY + 20);
+}
+
+function renderScholarshipsTable(
+  doc: jsPDF,
+  bodyFont: string,
+  startY: number,
+  scholarships: ExportableAdminScholarship[]
+): number {
+  const rows =
+    scholarships.length > 0
+      ? scholarships.map((s, idx) => [
+          String(idx + 1),
+          safePdfText(s.title),
+          safePdfText(s.sponsor || "-"),
+          safePdfText(s.reward || "-"),
+          safePdfText(formatFundingType(s.funding_type)),
+          safePdfText(s.location || "-"),
+          safePdfText(s.deadline || "Check portal"),
+          safePdfText(
+            s.archived_at ? "Closed" : s.link_status || s.status || "open"
+          ),
+          formatDateShort(s.last_verified_at),
+          safePdfText(s.external_url || "-"),
+        ])
+      : [
+          [
+            "-",
+            "No scholarship records match the selected filter.",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+          ],
+        ];
+
+  autoTable(doc, {
+    startY,
+    margin: { top: 20, right: 14, bottom: 18, left: 14 },
+    head: [
+      [
+        "#",
+        "Scholarship Title",
+        "Sponsor",
+        "Reward",
+        "Funding",
+        "Location",
+        "Deadline",
+        "Link",
+        "Verified",
+        "Official URL",
+      ],
+    ],
+    body: rows,
+    theme: "grid",
+    styles: {
+      font: bodyFont,
+      fontSize: 7.5,
+      textColor: [23, 23, 23],
+      fillColor: [255, 255, 255],
+      lineColor: [229, 231, 235],
+      lineWidth: 0.2,
+      cellPadding: { top: 2.4, right: 2.4, bottom: 2.4, left: 2.4 },
+      overflow: "linebreak",
+    },
+    headStyles: {
+      font: bodyFont,
+      fontStyle: "bold",
+      fontSize: 7.8,
+      fillColor: [254, 249, 231],
+      textColor: [10, 10, 10],
+      lineColor: [245, 184, 0],
+      lineWidth: 0.35,
+    },
+    alternateRowStyles: {
+      fillColor: [250, 250, 249],
+    },
+    columnStyles: {
+      0: { cellWidth: 9, halign: "center" },
+      1: { cellWidth: 46, fontStyle: "bold" },
+      2: { cellWidth: 29 },
+      3: { cellWidth: 25 },
+      4: { cellWidth: 22 },
+      5: { cellWidth: 22 },
+      6: { cellWidth: 24 },
+      7: { cellWidth: 17, halign: "center" },
+      8: { cellWidth: 23 },
+      9: { cellWidth: 52 },
+    },
+    didParseCell: (hookData) => {
+      if (hookData.section === "body" && hookData.column.index === 7) {
+        hookData.cell.styles.textColor = getStatusColor(
+          String(hookData.cell.raw || "")
+        );
+        hookData.cell.styles.fontStyle = "bold";
+      }
+    },
+    willDrawPage: (hookData) => {
+      if (hookData.pageNumber > 1) {
+        drawWhitePageBackground(doc);
+      }
+    },
+  });
+
+  return getLastTableFinalY(doc, startY + 20);
+}
+
+function renderScholarshipApplicationsTable(
+  doc: jsPDF,
+  bodyFont: string,
+  startY: number,
+  applications: ExportableAdminScholarshipApplication[]
+): number {
+  const rows =
+    applications.length > 0
+      ? applications.map((a, idx) => [
+          String(idx + 1),
+          safePdfText(a.studentName || "Student"),
+          safePdfText(a.studentHandle ? `@${a.studentHandle}` : "-"),
+          safePdfText(a.title),
+          safePdfText(a.sponsor || "-"),
+          safePdfText((a.status || "saved").replace(/_/g, " ")),
+          `${Number(a.progressPct || 0)}%`,
+          safePdfText(a.deadline || "Check portal"),
+          a.submittedAt ? formatDateShort(a.submittedAt) : "-",
+        ])
+      : [
+          [
+            "-",
+            "No student scholarship applications recorded yet.",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+          ],
+        ];
+
+  autoTable(doc, {
+    startY,
+    margin: { top: 20, right: 14, bottom: 18, left: 14 },
+    head: [
+      [
+        "#",
+        "Student",
+        "Username",
+        "Scholarship",
+        "Sponsor",
+        "Status",
+        "Progress",
+        "Deadline",
+        "Submitted",
+      ],
+    ],
+    body: rows,
+    theme: "grid",
+    styles: {
+      font: bodyFont,
+      fontSize: 7.8,
+      textColor: [23, 23, 23],
+      fillColor: [255, 255, 255],
+      lineColor: [229, 231, 235],
+      lineWidth: 0.2,
+      cellPadding: { top: 2.5, right: 2.6, bottom: 2.5, left: 2.6 },
+      overflow: "linebreak",
+    },
+    headStyles: {
+      font: bodyFont,
+      fontStyle: "bold",
+      fontSize: 8,
+      fillColor: [254, 249, 231],
+      textColor: [10, 10, 10],
+      lineColor: [245, 184, 0],
+      lineWidth: 0.35,
+    },
+    alternateRowStyles: {
+      fillColor: [250, 250, 249],
+    },
+    columnStyles: {
+      0: { cellWidth: 9, halign: "center" },
+      1: { cellWidth: 34, fontStyle: "bold" },
+      2: { cellWidth: 26 },
+      3: { cellWidth: 56, fontStyle: "bold" },
+      4: { cellWidth: 34 },
+      5: { cellWidth: 26, halign: "center" },
+      6: { cellWidth: 20, halign: "right" },
+      7: { cellWidth: 32 },
+      8: { cellWidth: 32 },
+    },
+    didParseCell: (hookData) => {
+      if (hookData.section === "body" && hookData.column.index === 5) {
+        hookData.cell.styles.textColor = getStatusColor(
+          String(hookData.cell.raw || "")
+        );
+        hookData.cell.styles.fontStyle = "bold";
+      }
+    },
+    willDrawPage: (hookData) => {
+      if (hookData.pageNumber > 1) {
+        drawWhitePageBackground(doc);
+      }
+    },
+  });
+
+  return getLastTableFinalY(doc, startY + 20);
+}
+
 /**
  * Generates and downloads a white-theme PDF report with the Jomvera logo aligned
  * to the upper-left corner and styled with the website's Nunito font.
@@ -907,8 +1295,77 @@ export async function downloadAdminPdfReport(
       `Showing ${payload.subscriptions.length.toLocaleString("en-NG")} subscription records`
     );
     renderSubscriptionsTable(doc, bodyFont, cursorY, payload.subscriptions);
+  } else if (payload.dataset === "scholarships") {
+    const sStats = resolveScholarshipStats(payload);
+    const scholarships = payload.scholarships || [];
+    const applications = payload.scholarshipApplications || [];
+
+    cursorY = drawKpiRow(doc, bodyFont, logoFont, cursorY, [
+      {
+        label: "Open Verified",
+        value: sStats.openScholarships.toLocaleString("en-NG"),
+        hint: "Live verified listings",
+      },
+      {
+        label: "Student Profiles",
+        value: sStats.totalStudentProfiles.toLocaleString("en-NG"),
+        hint: "AI eligibility profiles",
+      },
+      {
+        label: "Saved Opps",
+        value: sStats.savedScholarships.toLocaleString("en-NG"),
+        hint: "Bookmarked awards",
+      },
+      {
+        label: "Applications",
+        value: sStats.totalApplications.toLocaleString("en-NG"),
+        hint: "Tracked journeys",
+      },
+      {
+        label: "Submitted / Won",
+        value: sStats.submittedApplications.toLocaleString("en-NG"),
+        hint: "Submitted & awarded",
+      },
+      {
+        label: "Vault Docs",
+        value: sStats.totalDocuments.toLocaleString("en-NG"),
+        hint: "Uploaded student docs",
+      },
+    ]);
+
+    cursorY = drawSectionHeading(
+      doc,
+      bodyFont,
+      logoFont,
+      cursorY + 2,
+      "1. Jomvera AI & Scholarships Summary",
+      "Synced live from the Admin Room Scholarships & Jomvera AI database"
+    );
+    cursorY = renderScholarshipSummaryTable(doc, bodyFont, cursorY, sStats);
+
+    cursorY = drawSectionHeading(
+      doc,
+      bodyFont,
+      logoFont,
+      cursorY + 10,
+      "2. Verified Scholarships Directory",
+      `Showing ${scholarships.length.toLocaleString("en-NG")} scholarship records`
+    );
+    renderScholarshipsTable(doc, bodyFont, cursorY, scholarships);
+
+    doc.addPage();
+    drawWhitePageBackground(doc);
+    const appsHeadingY = drawSectionHeading(
+      doc,
+      bodyFont,
+      logoFont,
+      24,
+      "3. Student Scholarship Applications",
+      `Showing ${applications.length.toLocaleString("en-NG")} tracked applications | Submitted / Won: ${sStats.submittedApplications.toLocaleString("en-NG")}`
+    );
+    renderScholarshipApplicationsTable(doc, bodyFont, appsHeadingY, applications);
   } else {
-    // Combined Complete Executive Report (Users + Payments + Subscriptions)
+    // Combined Complete Executive Report (Users + Payments + Subscriptions + Scholarships)
     cursorY = drawKpiRow(doc, bodyFont, logoFont, cursorY, [
       {
         label: "Total Users",
@@ -965,6 +1422,55 @@ export async function downloadAdminPdfReport(
       `${payload.subscriptions.length.toLocaleString("en-NG")} plans | Active: ${activeSubs.length.toLocaleString("en-NG")}`
     );
     renderSubscriptionsTable(doc, bodyFont, nextY, payload.subscriptions);
+
+    if (
+      payload.scholarshipStats ||
+      (payload.scholarships && payload.scholarships.length > 0) ||
+      (payload.scholarshipApplications &&
+        payload.scholarshipApplications.length > 0)
+    ) {
+      const sStats = resolveScholarshipStats(payload);
+      doc.addPage();
+      drawWhitePageBackground(doc);
+      nextY = drawSectionHeading(
+        doc,
+        bodyFont,
+        logoFont,
+        24,
+        "4. Scholarships & Jomvera AI Summary",
+        `${sStats.openScholarships} open verified | ${sStats.totalApplications} applications | ${sStats.totalDocuments} vault docs`
+      );
+      nextY = renderScholarshipSummaryTable(doc, bodyFont, nextY, sStats);
+
+      nextY = drawSectionHeading(
+        doc,
+        bodyFont,
+        logoFont,
+        nextY + 10,
+        "Verified Scholarships Directory",
+        `Showing ${(payload.scholarships || []).length.toLocaleString("en-NG")} scholarship records`
+      );
+      renderScholarshipsTable(doc, bodyFont, nextY, payload.scholarships || []);
+
+      if ((payload.scholarshipApplications || []).length > 0) {
+        doc.addPage();
+        drawWhitePageBackground(doc);
+        nextY = drawSectionHeading(
+          doc,
+          bodyFont,
+          logoFont,
+          24,
+          "Student Scholarship Applications",
+          `Showing ${(payload.scholarshipApplications || []).length.toLocaleString("en-NG")} tracked applications`
+        );
+        renderScholarshipApplicationsTable(
+          doc,
+          bodyFont,
+          nextY,
+          payload.scholarshipApplications || []
+        );
+      }
+    }
   }
 
   applyHeadersAndFootersToAllPages(doc, bodyFont, logoFont, reportTitle);
@@ -1132,6 +1638,174 @@ export function downloadAdminCsvReport(payload: AdminReportPayload): string {
           .join(",")
       );
     }
+  } else if (payload.dataset === "scholarships") {
+    const sStats = resolveScholarshipStats(payload);
+    const scholarships = payload.scholarships || [];
+    const applications = payload.scholarshipApplications || [];
+
+    lines.push(
+      ["JOMVERA SCHOLARSHIPS & JOMVERA AI REPORT"].map(escapeCsvCell).join(",")
+    );
+    lines.push(
+      [
+        "Generated At",
+        payload.generatedAt || new Date().toISOString(),
+        "Prepared By",
+        payload.adminEmail,
+        "Period",
+        formatRangeLabel(payload.dateFrom, payload.dateTo),
+      ]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    lines.push("");
+
+    lines.push(
+      ["SECTION 1: SCHOLARSHIPS & JOMVERA AI SUMMARY"]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    lines.push(["Metric", "Count", "Description"].map(escapeCsvCell).join(","));
+    lines.push(
+      [
+        "Open Verified",
+        sStats.openScholarships,
+        `Verified open scholarship listings (of ${sStats.totalScholarships} total records)`,
+      ]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    lines.push(
+      [
+        "Student Profiles",
+        sStats.totalStudentProfiles,
+        "Registered Jomvera AI student eligibility profiles",
+      ]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    lines.push(
+      [
+        "Saved Opps",
+        sStats.savedScholarships,
+        "Scholarships bookmarked by students inside Jomvera AI",
+      ]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    lines.push(
+      [
+        "Applications",
+        sStats.totalApplications,
+        "Total student scholarship applications tracked",
+      ]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    lines.push(
+      [
+        "Submitted / Won",
+        sStats.submittedApplications,
+        "Applications marked Submitted, Interview, or Awarded",
+      ]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    lines.push(
+      [
+        "Vault Docs",
+        sStats.totalDocuments,
+        "Private transcripts, CVs & supporting documents uploaded",
+      ]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+
+    lines.push("");
+    lines.push(
+      ["SECTION 2: VERIFIED SCHOLARSHIPS DIRECTORY"]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    lines.push(
+      [
+        "ID",
+        "Scholarship Title",
+        "Sponsor",
+        "Reward",
+        "Funding Type",
+        "Location",
+        "Deadline",
+        "Status",
+        "Link Status",
+        "Verified Source",
+        "Last Verified At",
+        "Official URL",
+      ]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    for (const o of scholarships) {
+      lines.push(
+        [
+          o.id,
+          o.title,
+          o.sponsor || "",
+          o.reward || "",
+          formatFundingType(o.funding_type),
+          o.location || "",
+          o.deadline || "Check portal",
+          o.archived_at ? "closed" : o.status || "open",
+          o.link_status || "",
+          o.verified_source ? "Yes" : "No",
+          o.last_verified_at || "",
+          o.external_url || "",
+        ]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+    }
+
+    lines.push("");
+    lines.push(
+      ["SECTION 3: STUDENT SCHOLARSHIP APPLICATIONS"]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    lines.push(
+      [
+        "Application ID",
+        "Student Name",
+        "Student Handle",
+        "Scholarship",
+        "Sponsor",
+        "Status",
+        "Progress %",
+        "Deadline",
+        "Submitted At",
+        "Updated At",
+      ]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    for (const a of applications) {
+      lines.push(
+        [
+          a.id,
+          a.studentName || "Student",
+          a.studentHandle ? `@${a.studentHandle}` : "",
+          a.title,
+          a.sponsor || "",
+          (a.status || "saved").replace(/_/g, " "),
+          Number(a.progressPct || 0),
+          a.deadline || "Check portal",
+          a.submittedAt || "",
+          a.updatedAt || "",
+        ]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+    }
   } else {
     // Combined CSV containing clear section headers for Users, Payments, and Subscriptions
     lines.push(["JOMVERA COMPLETE PLATFORM REPORT"].map(escapeCsvCell).join(","));
@@ -1257,6 +1931,77 @@ export function downloadAdminCsvReport(payload: AdminReportPayload): string {
           .map(escapeCsvCell)
           .join(",")
       );
+    }
+
+    if (
+      payload.scholarshipStats ||
+      (payload.scholarships && payload.scholarships.length > 0) ||
+      (payload.scholarshipApplications &&
+        payload.scholarshipApplications.length > 0)
+    ) {
+      const sStats = resolveScholarshipStats(payload);
+      lines.push("");
+      lines.push(
+        ["SECTION 4: SCHOLARSHIPS & JOMVERA AI SUMMARY"]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+      lines.push(["Metric", "Count"].map(escapeCsvCell).join(","));
+      lines.push(["Open Verified", sStats.openScholarships].map(escapeCsvCell).join(","));
+      lines.push(["Student Profiles", sStats.totalStudentProfiles].map(escapeCsvCell).join(","));
+      lines.push(["Saved Opps", sStats.savedScholarships].map(escapeCsvCell).join(","));
+      lines.push(["Applications", sStats.totalApplications].map(escapeCsvCell).join(","));
+      lines.push(["Submitted / Won", sStats.submittedApplications].map(escapeCsvCell).join(","));
+      lines.push(["Vault Docs", sStats.totalDocuments].map(escapeCsvCell).join(","));
+
+      lines.push("");
+      lines.push(["VERIFIED SCHOLARSHIPS"].map(escapeCsvCell).join(","));
+      lines.push(
+        ["Title", "Sponsor", "Reward", "Funding", "Location", "Deadline", "Link Status", "Last Verified", "Official URL"]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+      for (const o of payload.scholarships || []) {
+        lines.push(
+          [
+            o.title,
+            o.sponsor || "",
+            o.reward || "",
+            formatFundingType(o.funding_type),
+            o.location || "",
+            o.deadline || "Check portal",
+            o.archived_at ? "closed" : o.link_status || o.status || "open",
+            o.last_verified_at || "",
+            o.external_url || "",
+          ]
+            .map(escapeCsvCell)
+            .join(",")
+        );
+      }
+
+      lines.push("");
+      lines.push(["STUDENT SCHOLARSHIP APPLICATIONS"].map(escapeCsvCell).join(","));
+      lines.push(
+        ["Student", "Username", "Scholarship", "Sponsor", "Status", "Progress %", "Deadline", "Submitted At"]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+      for (const a of payload.scholarshipApplications || []) {
+        lines.push(
+          [
+            a.studentName || "Student",
+            a.studentHandle ? `@${a.studentHandle}` : "",
+            a.title,
+            a.sponsor || "",
+            (a.status || "saved").replace(/_/g, " "),
+            Number(a.progressPct || 0),
+            a.deadline || "Check portal",
+            a.submittedAt || "",
+          ]
+            .map(escapeCsvCell)
+            .join(",")
+        );
+      }
     }
   }
 
