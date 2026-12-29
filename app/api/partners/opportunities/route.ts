@@ -23,6 +23,8 @@ const partnerSubmissionSchema = z.object({
   deadline: z.string().trim().min(2).max(100).default("Check official portal"),
   deadlineAt: z.string().trim().optional().nullable(),
   externalUrl: z.string().trim().min(8, "Provide the official application URL.").max(500),
+  logoUrl: z.string().trim().max(600).optional().nullable().default(null),
+  coverUrl: z.string().trim().max(600).optional().nullable().default(null),
   summary: z.string().trim().min(15, "Provide a concise summary (at least 15 characters).").max(1000),
   eligibility: z.array(z.string().trim().max(240)).max(15).optional().default([]),
   minCgpa5: z.number().min(0).max(5).optional().nullable(),
@@ -65,7 +67,7 @@ export async function GET() {
     const { data: rows, error } = await admin
       .from("opportunities")
       .select(
-        "id, slug, title, sponsor, pillar, category, reward, funding_type, location, deadline, deadline_at, external_url, status, verified_source, link_status, last_verified_at, tags, archived_at, created_at, updated_at"
+        "id, slug, title, sponsor, pillar, category, reward, funding_type, location, deadline, deadline_at, external_url, logo_url, cover_url, status, verified_source, link_status, last_verified_at, tags, archived_at, created_at, updated_at"
       )
       .eq("poster_id", user.id)
       .contains("tags", ["partner_submission"])
@@ -198,6 +200,9 @@ export async function POST(request: NextRequest) {
     const emoji =
       v.pillar === "careers" ? "💼" : v.pillar === "earnings" ? "🏆" : "🎓";
 
+    const cleanLogoUrl = v.logoUrl ? normalizeOfficialUrl(v.logoUrl) : null;
+    const cleanCoverUrl = v.coverUrl ? normalizeOfficialUrl(v.coverUrl) : null;
+
     const { data: inserted, error } = await admin
       .from("opportunities")
       .insert({
@@ -216,6 +221,8 @@ export async function POST(request: NextRequest) {
         deadline: v.deadline,
         deadline_at: deadlineAtIso,
         external_url: url,
+        logo_url: cleanLogoUrl,
+        cover_url: cleanCoverUrl,
         source_name: v.sponsor,
         verified_source: false, // Must be verified & approved by Jomvera Admin before going live
         status: "draft", // Never auto-publishes to students

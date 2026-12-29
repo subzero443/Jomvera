@@ -11,6 +11,7 @@ import {
   Clock,
   ExternalLink,
   GraduationCap,
+  ImagePlus,
   Loader2,
   LogIn,
   Megaphone,
@@ -37,6 +38,8 @@ interface PartnerSubmission {
   location: string;
   deadline?: string | null;
   external_url?: string | null;
+  logo_url?: string | null;
+  cover_url?: string | null;
   link_status?: string | null;
   reviewStatus: ReviewStatus;
   savedCount: number;
@@ -148,10 +151,43 @@ export default function PartnerPortalPage() {
     deadline: "",
     deadlineAt: "",
     externalUrl: "",
+    logoUrl: "",
+    coverUrl: "",
     minCgpa5: "",
     summary: "",
     eligibilityText: "",
   });
+  const [uploadingKind, setUploadingKind] = useState<"logo" | "cover" | null>(null);
+
+  const handleImageUpload = async (file: File | undefined, kind: "logo" | "cover") => {
+    if (!file) return;
+    setUploadingKind(kind);
+    setErrorMsg("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("kind", kind);
+      const res = await fetch("/api/partners/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "Image upload failed.");
+        return;
+      }
+      if (data?.url) {
+        setForm((p) => ({
+          ...p,
+          ...(kind === "logo" ? { logoUrl: data.url } : { coverUrl: data.url }),
+        }));
+      }
+    } catch {
+      setErrorMsg("Network error uploading image.");
+    } finally {
+      setUploadingKind(null);
+    }
+  };
 
   const refreshSubmissions = async () => {
     try {
@@ -241,6 +277,8 @@ export default function PartnerPortalPage() {
           deadline: form.deadline || "Check official portal",
           deadlineAt: form.deadlineAt || null,
           externalUrl: form.externalUrl,
+          logoUrl: form.logoUrl || null,
+          coverUrl: form.coverUrl || null,
           minCgpa5: form.minCgpa5 ? Number.parseFloat(form.minCgpa5) : null,
           summary: form.summary,
           eligibility: form.eligibilityText
@@ -269,6 +307,8 @@ export default function PartnerPortalPage() {
         deadline: "",
         deadlineAt: "",
         externalUrl: "",
+        logoUrl: "",
+        coverUrl: "",
         minCgpa5: "",
         summary: "",
         eligibilityText: "",
@@ -608,10 +648,22 @@ export default function PartnerPortalPage() {
                           return (
                             <tr key={item.id} className="bg-white">
                               <td className="px-4 py-3">
-                                <p className="font-extrabold text-neutral-950">{item.title}</p>
-                                <p className="text-[11px] text-neutral-500">
-                                  {item.sponsor} · {item.reward}
-                                </p>
+                                <div className="flex items-center gap-2.5">
+                                  {(item.logo_url || item.cover_url) && (
+                                    /* eslint-disable-next-line @next/next/no-img-element */
+                                    <img
+                                      src={item.logo_url || item.cover_url || ""}
+                                      alt={item.sponsor}
+                                      className="h-9 w-9 shrink-0 rounded-xl border border-neutral-200 bg-white object-contain p-0.5"
+                                    />
+                                  )}
+                                  <div>
+                                    <p className="font-extrabold text-neutral-950">{item.title}</p>
+                                    <p className="text-[11px] text-neutral-500">
+                                      {item.sponsor} · {item.reward}
+                                    </p>
+                                  </div>
+                                </div>
                               </td>
                               <td className="px-4 py-3 text-neutral-700">
                                 <span className="font-bold">{item.category}</span>
@@ -993,6 +1045,95 @@ export default function PartnerPortalPage() {
                       onChange={(e) => setForm((p) => ({ ...p, externalUrl: e.target.value }))}
                       className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2.5 text-xs text-neutral-950 outline-none focus:border-neutral-950"
                     />
+                  </div>
+
+                  {/* Brand Logo & Cover Image Uploads (Shown in Jomvera AI Chat & Verified Matches) */}
+                  <div className="rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3.5">
+                    <label className="mb-1.5 flex items-center justify-between text-xs font-extrabold text-neutral-800">
+                      <span>Organisation Logo (optional)</span>
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-[10px] font-bold text-neutral-800 hover:border-neutral-950">
+                        {uploadingKind === "logo" ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <ImagePlus className="h-3 w-3 text-[#C98E00]" />
+                        )}
+                        <span>{uploadingKind === "logo" ? "Uploading..." : "Upload Logo"}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => void handleImageUpload(e.target.files?.[0], "logo")}
+                        />
+                      </label>
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="Or paste logo URL (https://...)"
+                      value={form.logoUrl}
+                      onChange={(e) => setForm((p) => ({ ...p, logoUrl: e.target.value }))}
+                      className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-neutral-950"
+                    />
+                    {form.logoUrl && (
+                      <div className="mt-2.5 flex items-center gap-2.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={form.logoUrl}
+                          alt="Logo preview"
+                          className="h-11 w-11 rounded-xl border border-neutral-200 bg-white object-contain p-1"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setForm((p) => ({ ...p, logoUrl: "" }))}
+                          className="cursor-pointer text-[11px] font-bold text-rose-600 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-3.5">
+                    <label className="mb-1.5 flex items-center justify-between text-xs font-extrabold text-neutral-800">
+                      <span>Cover Photo / Banner (optional)</span>
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-[10px] font-bold text-neutral-800 hover:border-neutral-950">
+                        {uploadingKind === "cover" ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <ImagePlus className="h-3 w-3 text-[#C98E00]" />
+                        )}
+                        <span>{uploadingKind === "cover" ? "Uploading..." : "Upload Cover"}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => void handleImageUpload(e.target.files?.[0], "cover")}
+                        />
+                      </label>
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="Or paste cover image URL (https://...)"
+                      value={form.coverUrl}
+                      onChange={(e) => setForm((p) => ({ ...p, coverUrl: e.target.value }))}
+                      className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 outline-none focus:border-neutral-950"
+                    />
+                    {form.coverUrl && (
+                      <div className="mt-2.5 flex items-center gap-2.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={form.coverUrl}
+                          alt="Cover preview"
+                          className="h-12 w-24 rounded-xl border border-neutral-200 bg-white object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setForm((p) => ({ ...p, coverUrl: "" }))}
+                          className="cursor-pointer text-[11px] font-bold text-rose-600 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="sm:col-span-2">

@@ -56,6 +56,21 @@ export const studentProfileSchema = z.object({
     }),
   preferredFunding: z.string().trim().max(140).optional().default(""),
   preferredDegreeLevel: z.string().trim().max(80).optional().default(""),
+  // Optional secondary / undergraduate entry fields (graduates can skip)
+  studentStage: z.string().trim().max(40).optional().default(""),
+  secondarySchool: z.string().trim().max(160).optional().default(""),
+  ss3GraduationYear: z
+    .union([z.number().int().min(1990).max(2045), z.string().trim(), z.null()])
+    .optional()
+    .transform((v) => {
+      if (v === null || v === undefined || v === "") return null;
+      const n = typeof v === "number" ? v : Number.parseInt(v, 10);
+      return Number.isInteger(n) && n >= 1990 && n <= 2045 ? n : null;
+    }),
+  olevelExamType: z.string().trim().max(40).optional().default(""),
+  olevelResults: z.string().trim().max(600).optional().default(""),
+  utmeScore: z.string().trim().max(40).optional().default(""),
+  stateOfOrigin: z.string().trim().max(80).optional().default(""),
 });
 
 export const applicationUpsertSchema = z.object({

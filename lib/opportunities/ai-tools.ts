@@ -205,7 +205,7 @@ export async function executeAiTool(
     let dbQuery = admin
       .from("scholarships")
       .select(
-        "id, slug, title, short_title, sponsor, reward, funding_type, location, deadline, deadline_at, external_url, source_name, verified_source, link_status, last_verified_at, min_cgpa_5, eligibility, tags, summary"
+        "id, slug, title, short_title, sponsor, reward, funding_type, location, deadline, deadline_at, external_url, logo_url, cover_url, source_name, verified_source, link_status, last_verified_at, min_cgpa_5, eligibility, tags, summary"
       )
       .eq("status", "open")
       .is("archived_at", null)
@@ -261,12 +261,15 @@ export async function executeAiTool(
         deadline: String(r.deadline || "Check official portal"),
         location: String(r.location || ""),
         officialUrl: r.external_url ? String(r.external_url) : null,
-        photoUrl: resolveScholarshipCardPhoto({
-          slug: r.slug ? String(r.slug) : null,
-          title: String(r.title),
-          location: String(r.location || ""),
-          sponsor: String(r.sponsor || ""),
-        }),
+        photoUrl:
+          (r.cover_url ? String(r.cover_url) : "") ||
+          (r.logo_url ? String(r.logo_url) : "") ||
+          resolveScholarshipCardPhoto({
+            slug: r.slug ? String(r.slug) : null,
+            title: String(r.title),
+            location: String(r.location || ""),
+            sponsor: String(r.sponsor || ""),
+          }),
       });
       return {
         id: r.id,
@@ -402,12 +405,15 @@ export async function executeAiTool(
       deadline: String(found.deadline || "Check official portal"),
       location: String(found.location || ""),
       officialUrl: found.external_url ? String(found.external_url) : null,
-      photoUrl: resolveScholarshipCardPhoto({
-        slug: found.slug ? String(found.slug) : null,
-        title: String(found.title),
-        location: String(found.location || ""),
-        sponsor: String(found.sponsor || ""),
-      }),
+      photoUrl:
+        (found.cover_url ? String(found.cover_url) : "") ||
+        (found.logo_url ? String(found.logo_url) : "") ||
+        resolveScholarshipCardPhoto({
+          slug: found.slug ? String(found.slug) : null,
+          title: String(found.title),
+          location: String(found.location || ""),
+          sponsor: String(found.sponsor || ""),
+        }),
     });
 
     const assessment = assessStructuredEligibility({

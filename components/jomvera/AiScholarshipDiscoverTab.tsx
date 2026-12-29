@@ -31,6 +31,8 @@ interface ScholarshipRecord {
   deadline: string;
   deadlineAt: string | null;
   externalUrl: string | null;
+  logoUrl?: string | null;
+  coverUrl?: string | null;
   sourceName: string;
   sourceDomain: string;
   verifiedSource: boolean;
@@ -285,15 +287,23 @@ export default function AiScholarshipDiscoverTab({
               location: item.location,
               sponsor: item.sponsor,
             });
-            const asset = isWebResult && item.ogImage
-              ? { src: item.ogImage, kind: "photo" as const }
-              : isWebResult && item.iconUrl
+            const asset = item.coverUrl
+              ? { src: item.coverUrl, kind: "photo" as const }
+              : item.logoUrl
                 ? {
-                    src: item.iconUrl,
+                    src: item.logoUrl,
                     kind: "logo" as const,
-                    bgClass: "bg-gradient-to-br from-sky-50 via-white to-neutral-100",
+                    bgClass: "bg-gradient-to-br from-neutral-50 via-white to-amber-50/40",
                   }
-                : fallbackAsset;
+                : isWebResult && item.ogImage
+                  ? { src: item.ogImage, kind: "photo" as const }
+                  : isWebResult && item.iconUrl
+                    ? {
+                        src: item.iconUrl,
+                        kind: "logo" as const,
+                        bgClass: "bg-gradient-to-br from-sky-50 via-white to-neutral-100",
+                      }
+                    : fallbackAsset;
             const isLogoBanner = asset.kind === "logo";
             const visual = resolveOpportunityVisual({
               mediaImage: asset.src,

@@ -16,6 +16,14 @@ export interface FullStudentProfile {
   preferredDestinations: string[];
   preferredFunding: string;
   preferredDegreeLevel: string;
+  // Optional secondary / undergraduate entry details (graduates can skip)
+  studentStage: string;
+  secondarySchool: string;
+  ss3GraduationYear: number | null;
+  olevelExamType: string;
+  olevelResults: string;
+  utmeScore: string;
+  stateOfOrigin: string;
   completionPct: number;
   updatedAt?: string;
 }
@@ -36,8 +44,33 @@ export const EMPTY_FULL_STUDENT_PROFILE: FullStudentProfile = {
   preferredDestinations: [],
   preferredFunding: "",
   preferredDegreeLevel: "",
+  studentStage: "",
+  secondarySchool: "",
+  ss3GraduationYear: null,
+  olevelExamType: "",
+  olevelResults: "",
+  utmeScore: "",
+  stateOfOrigin: "",
   completionPct: 0,
 };
+
+export const STUDENT_STAGE_OPTIONS = [
+  { value: "", label: "Select stage (optional)" },
+  { value: "secondary_ss3", label: "Secondary / SS3 Student (Pre-Uni)" },
+  { value: "undergraduate", label: "Undergraduate Student" },
+  { value: "graduate_nysc", label: "Graduate / NYSC" },
+  { value: "postgraduate", label: "Postgraduate (Masters / PhD)" },
+] as const;
+
+export const OLEVEL_EXAM_OPTIONS = [
+  "",
+  "WAEC",
+  "NECO",
+  "WAEC + NECO",
+  "GCE",
+  "IGCSE",
+  "Other",
+] as const;
 
 export const DEGREE_LEVEL_OPTIONS = [
   "Undergraduate",
@@ -129,6 +162,16 @@ export function mapDbRowToFullProfile(
       : [],
     preferredFunding: String(row.preferred_funding || ""),
     preferredDegreeLevel: String(row.preferred_degree_level || ""),
+    studentStage: String(row.student_stage || ""),
+    secondarySchool: String(row.secondary_school || ""),
+    ss3GraduationYear:
+      typeof row.ss3_graduation_year === "number"
+        ? row.ss3_graduation_year
+        : null,
+    olevelExamType: String(row.olevel_exam_type || ""),
+    olevelResults: String(row.olevel_results || ""),
+    utmeScore: String(row.utme_score || ""),
+    stateOfOrigin: String(row.state_of_origin || ""),
     completionPct:
       typeof row.completion_pct === "number" ? row.completion_pct : 0,
     updatedAt: row.updated_at ? String(row.updated_at) : undefined,

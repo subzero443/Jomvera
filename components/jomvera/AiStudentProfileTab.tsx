@@ -16,6 +16,8 @@ import {
   calculateProfileCompletion,
   DEGREE_LEVEL_OPTIONS,
   EMPTY_FULL_STUDENT_PROFILE,
+  OLEVEL_EXAM_OPTIONS,
+  STUDENT_STAGE_OPTIONS,
   STUDY_DESTINATION_OPTIONS,
   type FullStudentProfile,
 } from "@/lib/opportunities/student-profile";
@@ -403,6 +405,144 @@ export default function AiStudentProfileTab({
               );
             })}
           </div>
+        </div>
+      </div>
+
+      {/* Optional Secondary / Undergraduate Entry Details (Skippable for Graduates) */}
+      <div className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs dark:border-neutral-800 dark:bg-[#141418]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-black text-neutral-950 dark:text-white">
+              Secondary &amp; Undergraduate Entry Details
+            </h3>
+            <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+              Helpful for SS3 leavers &amp; Nigerian undergraduate scholarships (e.g. NDDC, state bursaries, freshers awards). <strong>Completely optional — skip if you are already a graduate.</strong>
+            </p>
+          </div>
+          <span className="rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+            Optional
+          </span>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold text-neutral-700 dark:text-neutral-300">
+              Current Stage
+            </span>
+            <select
+              value={profile.studentStage}
+              onChange={(e) =>
+                setProfile((p) => ({ ...p, studentStage: e.target.value }))
+              }
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs font-semibold outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+            >
+              {STUDENT_STAGE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block sm:col-span-2">
+            <span className="mb-1 block text-[11px] font-bold text-neutral-700 dark:text-neutral-300">
+              Secondary School Attended (optional)
+            </span>
+            <input
+              type="text"
+              value={profile.secondarySchool}
+              onChange={(e) =>
+                setProfile((p) => ({ ...p, secondarySchool: e.target.value }))
+              }
+              placeholder="e.g. Federal Government College, Akure"
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold text-neutral-700 dark:text-neutral-300">
+              SS3 Graduation Year (optional)
+            </span>
+            <input
+              type="number"
+              min={1990}
+              max={2045}
+              value={profile.ss3GraduationYear ?? ""}
+              onChange={(e) =>
+                setProfile((p) => ({
+                  ...p,
+                  ss3GraduationYear: e.target.value ? Number(e.target.value) : null,
+                }))
+              }
+              placeholder="e.g. 2024"
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold text-neutral-700 dark:text-neutral-300">
+              O&apos;Level Exam Type (optional)
+            </span>
+            <select
+              value={profile.olevelExamType}
+              onChange={(e) =>
+                setProfile((p) => ({ ...p, olevelExamType: e.target.value }))
+              }
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs font-semibold outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+            >
+              <option value="">Select exam (optional)</option>
+              {OLEVEL_EXAM_OPTIONS.filter(Boolean).map((ex) => (
+                <option key={ex} value={ex}>
+                  {ex}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold text-neutral-700 dark:text-neutral-300">
+              JAMB / UTME Score (optional)
+            </span>
+            <input
+              type="text"
+              value={profile.utmeScore}
+              onChange={(e) =>
+                setProfile((p) => ({ ...p, utmeScore: e.target.value }))
+              }
+              placeholder="e.g. 298 / 400"
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold text-neutral-700 dark:text-neutral-300">
+              State of Origin / LGA (optional)
+            </span>
+            <input
+              type="text"
+              value={profile.stateOfOrigin}
+              onChange={(e) =>
+                setProfile((p) => ({ ...p, stateOfOrigin: e.target.value }))
+              }
+              placeholder="e.g. Ondo State, Akure South"
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+            />
+          </label>
+
+          <label className="block sm:col-span-2">
+            <span className="mb-1 block text-[11px] font-bold text-neutral-700 dark:text-neutral-300">
+              WAEC / NECO Results Summary (optional)
+            </span>
+            <textarea
+              rows={2}
+              value={profile.olevelResults}
+              onChange={(e) =>
+                setProfile((p) => ({ ...p, olevelResults: e.target.value }))
+              }
+              placeholder="e.g. Maths: A1, English: B2, Physics: B3, Chemistry: A1, Biology: B2, Further Maths: B2..."
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs outline-none focus:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+            />
+          </label>
         </div>
       </div>
 
