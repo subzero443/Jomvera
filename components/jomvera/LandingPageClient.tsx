@@ -590,9 +590,11 @@ export default function LandingPageClient() {
             <div>
               <JomveraLogo size="md" whiteBg={true} />
               <p className="mt-5 max-w-md text-sm leading-relaxed text-neutral-600">
-                Verified opportunities, business advertising, and partner
-                campaigns connecting young people, brands, and organisations
-                across Africa.
+                Jomvera is an AI-powered platform where African students
+                discover verified scholarships, grants, and career opportunities
+                they actually qualify for, build profiles to network and
+                collaborate across universities, and connect directly with
+                scholarship bodies, tech companies, and employers.
               </p>
             </div>
 
