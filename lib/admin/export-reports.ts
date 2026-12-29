@@ -8,7 +8,79 @@ export type AdminReportDataset =
   | "payments"
   | "subscriptions"
   | "scholarships"
+  | "investor"
   | "all";
+
+export interface ExportableCohortRow {
+  weekKey: string;
+  label: string;
+  signups: number;
+  d1Eligible: number;
+  d1Returned: number;
+  d1Pct: number | null;
+  d7Eligible: number;
+  d7Returned: number;
+  d7Pct: number | null;
+  d30Eligible: number;
+  d30Returned: number;
+  d30Pct: number | null;
+  activeLast7d: number;
+  activeLast7dPct: number;
+}
+
+export interface ExportableFunnelStage {
+  stage: string;
+  users: number;
+  pctOfSignups: number;
+}
+
+export interface ExportableCampusRow {
+  campus: string;
+  users: number;
+  pctOfUsers: number;
+}
+
+export interface ExportableInvestorMetrics {
+  generatedAt: string;
+  exportedBy?: string;
+  engagement: {
+    totalUsers: number;
+    verifiedUsers: number;
+    dau: number;
+    wau: number;
+    mau: number;
+    stickinessPct: number;
+    wauMauRatioPct: number;
+    returningUsers: number;
+    returningUsersPct: number;
+    totalAiUsers: number;
+    repeatAiUsers: number;
+    repeatAiPct: number;
+    d1RetentionPct: number | null;
+    d1SampleSize: number;
+    d7RetentionPct: number | null;
+    d7SampleSize: number;
+    d30RetentionPct: number | null;
+    d30SampleSize: number;
+  };
+  revenue: {
+    liveRevenueNgn: number;
+    livePaymentCount: number;
+    livePayingCustomers: number;
+    testPaymentCount: number;
+    testRevenueNgn: number;
+    activePaidSubscriptions: number;
+    estimatedMrrNgn: number;
+    partnerInquiriesTotal: number;
+    partnerInquiriesNew: number;
+    partnerInquiriesContacted: number;
+    partnerInquiriesClosed: number;
+    totalBusinesses: number;
+  };
+  funnel: ExportableFunnelStage[];
+  cohorts: ExportableCohortRow[];
+  topCampuses: ExportableCampusRow[];
+}
 
 export interface ExportableAdminScholarshipStats {
   totalScholarships: number;
@@ -119,6 +191,7 @@ export interface AdminReportPayload {
   scholarshipStats?: ExportableAdminScholarshipStats;
   scholarships?: ExportableAdminScholarship[];
   scholarshipApplications?: ExportableAdminScholarshipApplication[];
+  investorMetrics?: ExportableInvestorMetrics;
 }
 
 interface LoadedNunitoFonts {
@@ -253,6 +326,7 @@ function titleForDataset(dataset: AdminReportDataset): string {
   if (dataset === "payments") return "Payments & Transactions Report";
   if (dataset === "subscriptions") return "Subscriptions Report";
   if (dataset === "scholarships") return "Scholarships & Jomvera AI Report";
+  if (dataset === "investor") return "Retention & Investor Metrics Report";
   return "Complete Platform Executive Report";
 }
 
@@ -1127,6 +1201,296 @@ function renderScholarshipApplicationsTable(
   return getLastTableFinalY(doc, startY + 20);
 }
 
+function formatRetentionCell(
+  returned: number,
+  eligible: number,
+  pct: number | null
+): string {
+  if (eligible <= 0 || pct === null) return "Pending";
+  return `${pct.toFixed(1)}% (${returned}/${eligible})`;
+}
+
+function renderInvestorEngagementTable(
+  doc: jsPDF,
+  bodyFont: string,
+  startY: number,
+  metrics: ExportableInvestorMetrics
+): number {
+  const e = metrics.engagement;
+  const rows: string[][] = [
+    ["Total Registered Users", e.totalUsers.toLocaleString("en-NG"), `${e.verifiedUsers} verified profiles`],
+    ["DAU (Active Last 24h)", e.dau.toLocaleString("en-NG"), "Distinct users active via login, AI, saves, apps, posts, or DMs"],
+    ["WAU (Active Last 7d)", e.wau.toLocaleString("en-NG"), `${e.wauMauRatioPct.toFixed(1)}% of MAU`],
+    ["MAU (Active Last 30d)", e.mau.toLocaleString("en-NG"), "Monthly active unique user base"],
+    ["DAU / MAU Stickiness", `${e.stickinessPct.toFixed(1)}%`, "Daily habit & return engagement ratio"],
+    ["Returning Users (2+ Days)", `${e.returningUsers} (${e.returningUsersPct.toFixed(1)}%)`, "Active across at least 2 distinct calendar days"],
+    ["Repeat Jomvera AI Users", `${e.repeatAiUsers} / ${e.totalAiUsers} (${e.repeatAiPct.toFixed(1)}%)`, "Users with 2+ AI chats or multi-day AI sessions"],
+    ["Overall D1 Retention", formatRetentionCell(Math.round(((e.d1RetentionPct ?? 0) / 100) * e.d1SampleSize), e.d1SampleSize, e.d1RetentionPct), "Returned >= 1 day after signup (eligible cohorts)"],
+    ["Overall D7 Retention", formatRetentionCell(Math.round(((e.d7RetentionPct ?? 0) / 100) * e.d7SampleSize), e.d7SampleSize, e.d7RetentionPct), "Returned >= 7 days after signup (eligible cohorts)"],
+    ["Overall D30 Retention", formatRetentionCell(Math.round(((e.d30RetentionPct ?? 0) / 100) * e.d30SampleSize), e.d30SampleSize, e.d30RetentionPct), "Returned >= 30 days after signup (eligible cohorts)"],
+  ];
+
+  autoTable(doc, {
+    startY,
+    margin: { top: 20, right: 14, bottom: 18, left: 14 },
+    head: [["Engagement & Retention Metric", "Live Value", "Methodology / Investor Context"]],
+    body: rows,
+    theme: "grid",
+    styles: {
+      font: bodyFont,
+      fontSize: 8,
+      textColor: [23, 23, 23],
+      fillColor: [255, 255, 255],
+      lineColor: [229, 231, 235],
+      lineWidth: 0.2,
+      cellPadding: { top: 2.3, right: 2.8, bottom: 2.3, left: 2.8 },
+      overflow: "linebreak",
+    },
+    headStyles: {
+      font: bodyFont,
+      fontStyle: "bold",
+      fontSize: 8,
+      fillColor: [254, 249, 231],
+      textColor: [10, 10, 10],
+      lineColor: [245, 184, 0],
+      lineWidth: 0.35,
+    },
+    alternateRowStyles: { fillColor: [250, 250, 249] },
+    columnStyles: {
+      0: { cellWidth: 68, fontStyle: "bold" },
+      1: { cellWidth: 52, halign: "right", fontStyle: "bold" },
+      2: { cellWidth: 149 },
+    },
+    willDrawPage: (hookData) => {
+      if (hookData.pageNumber > 1) drawWhitePageBackground(doc);
+    },
+  });
+
+  return getLastTableFinalY(doc, startY + 20);
+}
+
+function renderInvestorFunnelTable(
+  doc: jsPDF,
+  bodyFont: string,
+  startY: number,
+  funnel: ExportableFunnelStage[]
+): number {
+  const rows =
+    funnel.length > 0
+      ? funnel.map((f, idx) => [
+          String(idx + 1),
+          safePdfText(f.stage),
+          f.users.toLocaleString("en-NG"),
+          `${f.pctOfSignups.toFixed(1)}%`,
+        ])
+      : [["-", "No funnel records yet.", "0", "0.0%"]];
+
+  autoTable(doc, {
+    startY,
+    margin: { top: 20, right: 14, bottom: 18, left: 14 },
+    head: [["Step", "Conversion Funnel Stage", "Unique Users", "% of Signups"]],
+    body: rows,
+    theme: "grid",
+    styles: {
+      font: bodyFont,
+      fontSize: 8.2,
+      textColor: [23, 23, 23],
+      fillColor: [255, 255, 255],
+      lineColor: [229, 231, 235],
+      lineWidth: 0.2,
+      cellPadding: { top: 2.5, right: 3, bottom: 2.5, left: 3 },
+    },
+    headStyles: {
+      font: bodyFont,
+      fontStyle: "bold",
+      fontSize: 8.2,
+      fillColor: [254, 249, 231],
+      textColor: [10, 10, 10],
+      lineColor: [245, 184, 0],
+      lineWidth: 0.35,
+    },
+    alternateRowStyles: { fillColor: [250, 250, 249] },
+    columnStyles: {
+      0: { cellWidth: 22, halign: "center" },
+      1: { cellWidth: 147, fontStyle: "bold" },
+      2: { cellWidth: 50, halign: "right", fontStyle: "bold" },
+      3: { cellWidth: 50, halign: "right" },
+    },
+    willDrawPage: (hookData) => {
+      if (hookData.pageNumber > 1) drawWhitePageBackground(doc);
+    },
+  });
+
+  return getLastTableFinalY(doc, startY + 20);
+}
+
+function renderInvestorCohortsTable(
+  doc: jsPDF,
+  bodyFont: string,
+  startY: number,
+  cohorts: ExportableCohortRow[]
+): number {
+  const rows =
+    cohorts.length > 0
+      ? cohorts.map((c) => [
+          safePdfText(c.label),
+          c.signups.toLocaleString("en-NG"),
+          formatRetentionCell(c.d1Returned, c.d1Eligible, c.d1Pct),
+          formatRetentionCell(c.d7Returned, c.d7Eligible, c.d7Pct),
+          formatRetentionCell(c.d30Returned, c.d30Eligible, c.d30Pct),
+          `${c.activeLast7d} (${c.activeLast7dPct.toFixed(1)}%)`,
+        ])
+      : [["-", "No cohort data yet.", "-", "-", "-", "-"]];
+
+  autoTable(doc, {
+    startY,
+    margin: { top: 20, right: 14, bottom: 18, left: 14 },
+    head: [["Signup Cohort (Week)", "Signups", "D1 Retention", "D7 Retention", "D30 Retention", "Active Last 7d"]],
+    body: rows,
+    theme: "grid",
+    styles: {
+      font: bodyFont,
+      fontSize: 8,
+      textColor: [23, 23, 23],
+      fillColor: [255, 255, 255],
+      lineColor: [229, 231, 235],
+      lineWidth: 0.2,
+      cellPadding: { top: 2.5, right: 2.8, bottom: 2.5, left: 2.8 },
+    },
+    headStyles: {
+      font: bodyFont,
+      fontStyle: "bold",
+      fontSize: 8,
+      fillColor: [254, 249, 231],
+      textColor: [10, 10, 10],
+      lineColor: [245, 184, 0],
+      lineWidth: 0.35,
+    },
+    alternateRowStyles: { fillColor: [250, 250, 249] },
+    columnStyles: {
+      0: { cellWidth: 55, fontStyle: "bold" },
+      1: { cellWidth: 26, halign: "right" },
+      2: { cellWidth: 48, halign: "center" },
+      3: { cellWidth: 48, halign: "center" },
+      4: { cellWidth: 48, halign: "center" },
+      5: { cellWidth: 44, halign: "right" },
+    },
+    willDrawPage: (hookData) => {
+      if (hookData.pageNumber > 1) drawWhitePageBackground(doc);
+    },
+  });
+
+  return getLastTableFinalY(doc, startY + 20);
+}
+
+function renderInvestorRevenueTable(
+  doc: jsPDF,
+  bodyFont: string,
+  startY: number,
+  metrics: ExportableInvestorMetrics
+): number {
+  const r = metrics.revenue;
+  const rows: string[][] = [
+    ["Live Confirmed Revenue", formatPdfCurrency(r.liveRevenueNgn, "NGN"), `${r.livePaymentCount} live Paystack payments from ${r.livePayingCustomers} unique customer(s)`],
+    ["Estimated MRR (Active Plans)", formatPdfCurrency(r.estimatedMrrNgn, "NGN"), `${r.activePaidSubscriptions} active recurring subscription(s) normalized to monthly`],
+    ["Test Mode Payments (Excluded)", `${r.testPaymentCount} tx (${formatPdfCurrency(r.testRevenueNgn, "NGN")})`, "Strictly separated from live investor revenue"],
+    ["B2B Partner Inquiries", r.partnerInquiriesTotal.toLocaleString("en-NG"), `${r.partnerInquiriesNew} new | ${r.partnerInquiriesContacted} contacted | ${r.partnerInquiriesClosed} closed`],
+    ["Listed Campus Businesses", r.totalBusinesses.toLocaleString("en-NG"), "Active business directory footprint on Discover"],
+  ];
+
+  autoTable(doc, {
+    startY,
+    margin: { top: 20, right: 14, bottom: 18, left: 14 },
+    head: [["Revenue & Commercialization Metric", "Live Value", "Verification Notes"]],
+    body: rows,
+    theme: "grid",
+    styles: {
+      font: bodyFont,
+      fontSize: 8.2,
+      textColor: [23, 23, 23],
+      fillColor: [255, 255, 255],
+      lineColor: [229, 231, 235],
+      lineWidth: 0.2,
+      cellPadding: { top: 2.5, right: 3, bottom: 2.5, left: 3 },
+    },
+    headStyles: {
+      font: bodyFont,
+      fontStyle: "bold",
+      fontSize: 8.2,
+      fillColor: [254, 249, 231],
+      textColor: [10, 10, 10],
+      lineColor: [245, 184, 0],
+      lineWidth: 0.35,
+    },
+    alternateRowStyles: { fillColor: [250, 250, 249] },
+    columnStyles: {
+      0: { cellWidth: 70, fontStyle: "bold" },
+      1: { cellWidth: 64, halign: "right", fontStyle: "bold" },
+      2: { cellWidth: 135 },
+    },
+    willDrawPage: (hookData) => {
+      if (hookData.pageNumber > 1) drawWhitePageBackground(doc);
+    },
+  });
+
+  return getLastTableFinalY(doc, startY + 20);
+}
+
+function renderInvestorCampusesTable(
+  doc: jsPDF,
+  bodyFont: string,
+  startY: number,
+  campuses: ExportableCampusRow[]
+): number {
+  const rows =
+    campuses.length > 0
+      ? campuses.map((c, idx) => [
+          String(idx + 1),
+          safePdfText(c.campus),
+          c.users.toLocaleString("en-NG"),
+          `${c.pctOfUsers.toFixed(1)}%`,
+        ])
+      : [["-", "No campus distribution data yet.", "0", "0.0%"]];
+
+  autoTable(doc, {
+    startY,
+    margin: { top: 20, right: 14, bottom: 18, left: 14 },
+    head: [["#", "Campus / Community", "Registered Users", "Share of Base"]],
+    body: rows,
+    theme: "grid",
+    styles: {
+      font: bodyFont,
+      fontSize: 8,
+      textColor: [23, 23, 23],
+      fillColor: [255, 255, 255],
+      lineColor: [229, 231, 235],
+      lineWidth: 0.2,
+      cellPadding: { top: 2.4, right: 2.8, bottom: 2.4, left: 2.8 },
+    },
+    headStyles: {
+      font: bodyFont,
+      fontStyle: "bold",
+      fontSize: 8,
+      fillColor: [254, 249, 231],
+      textColor: [10, 10, 10],
+      lineColor: [245, 184, 0],
+      lineWidth: 0.35,
+    },
+    alternateRowStyles: { fillColor: [250, 250, 249] },
+    columnStyles: {
+      0: { cellWidth: 16, halign: "center" },
+      1: { cellWidth: 153, fontStyle: "bold" },
+      2: { cellWidth: 50, halign: "right", fontStyle: "bold" },
+      3: { cellWidth: 50, halign: "right" },
+    },
+    willDrawPage: (hookData) => {
+      if (hookData.pageNumber > 1) drawWhitePageBackground(doc);
+    },
+  });
+
+  return getLastTableFinalY(doc, startY + 20);
+}
+
 /**
  * Generates and downloads a white-theme PDF report with the Jomvera logo aligned
  * to the upper-left corner and styled with the website's Nunito font.
@@ -1364,8 +1728,81 @@ export async function downloadAdminPdfReport(
       `Showing ${applications.length.toLocaleString("en-NG")} tracked applications | Submitted / Won: ${sStats.submittedApplications.toLocaleString("en-NG")}`
     );
     renderScholarshipApplicationsTable(doc, bodyFont, appsHeadingY, applications);
+  } else if (payload.dataset === "investor" && payload.investorMetrics) {
+    const m = payload.investorMetrics;
+    const e = m.engagement;
+    const r = m.revenue;
+
+    cursorY = drawKpiRow(doc, bodyFont, logoFont, cursorY, [
+      { label: "Total Users", value: e.totalUsers.toLocaleString("en-NG"), hint: `${e.verifiedUsers} verified` },
+      { label: "WAU (7d)", value: e.wau.toLocaleString("en-NG"), hint: `${e.wauMauRatioPct.toFixed(0)}% of MAU` },
+      { label: "MAU (30d)", value: e.mau.toLocaleString("en-NG"), hint: `DAU: ${e.dau}` },
+      {
+        label: "D7 Retention",
+        value: e.d7RetentionPct !== null ? `${e.d7RetentionPct.toFixed(1)}%` : "Pending",
+        hint: e.d7SampleSize > 0 ? `${e.d7SampleSize} eligible users` : "Cohorts < 7d old",
+      },
+      { label: "Live Revenue", value: formatPdfCurrency(r.liveRevenueNgn, "NGN"), hint: `${r.livePaymentCount} live paid` },
+      { label: "Est. MRR", value: formatPdfCurrency(r.estimatedMrrNgn, "NGN"), hint: `${r.activePaidSubscriptions} active plans` },
+    ]);
+
+    cursorY = drawSectionHeading(
+      doc,
+      bodyFont,
+      logoFont,
+      cursorY + 2,
+      "1. Engagement, Retention & Stickiness",
+      "Real-time investor snapshot synced from auth logins, Jomvera AI, saves, applications, posts & DMs"
+    );
+    cursorY = renderInvestorEngagementTable(doc, bodyFont, cursorY, m);
+
+    cursorY = drawSectionHeading(
+      doc,
+      bodyFont,
+      logoFont,
+      cursorY + 9,
+      "2. Live Revenue, MRR & B2B Pipeline",
+      "Strictly separates live Paystack revenue from test-mode transactions"
+    );
+    renderInvestorRevenueTable(doc, bodyFont, cursorY, m);
+
+    doc.addPage();
+    drawWhitePageBackground(doc);
+    let page2Y = drawSectionHeading(
+      doc,
+      bodyFont,
+      logoFont,
+      24,
+      "3. Weekly Cohort Retention (D1 / D7 / D30)",
+      "Tracks real returning users per signup week; cohorts too young are marked Pending"
+    );
+    page2Y = renderInvestorCohortsTable(doc, bodyFont, page2Y, m.cohorts);
+
+    page2Y = drawSectionHeading(
+      doc,
+      bodyFont,
+      logoFont,
+      page2Y + 9,
+      "4. Scholarship & Jomvera AI Conversion Funnel",
+      "Distinct users completing each step of the core opportunity journey"
+    );
+    renderInvestorFunnelTable(doc, bodyFont, page2Y, m.funnel);
+
+    if (m.topCampuses.length > 0) {
+      doc.addPage();
+      drawWhitePageBackground(doc);
+      const page3Y = drawSectionHeading(
+        doc,
+        bodyFont,
+        logoFont,
+        24,
+        "5. Campus & Community Footprint",
+        "Top institutions / segments by registered user count"
+      );
+      renderInvestorCampusesTable(doc, bodyFont, page3Y, m.topCampuses);
+    }
   } else {
-    // Combined Complete Executive Report (Users + Payments + Subscriptions + Scholarships)
+    // Combined Complete Executive Report (Users + Payments + Subscriptions + Scholarships + Investor Metrics)
     cursorY = drawKpiRow(doc, bodyFont, logoFont, cursorY, [
       {
         label: "Total Users",
@@ -1470,6 +1907,30 @@ export async function downloadAdminPdfReport(
           payload.scholarshipApplications || []
         );
       }
+    }
+
+    if (payload.investorMetrics) {
+      const m = payload.investorMetrics;
+      doc.addPage();
+      drawWhitePageBackground(doc);
+      nextY = drawSectionHeading(
+        doc,
+        bodyFont,
+        logoFont,
+        24,
+        "5. Retention & Investor Metrics Snapshot",
+        `DAU: ${m.engagement.dau} | WAU: ${m.engagement.wau} | MAU: ${m.engagement.mau} | Live Revenue: ${formatPdfCurrency(m.revenue.liveRevenueNgn, "NGN")}`
+      );
+      nextY = renderInvestorEngagementTable(doc, bodyFont, nextY, m);
+      nextY = drawSectionHeading(
+        doc,
+        bodyFont,
+        logoFont,
+        nextY + 9,
+        "Weekly Cohort Retention (D1 / D7 / D30)",
+        "Last 8 signup cohorts"
+      );
+      renderInvestorCohortsTable(doc, bodyFont, nextY, m.cohorts);
     }
   }
 
@@ -1806,6 +2267,85 @@ export function downloadAdminCsvReport(payload: AdminReportPayload): string {
           .join(",")
       );
     }
+  } else if (payload.dataset === "investor" && payload.investorMetrics) {
+    const m = payload.investorMetrics;
+    const e = m.engagement;
+    const r = m.revenue;
+
+    lines.push(["JOMVERA RETENTION & INVESTOR METRICS REPORT"].map(escapeCsvCell).join(","));
+    lines.push(
+      ["Generated At", m.generatedAt, "Prepared By", payload.adminEmail]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    lines.push("");
+
+    lines.push(["SECTION 1: ENGAGEMENT & RETENTION"].map(escapeCsvCell).join(","));
+    lines.push(["Metric", "Value"].map(escapeCsvCell).join(","));
+    lines.push(["Total Registered Users", e.totalUsers].map(escapeCsvCell).join(","));
+    lines.push(["Verified Users", e.verifiedUsers].map(escapeCsvCell).join(","));
+    lines.push(["DAU (24h)", e.dau].map(escapeCsvCell).join(","));
+    lines.push(["WAU (7d)", e.wau].map(escapeCsvCell).join(","));
+    lines.push(["MAU (30d)", e.mau].map(escapeCsvCell).join(","));
+    lines.push(["DAU/MAU Stickiness %", `${e.stickinessPct.toFixed(1)}%`].map(escapeCsvCell).join(","));
+    lines.push(["Returning Users (2+ Days)", `${e.returningUsers} (${e.returningUsersPct.toFixed(1)}%)`].map(escapeCsvCell).join(","));
+    lines.push(["Repeat Jomvera AI Users", `${e.repeatAiUsers}/${e.totalAiUsers} (${e.repeatAiPct.toFixed(1)}%)`].map(escapeCsvCell).join(","));
+    lines.push(["D1 Retention", e.d1RetentionPct !== null ? `${e.d1RetentionPct.toFixed(1)}% (n=${e.d1SampleSize})` : "Pending"].map(escapeCsvCell).join(","));
+    lines.push(["D7 Retention", e.d7RetentionPct !== null ? `${e.d7RetentionPct.toFixed(1)}% (n=${e.d7SampleSize})` : "Pending"].map(escapeCsvCell).join(","));
+    lines.push(["D30 Retention", e.d30RetentionPct !== null ? `${e.d30RetentionPct.toFixed(1)}% (n=${e.d30SampleSize})` : "Pending"].map(escapeCsvCell).join(","));
+
+    lines.push("");
+    lines.push(["SECTION 2: REVENUE & B2B PIPELINE"].map(escapeCsvCell).join(","));
+    lines.push(["Metric", "Value"].map(escapeCsvCell).join(","));
+    lines.push(["Live Confirmed Revenue (NGN)", r.liveRevenueNgn].map(escapeCsvCell).join(","));
+    lines.push(["Live Successful Payments", r.livePaymentCount].map(escapeCsvCell).join(","));
+    lines.push(["Live Paying Customers", r.livePayingCustomers].map(escapeCsvCell).join(","));
+    lines.push(["Active Paid Subscriptions", r.activePaidSubscriptions].map(escapeCsvCell).join(","));
+    lines.push(["Estimated MRR (NGN)", r.estimatedMrrNgn].map(escapeCsvCell).join(","));
+    lines.push(["Test Payments Excluded (Count)", r.testPaymentCount].map(escapeCsvCell).join(","));
+    lines.push(["Test Payments Excluded (NGN)", r.testRevenueNgn].map(escapeCsvCell).join(","));
+    lines.push(["Partner Inquiries Total", r.partnerInquiriesTotal].map(escapeCsvCell).join(","));
+    lines.push(["Partner Inquiries New", r.partnerInquiriesNew].map(escapeCsvCell).join(","));
+    lines.push(["Partner Inquiries Contacted", r.partnerInquiriesContacted].map(escapeCsvCell).join(","));
+    lines.push(["Partner Inquiries Closed", r.partnerInquiriesClosed].map(escapeCsvCell).join(","));
+    lines.push(["Listed Businesses", r.totalBusinesses].map(escapeCsvCell).join(","));
+
+    lines.push("");
+    lines.push(["SECTION 3: WEEKLY COHORT RETENTION"].map(escapeCsvCell).join(","));
+    lines.push(
+      ["Cohort Week", "Signups", "D1 Retention", "D7 Retention", "D30 Retention", "Active Last 7d", "Active Last 7d %"]
+        .map(escapeCsvCell)
+        .join(",")
+    );
+    for (const c of m.cohorts) {
+      lines.push(
+        [
+          c.label,
+          c.signups,
+          formatRetentionCell(c.d1Returned, c.d1Eligible, c.d1Pct),
+          formatRetentionCell(c.d7Returned, c.d7Eligible, c.d7Pct),
+          formatRetentionCell(c.d30Returned, c.d30Eligible, c.d30Pct),
+          c.activeLast7d,
+          `${c.activeLast7dPct.toFixed(1)}%`,
+        ]
+          .map(escapeCsvCell)
+          .join(",")
+      );
+    }
+
+    lines.push("");
+    lines.push(["SECTION 4: SCHOLARSHIP & JOMVERA AI FUNNEL"].map(escapeCsvCell).join(","));
+    lines.push(["Stage", "Unique Users", "% of Signups"].map(escapeCsvCell).join(","));
+    for (const f of m.funnel) {
+      lines.push([f.stage, f.users, `${f.pctOfSignups.toFixed(1)}%`].map(escapeCsvCell).join(","));
+    }
+
+    lines.push("");
+    lines.push(["SECTION 5: CAMPUS DISTRIBUTION"].map(escapeCsvCell).join(","));
+    lines.push(["Campus / Community", "Users", "Share %"].map(escapeCsvCell).join(","));
+    for (const c of m.topCampuses) {
+      lines.push([c.campus, c.users, `${c.pctOfUsers.toFixed(1)}%`].map(escapeCsvCell).join(","));
+    }
   } else {
     // Combined CSV containing clear section headers for Users, Payments, and Subscriptions
     lines.push(["JOMVERA COMPLETE PLATFORM REPORT"].map(escapeCsvCell).join(","));
@@ -2002,6 +2542,21 @@ export function downloadAdminCsvReport(payload: AdminReportPayload): string {
             .join(",")
         );
       }
+    }
+
+    if (payload.investorMetrics) {
+      const m = payload.investorMetrics;
+      lines.push("");
+      lines.push(["SECTION 5: RETENTION & INVESTOR METRICS"].map(escapeCsvCell).join(","));
+      lines.push(["Metric", "Value"].map(escapeCsvCell).join(","));
+      lines.push(["DAU (24h)", m.engagement.dau].map(escapeCsvCell).join(","));
+      lines.push(["WAU (7d)", m.engagement.wau].map(escapeCsvCell).join(","));
+      lines.push(["MAU (30d)", m.engagement.mau].map(escapeCsvCell).join(","));
+      lines.push(["DAU/MAU Stickiness %", `${m.engagement.stickinessPct.toFixed(1)}%`].map(escapeCsvCell).join(","));
+      lines.push(["D7 Retention", m.engagement.d7RetentionPct !== null ? `${m.engagement.d7RetentionPct.toFixed(1)}%` : "Pending"].map(escapeCsvCell).join(","));
+      lines.push(["Live Revenue (NGN)", m.revenue.liveRevenueNgn].map(escapeCsvCell).join(","));
+      lines.push(["Estimated MRR (NGN)", m.revenue.estimatedMrrNgn].map(escapeCsvCell).join(","));
+      lines.push(["Test Payments Excluded (Count)", m.revenue.testPaymentCount].map(escapeCsvCell).join(","));
     }
   }
 

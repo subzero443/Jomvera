@@ -24,6 +24,7 @@ import {
   type ExportableAdminScholarshipStats,
   type ExportableAdminSubscription,
   type ExportableAdminUser,
+  type ExportableInvestorMetrics,
 } from "@/lib/admin/export-reports";
 import {
   Award,
@@ -68,6 +69,7 @@ import {
   FileSpreadsheet,
   Calendar,
   GraduationCap,
+  TrendingUp,
 } from "lucide-react";
 
 type ControlSection =
@@ -507,8 +509,10 @@ export default function AdminModerationClient({
   const [reportScholarshipApps, setReportScholarshipApps] = useState<
     ExportableAdminScholarshipApplication[]
   >([]);
+  const [reportInvestorMetrics, setReportInvestorMetrics] =
+    useState<ExportableInvestorMetrics | null>(null);
   const [reportPreviewTab, setReportPreviewTab] = useState<
-    "users" | "payments" | "subscriptions" | "scholarships"
+    "users" | "payments" | "subscriptions" | "scholarships" | "investor"
   >("users");
   const [exportingKey, setExportingKey] = useState<string | null>(null);
 
@@ -578,7 +582,7 @@ export default function AdminModerationClient({
     };
   }, [router]);
 
-  // Keep Download Reports Scholarships & Jomvera AI numbers synced live with the Scholarships tab
+  // Keep Download Reports Scholarships & Investor Metrics synced live when opening Download Reports
   useEffect(() => {
     if (section !== "exports") return;
     let active = true;
@@ -601,6 +605,22 @@ export default function AdminModerationClient({
           if (Array.isArray(json.applications)) {
             setReportScholarshipApps(json.applications);
           }
+        }
+      )
+      .catch(() => {
+        // Silent fallback — export handler retries live fetch on download
+      });
+    fetch("/api/admin/investor-metrics", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          json: {
+            ok?: boolean;
+            metrics?: ExportableInvestorMetrics;
+          } | null
+        ) => {
+          if (!active || !json?.ok || !json.metrics) return;
+          setReportInvestorMetrics(json.metrics);
         }
       )
       .catch(() => {
@@ -921,14 +941,19 @@ export default function AdminModerationClient({
         reportScholarshipApps;
       let rawScholarshipStats: ExportableAdminScholarshipStats | undefined =
         reportScholarshipStats ?? undefined;
+      let rawInvestorMetrics: ExportableInvestorMetrics | undefined =
+        reportInvestorMetrics ?? undefined;
       let generatedAt = new Date().toISOString();
 
       try {
-        const shouldFetchCore = dataset !== "scholarships";
+        const shouldFetchCore =
+          dataset !== "scholarships" && dataset !== "investor";
         const shouldFetchScholarships =
           dataset === "scholarships" || dataset === "all";
+        const shouldFetchInvestor =
+          dataset === "investor" || dataset === "all";
 
-        const [coreRes, scholRes] = await Promise.all([
+        const [coreRes, scholRes, investorRes] = await Promise.all([
           shouldFetchCore
             ? fetch(`/api/admin/reports${query ? `?${query}` : ""}`, {
                 cache: "no-store",
@@ -936,6 +961,9 @@ export default function AdminModerationClient({
             : Promise.resolve(null),
           shouldFetchScholarships
             ? fetch("/api/admin/scholarships", { cache: "no-store" })
+            : Promise.resolve(null),
+          shouldFetchInvestor
+            ? fetch("/api/admin/investor-metrics", { cache: "no-store" })
             : Promise.resolve(null),
         ]);
 
@@ -974,8 +1002,25 @@ export default function AdminModerationClient({
             }
           }
         }
+
+        if (investorRes?.ok) {
+          const iJson: {
+            ok?: boolean;
+            metrics?: ExportableInvestorMetrics;
+          } = await investorRes.json();
+          if (iJson?.ok && iJson.metrics) {
+            rawInvestorMetrics = iJson.metrics;
+            setReportInvestorMetrics(iJson.metrics);
+          }
+        }
       } catch {
         // Fallback to already-loaded live dashboard records
+      }
+
+      if (dataset === "investor" && !rawInvestorMetrics) {
+        throw new Error(
+          "Retention & Investor metrics could not be loaded. Please try again."
+        );
       }
 
       const users = rawUsers.filter((u) => {
@@ -1021,6 +1066,7 @@ export default function AdminModerationClient({
         scholarshipStats: rawScholarshipStats,
         scholarships,
         scholarshipApplications: rawScholarshipApps,
+        investorMetrics: rawInvestorMetrics,
       };
 
       const filename =
@@ -2955,6 +3001,121 @@ export default function AdminModerationClient({
                     </div>
                   </section>
 
+                  {/* Flagship Retention & Investor Metrics Report Card (iDICE / Grant / Angel Ready) */}
+                  <section className="rounded-3xl border border-[#F5B800]/50 bg-white p-5 shadow-2xs sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="flex items-start gap-3">
+                        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-[#C98E00]">
+                          <TrendingUp className="h-5 w-5" />
+                        </span>
+                        <div>
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                            Investor &amp; Grant Pack
+                          </span>
+                          <h3 className="mt-1.5 text-base font-black text-neutral-950 sm:text-lg">
+                            Retention &amp; Investor Metrics Report
+                          </h3>
+                          <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-neutral-600">
+                            Live DAU / WAU / MAU, weekly D1/D7/D30 cohort retention, scholarship funnel, live Paystack revenue vs. excluded test payments, MRR, and B2B partner pipeline.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() =>
+                            void handleExportReport("investor", "pdf")
+                          }
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#FCBC0C] px-4 py-2.5 text-xs font-black text-neutral-950 transition hover:bg-[#eab00a] disabled:opacity-60"
+                        >
+                          {exportingKey === "investor-pdf" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5" />
+                          )}
+                          <span>Investor PDF</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={exportingKey !== null}
+                          onClick={() =>
+                            void handleExportReport("investor", "csv")
+                          }
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950 disabled:opacity-60"
+                        >
+                          {exportingKey === "investor-csv" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                          )}
+                          <span>Investor CSV</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                      {[
+                        {
+                          label: "DAU (24h)",
+                          value: reportInvestorMetrics
+                            ? reportInvestorMetrics.engagement.dau.toLocaleString()
+                            : "—",
+                        },
+                        {
+                          label: "WAU (7d)",
+                          value: reportInvestorMetrics
+                            ? reportInvestorMetrics.engagement.wau.toLocaleString()
+                            : "—",
+                        },
+                        {
+                          label: "MAU (30d)",
+                          value: reportInvestorMetrics
+                            ? reportInvestorMetrics.engagement.mau.toLocaleString()
+                            : "—",
+                        },
+                        {
+                          label: "D7 Retention",
+                          value: reportInvestorMetrics
+                            ? reportInvestorMetrics.engagement.d7RetentionPct !==
+                              null
+                              ? `${reportInvestorMetrics.engagement.d7RetentionPct.toFixed(1)}%`
+                              : "Pending"
+                            : "—",
+                        },
+                        {
+                          label: "Live Revenue",
+                          value: reportInvestorMetrics
+                            ? formatNaira(
+                                reportInvestorMetrics.revenue.liveRevenueNgn
+                              )
+                            : "—",
+                        },
+                        {
+                          label: "Est. MRR",
+                          value: reportInvestorMetrics
+                            ? formatNaira(
+                                reportInvestorMetrics.revenue.estimatedMrrNgn
+                              )
+                            : "—",
+                        },
+                      ].map((kpi) => (
+                        <div
+                          key={kpi.label}
+                          className="rounded-2xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2.5"
+                        >
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                            {kpi.label}
+                          </p>
+                          <p className="mt-0.5 text-sm font-black tabular-nums text-neutral-950">
+                            {kpi.value}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
                   {/* 4 Dedicated Dataset Export Cards: Users, Payments, Subscriptions, Scholarships */}
                   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {/* 1. Users Report Card */}
@@ -3359,6 +3520,7 @@ export default function AdminModerationClient({
                             { id: "payments", label: "Payments" },
                             { id: "subscriptions", label: "Subscriptions" },
                             { id: "scholarships", label: "Scholarships & AI" },
+                            { id: "investor", label: "Investor & Retention" },
                           ] as const
                         ).map((tab) => (
                           <button
@@ -3666,6 +3828,131 @@ export default function AdminModerationClient({
                               )}
                             </tbody>
                           </table>
+                        </div>
+                      )}
+
+                      {reportPreviewTab === "investor" && (
+                        <div className="space-y-4 bg-white p-4">
+                          {!reportInvestorMetrics ? (
+                            <p className="py-8 text-center text-xs text-neutral-500">
+                              Loading live retention &amp; investor metrics...
+                            </p>
+                          ) : (
+                            <>
+                              {/* Table 1: Engagement & Live Revenue */}
+                              <div className="grid gap-4 lg:grid-cols-2">
+                                <table className="w-full text-left text-xs text-neutral-900">
+                                  <thead className="border-b border-[#F5B800] bg-[#FEF9E7] text-[11px] font-extrabold uppercase tracking-wider text-neutral-900">
+                                    <tr>
+                                      <th className="px-4 py-2.5">Engagement Metric</th>
+                                      <th className="px-4 py-2.5 text-right">Live Value</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-neutral-200 bg-white">
+                                    {[
+                                      ["Total Users", reportInvestorMetrics.engagement.totalUsers.toLocaleString()],
+                                      ["DAU / WAU / MAU", `${reportInvestorMetrics.engagement.dau} / ${reportInvestorMetrics.engagement.wau} / ${reportInvestorMetrics.engagement.mau}`],
+                                      ["DAU / MAU Stickiness", `${reportInvestorMetrics.engagement.stickinessPct.toFixed(1)}%`],
+                                      ["Returning Users (2+ Days)", `${reportInvestorMetrics.engagement.returningUsers} (${reportInvestorMetrics.engagement.returningUsersPct.toFixed(1)}%)`],
+                                      ["Repeat Jomvera AI Users", `${reportInvestorMetrics.engagement.repeatAiUsers} / ${reportInvestorMetrics.engagement.totalAiUsers} (${reportInvestorMetrics.engagement.repeatAiPct.toFixed(1)}%)`],
+                                      ["D7 Retention", reportInvestorMetrics.engagement.d7RetentionPct !== null ? `${reportInvestorMetrics.engagement.d7RetentionPct.toFixed(1)}% (n=${reportInvestorMetrics.engagement.d7SampleSize})` : "Pending (< 7d old)"],
+                                      ["D30 Retention", reportInvestorMetrics.engagement.d30RetentionPct !== null ? `${reportInvestorMetrics.engagement.d30RetentionPct.toFixed(1)}% (n=${reportInvestorMetrics.engagement.d30SampleSize})` : "Pending (< 30d old)"],
+                                    ].map(([label, val]) => (
+                                      <tr key={label}>
+                                        <td className="px-4 py-2 font-bold text-neutral-800">{label}</td>
+                                        <td className="px-4 py-2 text-right font-black tabular-nums text-neutral-950">{val}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+
+                                <table className="w-full text-left text-xs text-neutral-900">
+                                  <thead className="border-b border-[#F5B800] bg-[#FEF9E7] text-[11px] font-extrabold uppercase tracking-wider text-neutral-900">
+                                    <tr>
+                                      <th className="px-4 py-2.5">Revenue &amp; Pipeline</th>
+                                      <th className="px-4 py-2.5 text-right">Live Value</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-neutral-200 bg-white">
+                                    {[
+                                      ["Live Confirmed Revenue", `${formatNaira(reportInvestorMetrics.revenue.liveRevenueNgn)} (${reportInvestorMetrics.revenue.livePaymentCount} paid)`],
+                                      ["Live Paying Customers", reportInvestorMetrics.revenue.livePayingCustomers.toLocaleString()],
+                                      ["Estimated MRR", `${formatNaira(reportInvestorMetrics.revenue.estimatedMrrNgn)} (${reportInvestorMetrics.revenue.activePaidSubscriptions} active)`],
+                                      ["Test Payments Excluded", `${reportInvestorMetrics.revenue.testPaymentCount} tx (${formatNaira(reportInvestorMetrics.revenue.testRevenueNgn)})`],
+                                      ["B2B Partner Inquiries", `${reportInvestorMetrics.revenue.partnerInquiriesTotal} (${reportInvestorMetrics.revenue.partnerInquiriesNew} new · ${reportInvestorMetrics.revenue.partnerInquiriesClosed} closed)`],
+                                      ["Listed Campus Businesses", reportInvestorMetrics.revenue.totalBusinesses.toLocaleString()],
+                                    ].map(([label, val]) => (
+                                      <tr key={label}>
+                                        <td className="px-4 py-2 font-bold text-neutral-800">{label}</td>
+                                        <td className="px-4 py-2 text-right font-black tabular-nums text-neutral-950">{val}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+
+                              {/* Table 2: Weekly Cohort Retention */}
+                              <table className="w-full min-w-[650px] text-left text-xs text-neutral-900">
+                                <thead className="border-b border-[#F5B800] bg-[#FEF9E7] text-[11px] font-extrabold uppercase tracking-wider text-neutral-900">
+                                  <tr>
+                                    <th className="px-4 py-2.5">Signup Cohort</th>
+                                    <th className="px-4 py-2.5 text-right">Signups</th>
+                                    <th className="px-4 py-2.5 text-center">D1 Retention</th>
+                                    <th className="px-4 py-2.5 text-center">D7 Retention</th>
+                                    <th className="px-4 py-2.5 text-center">D30 Retention</th>
+                                    <th className="px-4 py-2.5 text-right">Active Last 7d</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-neutral-200 bg-white">
+                                  {reportInvestorMetrics.cohorts.map((c) => (
+                                    <tr key={c.weekKey}>
+                                      <td className="px-4 py-2 font-extrabold text-neutral-950">{c.label}</td>
+                                      <td className="px-4 py-2 text-right tabular-nums">{c.signups}</td>
+                                      <td className="px-4 py-2 text-center tabular-nums">
+                                        {c.d1Pct !== null ? `${c.d1Pct.toFixed(1)}% (${c.d1Returned}/${c.d1Eligible})` : "Pending"}
+                                      </td>
+                                      <td className="px-4 py-2 text-center tabular-nums">
+                                        {c.d7Pct !== null ? `${c.d7Pct.toFixed(1)}% (${c.d7Returned}/${c.d7Eligible})` : "Pending"}
+                                      </td>
+                                      <td className="px-4 py-2 text-center tabular-nums">
+                                        {c.d30Pct !== null ? `${c.d30Pct.toFixed(1)}% (${c.d30Returned}/${c.d30Eligible})` : "Pending"}
+                                      </td>
+                                      <td className="px-4 py-2 text-right font-bold tabular-nums">
+                                        {c.activeLast7d} ({c.activeLast7dPct.toFixed(1)}%)
+                                      </td>
+                                    </tr>
+                                  ))}
+                                  {reportInvestorMetrics.cohorts.length === 0 && (
+                                    <tr>
+                                      <td colSpan={6} className="px-4 py-6 text-center text-neutral-500">
+                                        No signup cohorts recorded yet.
+                                      </td>
+                                    </tr>
+                                  )}
+                                </tbody>
+                              </table>
+
+                              {/* Table 3: Scholarship & Jomvera AI Conversion Funnel */}
+                              <table className="w-full min-w-[500px] text-left text-xs text-neutral-900">
+                                <thead className="border-b border-[#F5B800] bg-[#FEF9E7] text-[11px] font-extrabold uppercase tracking-wider text-neutral-900">
+                                  <tr>
+                                    <th className="px-4 py-2.5">Funnel Stage</th>
+                                    <th className="px-4 py-2.5 text-right">Unique Users</th>
+                                    <th className="px-4 py-2.5 text-right">% of Signups</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-neutral-200 bg-white">
+                                  {reportInvestorMetrics.funnel.map((f) => (
+                                    <tr key={f.stage}>
+                                      <td className="px-4 py-2 font-bold text-neutral-900">{f.stage}</td>
+                                      <td className="px-4 py-2 text-right font-black tabular-nums">{f.users.toLocaleString()}</td>
+                                      <td className="px-4 py-2 text-right tabular-nums text-neutral-600">{f.pctOfSignups.toFixed(1)}%</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
