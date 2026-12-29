@@ -13,7 +13,11 @@ import {
   Sparkles,
   Loader2,
   FileText,
+  Share2,
 } from "lucide-react";
+import ShareResultCardModal, {
+  type ShareCardPayload,
+} from "@/components/jomvera/ShareResultCardModal";
 import { OpportunityLogoTile } from "@/components/jomvera/OpportunityBrandVisual";
 import { resolveOpportunityVisual } from "@/lib/opportunities/ai-matcher";
 import { resolveScholarshipAsset } from "@/lib/opportunities/scholarship-images";
@@ -91,6 +95,7 @@ export default function AiScholarshipDiscoverTab({
   const [reportingId, setReportingId] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("broken_link");
   const [reportDetails, setReportDetails] = useState("");
+  const [sharePayload, setSharePayload] = useState<ShareCardPayload | null>(null);
 
   const fetchScholarships = async () => {
     setLoading(true);
@@ -487,6 +492,25 @@ export default function AiScholarshipDiscoverTab({
                       <span>Draft Docs</span>
                     </button>
                   )}
+                  {item.assessment.matchScore > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSharePayload({
+                          kind: "match",
+                          badge: isWebResult ? "Web Discovery" : "Verified Match",
+                          metric: `${item.assessment.matchScore}%`,
+                          headline: item.title,
+                          subtext: `${item.sponsor} · ${item.reward} · Checked on Jomvera AI`,
+                          shareCaption: `Jomvera AI gave me a ${item.assessment.matchScore}% match for ${item.title} (${item.sponsor})! Check your own verified scholarship matches free at https://jomvera.vercel.app (@JomveraHQ · @jomvera_)`,
+                        })
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-900 hover:border-[#FCBC0C] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-[#FCBC0C]"
+                    >
+                      <Share2 className="h-3 w-3" />
+                      <span>Share</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setReportingId(reportingId === item.id ? null : item.id)}
@@ -533,6 +557,7 @@ export default function AiScholarshipDiscoverTab({
           })}
         </div>
       )}
+      <ShareResultCardModal payload={sharePayload} onClose={() => setSharePayload(null)} />
     </div>
   );
 }

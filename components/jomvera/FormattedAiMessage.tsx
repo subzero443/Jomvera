@@ -69,6 +69,22 @@ function renderInline(text: string): React.ReactNode[] {
   return parts;
 }
 
+function splitTableCells(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => cell.trim());
+}
+
+function isTableSeparator(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed.includes("|") && !trimmed.includes("-")) return false;
+  const cells = splitTableCells(trimmed);
+  return cells.length >= 2 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+}
+
 function renderMarkdownBlocks(content: string): React.ReactNode[] {
   const lines = content.replace(/\r\n/g, "\n").split("\n");
   const blocks: React.ReactNode[] = [];
@@ -94,10 +110,70 @@ function renderMarkdownBlocks(content: string): React.ReactNode[] {
     listItems = [];
   };
 
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i].trim();
     if (!line) {
       flushList();
+      continue;
+    }
+
+    // Native GFM Markdown Comparison Table (Feature #4)
+    if (
+      line.includes("|") &&
+      i + 1 < lines.length &&
+      isTableSeparator(lines[i + 1])
+    ) {
+      flushList();
+      const headers = splitTableCells(line);
+      const rows: string[][] = [];
+      let j = i + 2;
+      while (j < lines.length && lines[j].trim().includes("|")) {
+        const rowCells = splitTableCells(lines[j]);
+        if (rowCells.length > 0 && rowCells.some(Boolean)) {
+          rows.push(rowCells);
+        }
+        j += 1;
+      }
+      blocks.push(
+        <div
+          key={`tbl-${key++}`}
+          className="my-2 overflow-x-auto rounded-2xl border border-amber-200/90 bg-white shadow-2xs dark:border-amber-500/30 dark:bg-[#17171c]"
+        >
+          <table className="w-full min-w-[420px] text-left text-[12px] sm:text-[12.5px]">
+            <thead className="border-b border-[#F5B800] bg-[#FEF9E7] text-[10.5px] font-black uppercase tracking-wider text-neutral-950 dark:bg-amber-500/15 dark:text-[#FCBC0C]">
+              <tr>
+                {headers.map((h, hIdx) => (
+                  <th key={hIdx} className="px-3 py-2.5">
+                    {renderInline(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+              {rows.map((r, rIdx) => (
+                <tr
+                  key={rIdx}
+                  className={rIdx % 2 === 1 ? "bg-[#FAFAF8] dark:bg-neutral-900/40" : "bg-white dark:bg-transparent"}
+                >
+                  {headers.map((_, cIdx) => (
+                    <td
+                      key={cIdx}
+                      className={`px-3 py-2 align-top leading-snug ${
+                        cIdx === 0
+                          ? "font-extrabold text-neutral-950 dark:text-white"
+                          : "text-neutral-700 dark:text-neutral-200"
+                      }`}
+                    >
+                      {renderInline(r[cIdx] || "—")}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      i = j - 1;
       continue;
     }
 

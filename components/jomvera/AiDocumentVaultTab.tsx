@@ -15,6 +15,7 @@ import {
   exportDraftDocx,
   exportDraftPdf,
 } from "@/lib/opportunities/export-draft-docs";
+import AiSopGraderCard from "@/components/jomvera/AiSopGraderCard";
 
 interface VaultDocument {
   id: string;
@@ -184,6 +185,9 @@ export default function AiDocumentVaultTab({
           {statusMsg}
         </div>
       )}
+
+      {/* SOP & Essay Readiness Grader (Feature #3) */}
+      <AiSopGraderCard defaultScholarship={initialTarget?.title || ""} />
 
       {/* Inline Application Document Studio */}
       <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs dark:border-neutral-800 dark:bg-[#141418]">

@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Check, RotateCcw, Send, Sparkles } from "lucide-react";
+import { Check, RotateCcw, Send, Share2, Sparkles } from "lucide-react";
+import ShareResultCardModal, {
+  type ShareCardPayload,
+} from "@/components/jomvera/ShareResultCardModal";
 
 export interface ParsedQuizOption {
   id: string;
@@ -188,6 +191,7 @@ export default function InteractiveQuizCard({
 }) {
   const [selectedByQ, setSelectedByQ] = useState<Record<number, string[]>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [sharePayload, setSharePayload] = useState<ShareCardPayload | null>(null);
 
   const answeredCount = useMemo(
     () => questions.filter((q) => (selectedByQ[q.number] || []).length > 0).length,
@@ -314,18 +318,39 @@ export default function InteractiveQuizCard({
               <Check className="h-3.5 w-3.5" />
               <span>Answers submitted to Jomvera AI</span>
             </span>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={handleNextRound}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-neutral-900 transition hover:border-neutral-950 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>More Questions</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setSharePayload({
+                    kind: "quiz",
+                    badge: "Jomvera AI Quick Quiz",
+                    metric: `${answeredCount}/${questions.length}`,
+                    headline: "Just completed a Jomvera AI practice quiz!",
+                    subtext:
+                      "Practice scholarships, interviews & coursework with short checkbox quizzes on Jomvera AI.",
+                    shareCaption: `I just answered ${answeredCount}/${questions.length} on a Jomvera AI Quick Quiz! Check it out at https://jomvera.vercel.app (@JomveraHQ · @jomvera_)`,
+                  })
+                }
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#FCBC0C] px-3 py-1.5 text-[11px] font-black text-neutral-950 hover:bg-[#eab00a]"
+              >
+                <Share2 className="h-3 w-3" />
+                <span>Share Card</span>
+              </button>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={handleNextRound}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-neutral-900 transition hover:border-neutral-950 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>More Questions</span>
+              </button>
+            </div>
           </>
         )}
       </div>
+      <ShareResultCardModal payload={sharePayload} onClose={() => setSharePayload(null)} />
     </div>
   );
 }
