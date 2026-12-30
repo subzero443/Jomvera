@@ -138,6 +138,21 @@ export const GEMINI_FUNCTION_DECLARATIONS = [
     },
   },
   {
+    name: "search_live_web",
+    description:
+      "Fast live web & encyclopedia lookup for real-world facts, universities, countries, deadlines, tech companies, admission cutoffs, definitions, news, or scholarships NOT yet in Jomvera's internal verified database. Returns concise snippets and verified clickable URLs.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Concise search query (e.g. 'Chevening Nigeria 2027 deadline', 'FUTA admission cutoff Computer Science', 'best tech internships Africa').",
+        },
+      },
+      required: ["query"],
+    },
+  },
+  {
     name: "save_scholarship",
     description:
       "Bookmark a verified scholarship into the authenticated student's Saved Scholarships list when the user explicitly asks to save or bookmark it.",
@@ -876,6 +891,119 @@ export async function executeAiTool(
     return {
       name,
       data: error ? { saved: false, error: error.message } : { saved: true, title },
+      sources,
+      mediaCards,
+      images,
+    };
+  }
+
+  if (name === "search_live_web") {
+    const query = String(args.query || "").trim().slice(0, 160);
+    if (!query) {
+      return { name, data: { results: [] }, sources, mediaCards, images };
+    }
+
+    const webResults: Array<{ title: string; snippet: string; url: string; source: string }> = [];
+    const seen = new Set<string>();
+
+    const pushResult = (item: { title: string; snippet: string; url: string; source: string }) => {
+      if (!item.url || !item.url.startsWith("http") || seen.has(item.url)) return;
+      seen.add(item.url);
+      webResults.push(item);
+      sources.push({ title: item.title.slice(0, 72), url: item.url });
+    };
+
+    const wikiTask = (async () => {
+      try {
+        const res = await fetch(
+          `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=3&utf8=&format=json&origin=*`,
+          { signal: AbortSignal.timeout(3500), cache: "no-store" }
+        );
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          query?: { search?: Array<{ title: string; snippet: string }> };
+        };
+        for (const r of json.query?.search || []) {
+          const clean = String(r.snippet || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+          const url = `https://en.wikipedia.org/wiki/${encodeURIComponent(r.title.replace(/ /g, "_"))}`;
+          pushResult({ title: r.title, snippet: clean.slice(0, 260), url, source: "Wikipedia" });
+        }
+      } catch {
+        // Ignore timeout/network
+      }
+    })();
+
+    const ddgTask = (async () => {
+      try {
+        const res = await fetch(
+          `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`,
+          { signal: AbortSignal.timeout(3500), cache: "no-store" }
+        );
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          Heading?: string;
+          AbstractText?: string;
+          AbstractURL?: string;
+          RelatedTopics?: Array<{ Text?: string; FirstURL?: string }>;
+        };
+        if (json.AbstractText && json.AbstractURL) {
+          pushResult({
+            title: json.Heading || query,
+            snippet: String(json.AbstractText).slice(0, 280),
+            url: json.AbstractURL,
+            source: "Web Reference",
+          });
+        }
+        for (const rt of (json.RelatedTopics || []).slice(0, 4)) {
+          if (rt.Text && rt.FirstURL) {
+            pushResult({
+              title: rt.Text.split(" - ")[0].slice(0, 72),
+              snippet: rt.Text.slice(0, 220),
+              url: rt.FirstURL,
+              source: "Web Reference",
+            });
+          }
+        }
+      } catch {
+        // Ignore timeout/network
+      }
+    })();
+
+    const ddgLiteTask = (async () => {
+      try {
+        const res = await fetch(
+          `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`,
+          {
+            headers: { "User-Agent": "Mozilla/5.0 (compatible; JomveraAI/1.0)" },
+            signal: AbortSignal.timeout(4000),
+            cache: "no-store",
+          }
+        );
+        if (!res.ok) return;
+        const html = await res.text();
+        const blockRe = /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?(?:class="result__snippet"[^>]*>([\s\S]*?)<\/a>|class="result__snippet"[^>]*>([\s\S]*?)<\/div>)/gi;
+        let match: RegExpExecArray | null;
+        let count = 0;
+        while ((match = blockRe.exec(html)) !== null && count < 4) {
+          let href = match[1] || "";
+          const uddg = href.match(/[?&]uddg=([^&]+)/);
+          if (uddg) href = decodeURIComponent(uddg[1]);
+          const title = (match[2] || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+          const snip = (match[3] || match[4] || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+          if (href.startsWith("http") && title) {
+            pushResult({ title, snippet: snip.slice(0, 260), url: href, source: "Live Web" });
+            count += 1;
+          }
+        }
+      } catch {
+        // Ignore timeout/network
+      }
+    })();
+
+    await Promise.all([wikiTask, ddgTask, ddgLiteTask]);
+    return {
+      name,
+      data: { query, count: webResults.length, results: webResults.slice(0, 6) },
       sources,
       mediaCards,
       images,

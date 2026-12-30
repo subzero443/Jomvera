@@ -71,6 +71,12 @@ export async function runGeminiToolChat(params: {
     "- Whenever a user asks for a study quiz, practice questions, test, or quick check on ANY topic (from a subject, pasted lecture notes, scholarships, coding, or interview prep): keep every question SHORT, simple, and easy to answer/comprehend (max ~15 words per question), with 4 short options formatted EXACTLY as Markdown checkboxes so our UI renders clickable checkboxes:\n  **1. Short question?**\n  - [ ] A) Short option\n  - [ ] B) Short option\n  - [ ] C) Short option\n  - [ ] D) Short option\n  Wait for the user to submit their checked answers before grading. When they submit answers, grade clearly (e.g. `4/5`), explain any missed item in one simple sentence, and offer another short checkbox round.",
     "- Whenever a user asks for a cold email, LinkedIn DM, or WhatsApp pitch to a company, professor, recruiter, or mentor, write a crisp, human, copy-ready outreach message without inventing fake achievements — use `[Insert ...]` placeholders for anything not provided.",
     "- Whenever a user asks to compare 2 or more scholarships, programs, universities, or options, respond with a crisp Markdown comparison table (`| Criteria | Option A | Option B |` + `| --- | --- | --- |`) covering Funding, Min CGPA, English Test (IELTS/DET/MOI), Deadline, Bond/Return Rule, and Key Fit Note — grounded in verified database facts.",
+    "- Speed & Intelligence Standard (Claude / ChatGPT / Google level):",
+    "  * Lead immediately with the clearest, most direct answer in the first 1–2 sentences — zero filler intros or robotic preambles.",
+    "  * Be accurate, structured, and genuinely insightful: use **bold** key facts, tight bullets, Markdown comparison tables when comparing 2+ options, and step-by-step clarity.",
+    "  * When a question asks about current real-world facts, admission cutoffs, recent news, tech companies, universities, countries, or scholarships NOT in Jomvera's internal verified DB, call `search_live_web(query)` right away and cite real clickable links `[Source Name](https://...)`.",
+    "  * Whenever multiple independent lookups are needed (e.g. searching DB + web + images), invoke them in parallel in the same turn so answers stay fast.",
+    "  * End complex answers with 1 brief, helpful optional next step (e.g., compare options, check eligibility, draft SOP, or run a quick checkbox quiz).",
     "- Write warmly and clearly in light Markdown (short paragraphs, **bold** key details, `-` bullet lists, and clickable Markdown links like `[Official Portal](https://...)` whenever tools return an officialUrl).",
     params.systemHint || "",
   ]
@@ -119,7 +125,7 @@ export async function runGeminiToolChat(params: {
               tools: [{ functionDeclarations: GEMINI_FUNCTION_DECLARATIONS }],
               generationConfig: { temperature: 0.45, maxOutputTokens: 1600 },
             }),
-            signal: AbortSignal.timeout(22000),
+            signal: AbortSignal.timeout(14000),
             cache: "no-store",
           }
         );
@@ -152,15 +158,21 @@ export async function runGeminiToolChat(params: {
         // Record model tool call turn
         contents.push({ role: "model", parts });
 
-        // Execute requested tools server-side
+        // Execute requested tools in PARALLEL for fast Claude/ChatGPT-level latency
+        const toolResults = await Promise.all(
+          fnCalls.map(async (call) => {
+            const fnName = call.functionCall!.name;
+            const fnArgs = call.functionCall!.args || {};
+            const result = await executeAiTool(fnName, fnArgs, {
+              userId: params.userId,
+            });
+            return { fnName, result };
+          })
+        );
+
         const toolResponseParts: GeminiPart[] = [];
-        for (const call of fnCalls) {
-          const fnName = call.functionCall!.name;
-          const fnArgs = call.functionCall!.args || {};
+        for (const { fnName, result } of toolResults) {
           toolsUsed.push(fnName);
-          const result = await executeAiTool(fnName, fnArgs, {
-            userId: params.userId,
-          });
           for (const src of result.sources) {
             if (src.url && !seenUrls.has(src.url)) {
               seenUrls.add(src.url);
@@ -256,6 +268,15 @@ export function shouldUseVerifiedDbTools(question: string): boolean {
   // Named providers or explicit listing/eligibility/profile/application requests use verified DB tools
   if (
     /\b(mtn|ptdf|nlng|shell|chevening|commonwealth|erasmus|daad|fulbright|mastercard|tef|tony elumelu|hult|my profile|my applications?|saved|bookmark|verified)\b/i.test(
+      q
+    )
+  ) {
+    return true;
+  }
+
+  // Route live current/factual/web/comparison lookups to tools so answers cite real sources
+  if (
+    /\b(latest|current|today|news|2025|2026|2027|cutoff|cut-off|ranking|best|compare|vs\b|versus|admission|tuition|visa|cost of living|how much|salary|official site|official link|website)\b/i.test(
       q
     )
   ) {
