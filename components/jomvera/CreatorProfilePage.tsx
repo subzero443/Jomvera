@@ -165,6 +165,7 @@ function CreatorProfileContent({
   const [activeTab, setActiveTab] = useState<ProfileTab>("posts");
   const [editOpen, setEditOpen] = useState(false);
   const [shareProfileOpen, setShareProfileOpen] = useState(false);
+  const [aiProfileCompletion, setAiProfileCompletion] = useState<number | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState("");
   const [verifiedBannerDismissed, setVerifiedBannerDismissed] = useState(false);
@@ -815,6 +816,25 @@ function CreatorProfileContent({
       active = false;
     };
   }, [rawUsername, isOwner]);
+
+  // Fetch Jomvera AI profile completion % for the profile owner's compact prompt card
+  useEffect(() => {
+    if (!isOwner) return;
+    let active = true;
+    fetch("/api/ai/profile", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { authenticated?: boolean; profile?: { completionPct?: number } } | null) => {
+        if (!active || !json?.authenticated) return;
+        const pct = Number(json.profile?.completionPct ?? 0);
+        setAiProfileCompletion(Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0);
+      })
+      .catch(() => {
+        // Leave null cleanly on network issue
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOwner]);
 
   useEffect(() => {
     let active = true;
@@ -1541,20 +1561,22 @@ function CreatorProfileContent({
                 <>
                   <Link
                     href={`/${encodeURIComponent(profile.username.toLowerCase())}/creator-studio`}
-                    className="hidden h-9 shrink-0 items-center gap-1.5 rounded-xl bg-neutral-950 px-3 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 sm:inline-flex sm:h-10 sm:px-3.5"
+                    aria-label="Creator Studio"
+                    title="Creator Studio"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-neutral-950 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 sm:h-10 sm:w-auto sm:px-3.5"
                   >
                     <BarChart3 className="h-3.5 w-3.5 shrink-0" />
-                    <span>Studio</span>
+                    <span className="hidden sm:inline">Studio</span>
                   </Link>
                   <button
                     type="button"
                     onClick={() => setShareProfileOpen(true)}
                     aria-label="Share profile link"
                     title="Share profile link"
-                    className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 text-xs font-extrabold text-neutral-950 transition hover:border-[#FCBC0C] hover:bg-amber-50 sm:h-10 sm:px-3.5"
+                    className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 text-xs font-extrabold text-neutral-950 transition hover:border-[#FCBC0C] hover:bg-amber-50 sm:h-10 sm:px-3.5"
                   >
                     <Share2 className="h-3.5 w-3.5 shrink-0 text-[#C98E00]" />
-                    <span>Share</span>
+                    <span className="hidden sm:inline">Share</span>
                   </button>
                   <button
                     type="button"
@@ -1568,7 +1590,7 @@ function CreatorProfileContent({
                       setEditError("");
                       setEditOpen(true);
                     }}
-                    className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 text-xs font-extrabold text-neutral-950 transition hover:bg-neutral-50 sm:h-10 sm:px-4"
+                    className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 text-xs font-extrabold text-neutral-950 transition hover:bg-neutral-50 sm:h-10 sm:px-4"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     <span>Edit profile</span>
@@ -1722,7 +1744,7 @@ function CreatorProfileContent({
             </button>
           </div>
 
-          {isOwner && (profile.isVerified || !verifiedBannerDismissed) && (
+          {isOwner && profile.isVerified && (
             <div
               className={`relative mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${
                 profile.isBusinessVerified
@@ -1730,24 +1752,18 @@ function CreatorProfileContent({
                   : "border-amber-200 bg-amber-50/70"
               }`}
             >
-              <div className={`min-w-0 flex-1 ${!profile.isVerified ? "pr-7" : ""}`}>
+              <div className="min-w-0 flex-1">
                 <p className="text-xs font-extrabold text-neutral-950">
                   {profile.isBusinessVerified
                     ? "Verified Business Profile active"
-                    : profile.isVerified
-                      ? "Verified subscription active"
-                      : "Become a Verified Creator"}
+                    : "Verified subscription active"}
                 </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
                   {profile.isBusinessVerified
                     ? `Your account runs as a Verified Business Profile${profile.businessCategory ? ` (${profile.businessCategory})` : ""} with the square brand avatar & royal blue badge.`
-                    : profile.isVerified
-                      ? BUSINESS_SUBSCRIPTION_ENABLED
-                        ? "Manage your Creator Pro renewal or convert your account to a Business Profile."
-                        : "Manage your Jomvera Creator Pro subscription and renewal."
-                      : BUSINESS_SUBSCRIPTION_ENABLED
-                        ? "Upgrade to Creator Pro (₦1,500/mo) for a premium verified profile, higher visibility & wider reach when sharing scholarships, grants & opportunities — or switch to a Business Profile (₦5,000/mo)."
-                        : "Upgrade to Creator Pro (₦1,500/mo) for a premium verified Yellow badge profile, higher visibility & wider reach when posting scholarships, grants & engaging opportunities."}
+                    : BUSINESS_SUBSCRIPTION_ENABLED
+                      ? "Manage your Creator Pro renewal or convert your account to a Business Profile."
+                      : "Manage your Jomvera Creator Pro subscription and renewal."}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1763,24 +1779,53 @@ function CreatorProfileContent({
                       : "bg-neutral-950 hover:bg-neutral-800"
                   }`}
                 >
-                  {profile.isVerified
-                    ? "Manage subscriptions"
-                    : BUSINESS_SUBSCRIPTION_ENABLED
-                      ? "Turn into Business / Subscribe"
-                      : "Get Verified"}
+                  Manage subscriptions
                 </Link>
               </div>
-              {!profile.isVerified && (
-                <button
-                  type="button"
-                  onClick={handleDismissVerifiedBanner}
-                  aria-label="Close verified creator banner"
-                  title="Dismiss"
-                  className="absolute right-2.5 top-2.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-amber-200/80 bg-white/90 text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
+            </div>
+          )}
+
+          {isOwner && !profile.isVerified && !verifiedBannerDismissed && (
+            <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-[#FAFAF8] p-3.5 pr-10">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FEF08A] text-neutral-950">
+                  <GraduationCap className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs font-extrabold text-neutral-950">
+                      {aiProfileCompletion !== null && aiProfileCompletion >= 100
+                        ? "Jomvera AI Profile Complete"
+                        : "Complete your Jomvera AI Profile"}
+                    </p>
+                    {aiProfileCompletion !== null && (
+                      <span className="rounded-full bg-neutral-950 px-2 py-0.5 text-[10px] font-black tabular-nums text-[#FCBC0C]">
+                        {aiProfileCompletion}%
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-snug text-neutral-600">
+                    Add your course, CGPA, WAEC/SS3, or IELTS/Duolingo score to unlock exact verified scholarship matches.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/opportunities"
+                className="shrink-0 rounded-full bg-neutral-950 px-4 py-2 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800"
+              >
+                {aiProfileCompletion !== null && aiProfileCompletion >= 100
+                  ? "View Matches"
+                  : "Complete Profile"}
+              </Link>
+              <button
+                type="button"
+                onClick={handleDismissVerifiedBanner}
+                aria-label="Dismiss AI profile card"
+                title="Dismiss"
+                className="absolute right-2.5 top-2.5 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-white text-neutral-500 transition hover:bg-neutral-200 hover:text-neutral-950"
+              >
+                <X className="h-3 w-3" />
+              </button>
             </div>
           )}
         </section>
