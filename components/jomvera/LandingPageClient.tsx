@@ -98,14 +98,9 @@ export default function LandingPageClient() {
             <div className="jv-surface grid items-center gap-7 rounded-[24px] p-4 sm:gap-10 sm:rounded-[34px] sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-12">
               {/* Left Copy Column */}
               <div className="min-w-0 lg:col-span-7">
-                <div className="jv-badge max-w-full">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.22)]" />
-                  <span className="truncate">Verified Nigerian &amp; Global Scholarships</span>
-                </div>
-
                 <h1
                   aria-label={`${HERO_COPY[0]}${HERO_COPY[1]}`}
-                  className="mt-4 text-[1.85rem] font-black leading-[1.08] tracking-[-0.035em] text-neutral-950 sm:mt-5 sm:text-5xl lg:text-[3.4rem] dark:text-white"
+                  className="text-[1.85rem] font-black leading-[1.08] tracking-[-0.035em] text-neutral-950 sm:text-5xl lg:text-[3.4rem] dark:text-white"
                 >
                   {HERO_COPY[0]}
                   <span className="relative inline-block">
@@ -472,59 +467,6 @@ export default function LandingPageClient() {
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <JomveraAiPricingCards mode="public" callbackPath="/pricing" />
-          </div>
-        </section>
-
-        {/* OUR VISION SECTION */}
-        <section
-          id="vision"
-          className="scroll-mt-16 border-t border-neutral-950/[0.06] py-16 sm:py-24 dark:border-white/[0.06]"
-        >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="jv-surface mx-auto max-w-4xl rounded-[26px] p-5 text-center sm:rounded-[32px] sm:p-12">
-              <span className="jv-badge">
-                <Sparkles className="h-3.5 w-3.5 text-[#C98E00]" />
-                <span>Our Vision</span>
-              </span>
-
-              <h2 className="mt-4 text-3xl font-black tracking-[-0.03em] text-neutral-950 sm:text-4xl dark:text-white">
-                Built for Africa&apos;s next generation.
-              </h2>
-
-              <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-neutral-700 sm:text-base dark:text-neutral-300">
-                We envision a future where a student, regardless of their
-                institution, financial background or geographical location, can
-                access relevant opportunities, discover pathways for personal
-                development, connect with other ambitious young people and
-                participate in a growing digital economy.
-              </p>
-
-              <div className="mt-7 grid gap-4 text-left sm:grid-cols-2">
-                <div className="jv-card rounded-2xl p-5 sm:p-6">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#9A6700] dark:text-[#FCBC0C]">
-                    Where we&apos;re going
-                  </p>
-                  <p className="mt-2 text-sm font-semibold leading-relaxed text-neutral-800 dark:text-neutral-200">
-                    Jomvera aims to become one of Africa&apos;s leading
-                    AI-powered student opportunity and discovery ecosystems.
-                  </p>
-                </div>
-                <div className="jv-card rounded-2xl p-5 sm:p-6">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#9A6700] dark:text-[#FCBC0C]">
-                    How Jomvera works
-                  </p>
-                  <p className="mt-2 text-sm font-semibold leading-relaxed text-neutral-800 dark:text-neutral-200">
-                    Jomvera makes money primarily by helping businesses and
-                    organisations reach students, while using AI and technology
-                    to improve students&apos; access to opportunities.
-                  </p>
-                </div>
-              </div>
-
-              <p className="mt-8 inline-flex items-center gap-2 rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-extrabold tracking-wide text-[#FCBC0C] shadow-md sm:text-sm dark:bg-[#FCBC0C] dark:text-neutral-950">
-                JOMVERA — Verified Scholarships. Live-Tracked.
-              </p>
-            </div>
           </div>
         </section>
 
