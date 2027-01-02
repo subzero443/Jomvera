@@ -6,6 +6,7 @@ import Link from "next/link";
 import Navbar from "@/components/jomvera/Navbar";
 import OpportunityModal from "@/components/jomvera/OpportunityModal";
 import JomveraLogo from "@/components/JomveraLogo";
+import JomveraAiPricingCards from "@/components/jomvera/JomveraAiPricingCards";
 import PublicSiteIntro from "@/components/PublicSiteIntro";
 import { PwaInstallButton } from "@/components/jomvera/PwaInstallPrompt";
 import {
@@ -522,6 +523,16 @@ export default function LandingPageClient() {
             ))}
           </div>
 
+        </div>
+      </section>
+
+      {/* JOMVERA AI PRICING SECTION */}
+      <section
+        id="pricing"
+        className="scroll-mt-16 border-t border-neutral-200/60 bg-white/80 py-16 backdrop-blur-xs sm:py-24 dark:border-neutral-800/70 dark:bg-[#09090b]/80"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <JomveraAiPricingCards mode="public" callbackPath="/pricing" />
         </div>
       </section>
 

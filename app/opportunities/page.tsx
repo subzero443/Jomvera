@@ -8,7 +8,9 @@ import AiStudentProfileTab from "@/components/jomvera/AiStudentProfileTab";
 import AiScholarshipDiscoverTab from "@/components/jomvera/AiScholarshipDiscoverTab";
 import AiApplicationsTrackerTab from "@/components/jomvera/AiApplicationsTrackerTab";
 import AiDocumentVaultTab from "@/components/jomvera/AiDocumentVaultTab";
+import JomveraAiPricingCards from "@/components/jomvera/JomveraAiPricingCards";
 import OpportunityModal from "@/components/jomvera/OpportunityModal";
+import type { UserAiPlanStatus } from "@/lib/ai/entitlements";
 import { type OpportunityItem } from "@/lib/jomvera-data";
 import { type ApplicationTrackStatus } from "@/lib/opportunities/ai-matcher";
 import { socialStore } from "@/lib/jomvera-store";
@@ -18,9 +20,16 @@ import {
   ClipboardList,
   FolderLock,
   UserCircle2,
+  Crown,
 } from "lucide-react";
 
-type AiDashboardTab = "chat" | "discover" | "tracker" | "documents" | "profile";
+type AiDashboardTab =
+  | "chat"
+  | "discover"
+  | "tracker"
+  | "documents"
+  | "profile"
+  | "pricing";
 
 export default function OpportunitiesPage() {
   const router = useRouter();
@@ -35,10 +44,20 @@ export default function OpportunitiesPage() {
   const [selectedOpportunity, setSelectedOpportunity] =
     useState<OpportunityItem | null>(null);
   const [activeTab, setActiveTab] = useState<AiDashboardTab>("chat");
+  const [aiPlanStatus, setAiPlanStatus] = useState<UserAiPlanStatus | null>(null);
   const [draftTarget, setDraftTarget] = useState<{
     title: string;
     sponsor: string;
   } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/ai/plan/status", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.status) setAiPlanStatus(data.status);
+      })
+      .catch(() => {});
+  }, []);
 
   // Redirect legacy ?view=events / ?purpose=sponsored_event links to Discover
   useEffect(() => {
@@ -103,6 +122,7 @@ export default function OpportunitiesPage() {
     { id: "tracker", label: "Applications", icon: ClipboardList },
     { id: "documents", label: "Docs & Studio", icon: FolderLock },
     { id: "profile", label: "Profile", icon: UserCircle2 },
+    { id: "pricing", label: "AI Plan", icon: Crown },
   ];
 
   return (
@@ -118,6 +138,20 @@ export default function OpportunitiesPage() {
               Verified scholarships, eligibility checks, document vault, application tracking &amp; Jomvera AI.
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab("pricing")}
+            className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-black text-neutral-950 transition hover:bg-[#FEF08A] dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-[#FCBC0C]"
+          >
+            <Crown className="h-3.5 w-3.5 text-[#C98E00] dark:text-[#FCBC0C]" />
+            <span>
+              {aiPlanStatus
+                ? aiPlanStatus.isPaid
+                  ? `${aiPlanStatus.shortName} Plan Active`
+                  : `Free · ${Math.max(0, aiPlanStatus.limits.sopGradesPerMonth - aiPlanStatus.usage.sopGradesMonth)}/${aiPlanStatus.limits.sopGradesPerMonth} SOP left`
+                : "AI Plans · From ₦0"}
+            </span>
+          </button>
         </div>
 
         {/* Modular Dashboard Navigation Pills */}
@@ -172,6 +206,16 @@ export default function OpportunitiesPage() {
           <AiStudentProfileTab
             onProfileSaved={() => {
               // Keep user informed; matches refresh automatically on switching tabs
+            }}
+          />
+        )}
+        {activeTab === "pricing" && (
+          <JomveraAiPricingCards
+            mode="account"
+            callbackPath="/opportunities"
+            compactHeader
+            onStatusLoaded={(next) => {
+              if (next) setAiPlanStatus(next);
             }}
           />
         )}

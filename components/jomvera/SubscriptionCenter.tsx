@@ -33,6 +33,7 @@ import {
   Wallet,
 } from "lucide-react";
 import VerifiedTick from "@/components/jomvera/VerifiedTick";
+import JomveraAiPricingCards from "@/components/jomvera/JomveraAiPricingCards";
 
 type PaymentRecord = {
   id: string;
@@ -471,6 +472,17 @@ export default function SubscriptionCenter() {
           <span>{savedBanner}</span>
         </div>
       )}
+
+      <div
+        id="jomvera-ai-plans"
+        className="scroll-mt-24 rounded-3xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6 dark:border-neutral-800 dark:bg-[#141418]"
+      >
+        <JomveraAiPricingCards
+          mode="account"
+          callbackPath="/subscriptions"
+          compactHeader
+        />
+      </div>
 
       {accountOverview?.isVerified && (
         <section

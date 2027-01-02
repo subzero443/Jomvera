@@ -14,6 +14,10 @@ import {
 } from "@/lib/opportunities/gemini-tools-chat";
 import { logAiDemandEvent } from "@/lib/opportunities/ai-analytics";
 import { enforceAiRateLimit } from "@/lib/opportunities/rate-limit";
+import {
+  buildQuotaExceededMessage,
+  consumeUserAiQuota,
+} from "@/lib/ai/entitlements";
 import { createClient } from "@/lib/supabase/server";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
@@ -293,6 +297,29 @@ export async function POST(request: NextRequest) {
     });
     if (limited) return limited;
 
+    let quotaInfo = null;
+    if (userId) {
+      quotaInfo = await consumeUserAiQuota({
+        userId,
+        metric: "chat",
+      });
+      if (!quotaInfo.allowed) {
+        return NextResponse.json(
+          {
+            error: buildQuotaExceededMessage({
+              metric: "chat",
+              limit: quotaInfo.limit,
+              planName: quotaInfo.planName,
+            }),
+            code: "AI_QUOTA_EXCEEDED",
+            upgradeUrl: "/pricing",
+            quota: quotaInfo,
+          },
+          { status: 402, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
+
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json(
@@ -562,6 +589,7 @@ export async function POST(request: NextRequest) {
         heading: answer.heading,
         bullets: answer.bullets,
         tip: answer.tip,
+        quota: quotaInfo,
       },
       { headers: NO_STORE_HEADERS }
     );

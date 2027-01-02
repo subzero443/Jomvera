@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateUploadedFileBytes } from "@/lib/opportunities/validators";
 import { enforceAiRateLimit } from "@/lib/opportunities/rate-limit";
+import { getUserAiPlanStatus } from "@/lib/ai/entitlements";
 import { callGeminiJson } from "@/lib/opportunities/gemini-client";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
@@ -148,6 +149,19 @@ export async function POST(request: NextRequest) {
 
     const storagePath = `${user.id}/${randomUUID()}-${validated.safeName.replace(/\s+/g, "_")}`;
     const admin = createAdminClient();
+    const planStatus = await getUserAiPlanStatus(user.id);
+    if (planStatus.usage.vaultDocs >= planStatus.limits.vaultFilesMax) {
+      return NextResponse.json(
+        {
+          error: `Your ${planStatus.planName} Vault limit (${planStatus.limits.vaultFilesMax} files) is full. Upgrade to Basic (15 files · ₦1,500/mo) or Premium (50 files · ₦3,500/mo).`,
+          code: "AI_QUOTA_EXCEEDED",
+          upgradeUrl: "/pricing",
+          vaultDocs: planStatus.usage.vaultDocs,
+          vaultFilesMax: planStatus.limits.vaultFilesMax,
+        },
+        { status: 402, headers: NO_STORE_HEADERS }
+      );
+    }
 
     const { error: uploadErr } = await admin.storage
       .from(BUCKET)

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Loader2, Sparkles } from "lucide-react";
 
 interface SopRubricCriterion {
@@ -30,6 +31,8 @@ export default function AiSopGraderCard({
   const [wordLimit, setWordLimit] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [upgradePrompt, setUpgradePrompt] = useState(false);
+  const [quotaLabel, setQuotaLabel] = useState<string | null>(null);
   const [result, setResult] = useState<SopGradeResult | null>(null);
 
   const liveWordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -38,6 +41,7 @@ export default function AiSopGraderCard({
     e.preventDefault();
     setLoading(true);
     setError("");
+    setUpgradePrompt(false);
     try {
       const res = await fetch("/api/ai/grade-sop", {
         method: "POST",
@@ -51,7 +55,13 @@ export default function AiSopGraderCard({
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Unable to grade your SOP right now.");
+        if (data.code === "AI_QUOTA_EXCEEDED") setUpgradePrompt(true);
         return;
+      }
+      if (data.quota && typeof data.quota.remaining === "number") {
+        setQuotaLabel(
+          `${data.quota.used}/${data.quota.limit} SOP grades used this month`
+        );
       }
       setResult(data.result);
     } catch {
@@ -83,9 +93,16 @@ export default function AiSopGraderCard({
             Get a committee-style score across Clarity, Fit, Impact, Originality &amp; Word Count — with zero fabricated stories.
           </p>
         </div>
-        <span className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-[11px] font-bold tabular-nums text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
-          {liveWordCount} words
-        </span>
+        <div className="flex flex-col items-end gap-1">
+          <span className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-[11px] font-bold tabular-nums text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+            {liveWordCount} words
+          </span>
+          {quotaLabel && (
+            <span className="text-[10px] font-bold text-[#9A6700] dark:text-[#FCBC0C]">
+              {quotaLabel}
+            </span>
+          )}
+        </div>
       </div>
 
       <form onSubmit={handleGrade} className="mt-4 space-y-3">
@@ -118,9 +135,20 @@ export default function AiSopGraderCard({
         />
 
         {error && (
-          <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
-            {error}
-          </p>
+          <div className="space-y-2">
+            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+              {error}
+            </p>
+            {upgradePrompt && (
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-black text-[#FCBC0C] transition hover:bg-neutral-800"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>View AI Plans &amp; ₦1,000 Sprint Pass</span>
+              </Link>
+            )}
+          </div>
         )}
 
         <div className="flex justify-end">

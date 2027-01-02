@@ -8,6 +8,7 @@ import {
   isPaidSubscriptionTier,
 } from "@/lib/subscriptions";
 import {
+  fulfillAiPlanPayment,
   fulfillSponsoredAdPayment,
   fulfillSponsoredEventPayment,
   fulfillSubscriptionPayment,
@@ -100,6 +101,18 @@ export async function POST(request: NextRequest) {
       }
 
       if (payment.purpose !== "subscription") {
+        return NextResponse.json({ received: true }, { status: 200 });
+      }
+
+      const paymentMeta = asRecord(payment.metadata);
+      if (paymentMeta.productScope === "jomvera_ai") {
+        const result = await fulfillAiPlanPayment(admin, payment, chargePayload);
+        if (!result.ok) {
+          return NextResponse.json(
+            { error: result.error },
+            { status: result.statusCode }
+          );
+        }
         return NextResponse.json({ received: true }, { status: 200 });
       }
 

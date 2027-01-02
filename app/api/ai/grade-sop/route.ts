@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { enforceAiRateLimit } from "@/lib/opportunities/rate-limit";
+import {
+  buildQuotaExceededMessage,
+  consumeUserAiQuota,
+} from "@/lib/ai/entitlements";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -187,6 +191,28 @@ export async function POST(request: NextRequest) {
 
     const { text, targetScholarship, wordLimit } = parsed.data;
     const wordCount = text.split(/\s+/).filter(Boolean).length;
+    let quotaInfo = null;
+    if (user?.id) {
+      quotaInfo = await consumeUserAiQuota({
+        userId: user.id,
+        metric: "sop_grade",
+      });
+      if (!quotaInfo.allowed) {
+        return NextResponse.json(
+          {
+            error: buildQuotaExceededMessage({
+              metric: "sop_grade",
+              limit: quotaInfo.limit,
+              planName: quotaInfo.planName,
+            }),
+            code: "AI_QUOTA_EXCEEDED",
+            upgradeUrl: "/pricing",
+            quota: quotaInfo,
+          },
+          { status: 402, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
     const apiKey = (process.env.GEMINI_API_KEY || "").trim();
 
     if (!apiKey) {
@@ -194,6 +220,7 @@ export async function POST(request: NextRequest) {
         {
           ok: true,
           source: "rubric_fallback",
+          quota: quotaInfo,
           result: buildFallbackGrade(text, targetScholarship, wordLimit ?? null),
         },
         { headers: NO_STORE_HEADERS }
@@ -258,6 +285,7 @@ export async function POST(request: NextRequest) {
           {
             ok: true,
             source: "gemini",
+            quota: quotaInfo,
             result: {
               overallScore: score,
               verdict,
@@ -288,6 +316,7 @@ export async function POST(request: NextRequest) {
       {
         ok: true,
         source: "rubric_fallback",
+        quota: quotaInfo,
         result: buildFallbackGrade(text, targetScholarship, wordLimit ?? null),
       },
       { headers: NO_STORE_HEADERS }

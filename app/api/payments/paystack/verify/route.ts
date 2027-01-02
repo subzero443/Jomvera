@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyPaystackTransaction } from "@/lib/paystack";
 import {
+  fulfillAiPlanPayment,
   fulfillSponsoredAdPayment,
   fulfillSponsoredEventPayment,
   fulfillSubscriptionPayment,
@@ -137,6 +138,43 @@ export async function GET(request: NextRequest) {
         durationDays: result.durationDays,
         paidAt: result.paidAt,
         expiresAt: result.expiresAt,
+      });
+    }
+
+    const paymentMeta =
+      payment.metadata &&
+      typeof payment.metadata === "object" &&
+      !Array.isArray(payment.metadata)
+        ? (payment.metadata as Record<string, unknown>)
+        : {};
+
+    if (
+      payment.purpose === "subscription" &&
+      paymentMeta.productScope === "jomvera_ai"
+    ) {
+      const result = await fulfillAiPlanPayment(admin, payment, chargePayload);
+      if (!result.ok) {
+        return NextResponse.json(
+          { error: result.error },
+          { status: result.statusCode }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        purpose: "jomvera_ai_plan",
+        message: `${result.planName} verified and activated!${
+          result.includedVerifiedBadge
+            ? " Your Yellow Verified Badge is also active."
+            : ""
+        }`,
+        aiPlanId: result.planId,
+        planName: result.planName,
+        billingCycle: result.billingCycle,
+        durationDays: result.durationDays,
+        paidAt: result.paidAt,
+        expiresAt: result.expiresAt,
+        includedVerifiedBadge: result.includedVerifiedBadge,
       });
     }
 

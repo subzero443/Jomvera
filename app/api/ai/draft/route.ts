@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceAiRateLimit } from "@/lib/opportunities/rate-limit";
+import {
+  buildQuotaExceededMessage,
+  consumeUserAiQuota,
+} from "@/lib/ai/entitlements";
 import { callGeminiJson } from "@/lib/opportunities/gemini-client";
 import {
   EMPTY_FULL_STUDENT_PROFILE,
@@ -59,6 +63,29 @@ export async function POST(request: NextRequest) {
     const essayPrompt = String(body.prompt || "").trim().slice(0, 1000);
     const regenerateNotes = String(body.regenerateNotes || "").trim().slice(0, 500);
     const useSavedProfile = body.useSavedProfile !== false;
+
+    let quotaInfo = null;
+    if (user?.id) {
+      quotaInfo = await consumeUserAiQuota({
+        userId: user.id,
+        metric: "draft_export",
+      });
+      if (!quotaInfo.allowed) {
+        return NextResponse.json(
+          {
+            error: buildQuotaExceededMessage({
+              metric: "draft_export",
+              limit: quotaInfo.limit,
+              planName: quotaInfo.planName,
+            }),
+            code: "AI_QUOTA_EXCEEDED",
+            upgradeUrl: "/pricing",
+            quota: quotaInfo,
+          },
+          { status: 402, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
 
     let profile: FullStudentProfile = EMPTY_FULL_STUDENT_PROFILE;
     if (useSavedProfile && user) {
@@ -141,7 +168,7 @@ export async function POST(request: NextRequest) {
           poweredBy: "builtin" as const,
         };
 
-    return NextResponse.json({ ok: true, draft }, { headers: NO_STORE_HEADERS });
+    return NextResponse.json({ ok: true, draft, quota: quotaInfo }, { headers: NO_STORE_HEADERS });
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Unable to generate document." },

@@ -29,6 +29,12 @@ import {
   normalizeDestinationUrl,
   normalizeTargetCampusInput,
 } from "@/lib/sponsored-ads";
+import {
+  AI_PLANS,
+  isPaidAiPlanId,
+  resolveAiCheckoutAmount,
+  type AiBillingCycle,
+} from "@/lib/ai/plans";
 
 const ALLOWED_EVENT_CATEGORIES = new Set([
   "Concert",
@@ -49,7 +55,7 @@ function resolveSafeCallbackPath(rawPath: unknown): string {
     /^\/(?:[a-z0-9_]{3,24}\/)?(?:subscriptions|discover|ads|opportunities)$/i.test(
       basePath
     ) ||
-    /^\/business\/dashboard$/i.test(basePath)
+    /^\/(?:business\/dashboard|pricing)$/i.test(basePath)
   ) {
     return trimmed;
   }
@@ -98,7 +104,9 @@ export async function POST(request: NextRequest) {
         ? "promoted_post"
         : body.purpose === "sponsored_event"
           ? "sponsored_event"
-          : "subscription";
+          : body.purpose === "jomvera_ai_plan"
+            ? "jomvera_ai_plan"
+            : "subscription";
     const callbackPath = resolveSafeCallbackPath(body.callbackPath);
 
     const { data: profile, error: profileError } = await supabase
@@ -542,6 +550,105 @@ export async function POST(request: NextRequest) {
         durationDays: eventDurationDays,
         amount: eventAmount,
         currency: "NGN",
+        authorization_url: paystackResponse.data.authorization_url,
+        reference: paystackResponse.data.reference,
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // JOMVERA AI PRICING CHECKOUT (Basic ₦1,500/mo · Premium ₦3,500/mo · Sprint ₦1,000)
+    // Stored under payments.purpose = 'subscription' with metadata.productScope = 'jomvera_ai'
+    // -------------------------------------------------------------------------
+    if (purpose === "jomvera_ai_plan") {
+      const aiPlanId = body.aiPlanId;
+      if (!isPaidAiPlanId(aiPlanId)) {
+        return NextResponse.json(
+          {
+            error:
+              "Choose a valid Jomvera AI plan: Basic (₦1,500/mo), Premium (₦3,500/mo), or 7-Day Sprint Pass (₦1,000).",
+          },
+          { status: 400 }
+        );
+      }
+
+      const requestedCycle: AiBillingCycle =
+        body.billingCycle === "yearly"
+          ? "yearly"
+          : body.billingCycle === "one_time"
+            ? "one_time"
+            : "monthly";
+      const plan = AI_PLANS[aiPlanId];
+      const resolved = resolveAiCheckoutAmount(aiPlanId, requestedCycle);
+      const reference = `JMV_AI_${Date.now()}_${crypto.randomBytes(6).toString("hex")}`;
+
+      const { error: dbError } = await supabase.from("payments").insert([
+        {
+          user_id: user.id,
+          amount: resolved.amount,
+          currency: plan.currency,
+          reference,
+          status: "pending",
+          purpose: "subscription",
+          metadata: {
+            productScope: "jomvera_ai",
+            aiPlanId,
+            planName: plan.name,
+            billingCycle: resolved.cycle,
+            durationDays: resolved.durationDays,
+            user_id: user.id,
+            billing_email: billingEmail,
+          },
+        },
+      ]);
+
+      if (dbError) {
+        return NextResponse.json(
+          { error: "Failed to record AI plan transaction." },
+          { status: 500 }
+        );
+      }
+
+      const aiCallbackPath =
+        callbackPath === "/subscriptions" ? "/subscriptions" : callbackPath;
+      const callbackUrl = new URL(aiCallbackPath, resolveAuthSiteUrl(request));
+      callbackUrl.searchParams.set("payment", "success");
+      callbackUrl.searchParams.set("reference", reference);
+      callbackUrl.searchParams.set("purpose", "jomvera_ai_plan");
+
+      let paystackResponse;
+      try {
+        paystackResponse = await initializePaystackTransaction({
+          email: billingEmail,
+          amount: resolved.amount,
+          reference,
+          callback_url: callbackUrl.toString(),
+          metadata: {
+            user_id: user.id,
+            productScope: "jomvera_ai",
+            aiPlanId,
+            planName: plan.name,
+            billingCycle: resolved.cycle,
+            durationDays: resolved.durationDays,
+            purpose: "subscription",
+          },
+        });
+      } catch (initError: unknown) {
+        const admin = createAdminClient();
+        await admin
+          .from("payments")
+          .update({ status: "failed" })
+          .eq("reference", reference);
+        throw initError;
+      }
+
+      return NextResponse.json({
+        success: true,
+        mode: getPaystackKeyMode(),
+        purpose: "jomvera_ai_plan",
+        aiPlanId,
+        billingCycle: resolved.cycle,
+        amount: resolved.amount,
+        currency: plan.currency,
         authorization_url: paystackResponse.data.authorization_url,
         reference: paystackResponse.data.reference,
       });

@@ -15,6 +15,13 @@ import {
 } from "@/lib/sponsored-ads";
 import { extractHashtags, extractMentions } from "@/lib/jomvera-social";
 import { sendPushToUser } from "@/lib/notifications/web-push-sender";
+import {
+  AI_PLANS,
+  isPaidAiPlanId,
+  resolveAiCheckoutAmount,
+  type AiBillingCycle,
+  type PaidAiPlanId,
+} from "@/lib/ai/plans";
 
 export interface StoredPaymentRecord {
   id: string;
@@ -833,5 +840,169 @@ export async function fulfillSponsoredEventPayment(
     durationDays,
     paidAt: paidAtIso,
     expiresAt: expiresAt.toISOString(),
+  };
+}
+
+export type AiPlanFulfillmentResult =
+  | {
+      ok: true;
+      planId: PaidAiPlanId;
+      planName: string;
+      billingCycle: AiBillingCycle;
+      durationDays: number;
+      paidAt: string;
+      expiresAt: string;
+      includedVerifiedBadge: boolean;
+    }
+  | { ok: false; statusCode: number; error: string };
+
+/**
+ * Idempotent fulfillment for Jomvera AI Pricing Plans (Basic / Premium / 7-Day Sprint Pass).
+ * Safe to invoke from BOTH `/api/payments/paystack/webhook` AND `/api/payments/paystack/verify`.
+ */
+export async function fulfillAiPlanPayment(
+  admin: ReturnType<typeof createAdminClient>,
+  payment: StoredPaymentRecord,
+  charge: VerifiedChargePayload
+): Promise<AiPlanFulfillmentResult> {
+  const metadata = asRecord(payment.metadata);
+  const rawPlanId = metadata.aiPlanId;
+  const rawCycle: AiBillingCycle =
+    metadata.billingCycle === "yearly"
+      ? "yearly"
+      : metadata.billingCycle === "one_time"
+        ? "one_time"
+        : "monthly";
+  const expectedKobo = Math.round(Number(payment.amount) * 100);
+
+  if (
+    !isPaidAiPlanId(rawPlanId) ||
+    charge.status !== "success" ||
+    Number(charge.amount) !== expectedKobo ||
+    String(charge.currency || "").toUpperCase() !==
+      String(payment.currency || "NGN").toUpperCase()
+  ) {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: "The verified transaction does not match this Jomvera AI plan.",
+    };
+  }
+
+  const plan = AI_PLANS[rawPlanId];
+  const resolved = resolveAiCheckoutAmount(rawPlanId, rawCycle);
+  const paidAtIso =
+    typeof charge.paid_at === "string" && charge.paid_at
+      ? charge.paid_at
+      : new Date().toISOString();
+  const parsedStart = new Date(paidAtIso);
+  const validStartDate = Number.isNaN(parsedStart.getTime())
+    ? new Date()
+    : parsedStart;
+  const expiresAt = new Date(
+    validStartDate.getTime() + resolved.durationDays * 24 * 60 * 60 * 1000
+  );
+  const wasAlreadyPaid = payment.status === "success";
+  const customerRecord = asRecord(charge.customer);
+  const customerCode =
+    typeof customerRecord.customer_code === "string"
+      ? customerRecord.customer_code
+      : null;
+
+  const { error: paymentUpdateError } = await admin
+    .from("payments")
+    .update({
+      status: "success",
+      channel: typeof charge.channel === "string" ? charge.channel : null,
+      paid_at: paidAtIso,
+      paystack_response: charge.raw,
+    })
+    .eq("id", payment.id);
+
+  if (paymentUpdateError) {
+    return {
+      ok: false,
+      statusCode: 500,
+      error: `Payment verified, but could not update its record: ${paymentUpdateError.message}`,
+    };
+  }
+
+  const { data: existingSub } = await admin
+    .from("ai_subscriptions")
+    .select("id, expires_at")
+    .eq("payment_reference", payment.reference)
+    .maybeSingle();
+
+  let effectiveExpiresAt = expiresAt.toISOString();
+  if (!existingSub) {
+    const { error: subErr } = await admin.from("ai_subscriptions").insert([
+      {
+        user_id: payment.user_id,
+        plan_id: rawPlanId,
+        billing_cycle: resolved.cycle,
+        amount: Number(payment.amount) || resolved.amount,
+        currency: plan.currency,
+        status: "active",
+        payment_reference: payment.reference,
+        paystack_customer_code: customerCode,
+        starts_at: validStartDate.toISOString(),
+        expires_at: effectiveExpiresAt,
+      },
+    ]);
+    if (subErr && subErr.code !== "23505") {
+      return {
+        ok: false,
+        statusCode: 500,
+        error: `Payment verified, but could not activate your AI plan: ${subErr.message}`,
+      };
+    }
+  } else if (typeof existingSub.expires_at === "string") {
+    effectiveExpiresAt = existingSub.expires_at;
+  }
+
+  // Jomvera AI Premium bundles Creator Pro Yellow Verified Badge
+  if (plan.includesVerifiedBadge) {
+    await admin
+      .from("profiles")
+      .update({
+        subscription_tier: "CREATOR_PRO",
+        is_verified: true,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", payment.user_id);
+  }
+
+  if (!wasAlreadyPaid) {
+    const title = `${plan.name} Activated!`;
+    const badgeNote = plan.includesVerifiedBadge
+      ? " Your Yellow Verified Badge is also active."
+      : "";
+    const message = `You're now on ${plan.name} (${plan.limits.chatLabel}, ${plan.limits.sopLabel}, ${plan.limits.exportLabel}).${badgeNote}`;
+    await admin.from("notifications").insert([
+      {
+        user_id: payment.user_id,
+        title,
+        message,
+        type: "success",
+      },
+    ]);
+    await sendPushToUser(payment.user_id, {
+      title,
+      body: message,
+      url: "/opportunities",
+      tag: `ai-plan-${payment.reference}`,
+      topic: "payments",
+    });
+  }
+
+  return {
+    ok: true,
+    planId: rawPlanId,
+    planName: plan.name,
+    billingCycle: resolved.cycle,
+    durationDays: resolved.durationDays,
+    paidAt: paidAtIso,
+    expiresAt: effectiveExpiresAt,
+    includedVerifiedBadge: plan.includesVerifiedBadge,
   };
 }
