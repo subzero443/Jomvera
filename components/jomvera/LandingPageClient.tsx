@@ -25,7 +25,95 @@ import {
   GraduationCap,
   FileCheck2,
   Radio,
+  Star,
 } from "lucide-react";
+
+interface CommunityReview {
+  id: string;
+  name: string;
+  role: string;
+  badge: string;
+  avatar: string;
+  rating: string;
+  quote: string;
+  highlight: string;
+  isUniversity: boolean;
+}
+
+const COMMUNITY_REVIEWS: readonly CommunityReview[] = [
+  {
+    id: "futa-tolu",
+    name: "Tolu A.",
+    role: "300L Computer Science · FUTA",
+    badge: "FUTA",
+    avatar: "/images/reviews/futa-tolu.jpg",
+    rating: "4.8/5",
+    quote:
+      "Jomvera and its AI really helped me a lot — I debug assignments faster with everyday chat, matched with verified STEM scholarships for my CGPA, and now track my live status instead of refreshing spam folders.",
+    highlight: "Everyday AI · Live Tracking",
+    isUniversity: true,
+  },
+  {
+    id: "unilag-chidinma",
+    name: "Chidinma O.",
+    role: "400L Mass Communication · UNILAG",
+    badge: "UNILAG",
+    avatar: "/images/reviews/unilag-chidinma.jpg",
+    rating: "4.7/5",
+    quote:
+      "The A4 SOP grader and referee request email drafts saved me days of stress. Seeing real official links instead of random Telegram forwards makes every application feel safe and clear.",
+    highlight: "SOP Grader · A4 Export",
+    isUniversity: true,
+  },
+  {
+    id: "lasu-ibrahim",
+    name: "Ibrahim S.",
+    role: "200L Economics · LASU",
+    badge: "LASU",
+    avatar: "/images/reviews/lasu-ibrahim.jpg",
+    rating: "4.6/5",
+    quote:
+      "I use Jomvera AI almost every day now — breaking down tough lecture notes, taking short checkbox quizzes before tests, and finding verified grants open to state university students.",
+    highlight: "Study Quizzes · Grants",
+    isUniversity: true,
+  },
+  {
+    id: "nysc-damilola",
+    name: "Damilola B.",
+    role: "NYSC Corps Member · Abuja",
+    badge: "Early Career",
+    avatar: "/images/reviews/nysc-damilola.jpg",
+    rating: "4.8/5",
+    quote:
+      "I am already out of university and still open Jomvera weekly. The ATS CV Matcher, Mock Interview Coach, and quick work email drafts helped me prep confidently for graduate trainee interviews.",
+    highlight: "ATS CV · Mock Interview",
+    isUniversity: false,
+  },
+  {
+    id: "designer-ngozi",
+    name: "Ngozi E.",
+    role: "Freelance Product Designer · Lagos",
+    badge: "Creative",
+    avatar: "/images/reviews/designer-ngozi.jpg",
+    rating: "4.6/5",
+    quote:
+      "Definitely not just for students — I brainstorm client proposals, tighten portfolio case studies, and spot remote design fellowships and bootcamps all inside one calm workspace.",
+    highlight: "Everyday Writing · Fellowships",
+    isUniversity: false,
+  },
+  {
+    id: "waec-femi",
+    name: "Femi K.",
+    role: "WAEC Graduate · Ibadan",
+    badge: "Pre-Varsity",
+    avatar: "/images/reviews/waec-femi.jpg",
+    rating: "4.9/5",
+    quote:
+      "Checking my WAEC grades and English test requirements before applying kept me from wasting time. I also snap photos of past questions while revising and Jomvera AI explains them step by step.",
+    highlight: "WAEC Match · Photo Q&A",
+    isUniversity: false,
+  },
+];
 
 const FEATURED_PHOTO_OPPORTUNITIES = OPPORTUNITIES.filter(
   (opp) => opp.id !== "canada-scholarship" && Boolean(opp.mediaImage)
@@ -457,6 +545,126 @@ export default function LandingPageClient() {
                 </article>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* REVIEWS & RATINGS SECTION */}
+        <section
+          id="reviews"
+          className="scroll-mt-16 border-t border-neutral-950/[0.06] py-16 sm:py-24 dark:border-white/[0.06]"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="jv-surface flex flex-col justify-between gap-5 rounded-3xl p-6 sm:p-8 lg:flex-row lg:items-end">
+              <div className="max-w-2xl">
+                <span className="jv-badge">
+                  <Star className="h-3.5 w-3.5 fill-[#FCBC0C] text-[#C98E00]" />
+                  <span>Reviews &amp; Ratings</span>
+                </span>
+                <h2 className="mt-3 text-3xl font-black tracking-[-0.03em] text-neutral-950 sm:text-4xl dark:text-white">
+                  Trusted by students &amp;{" "}
+                  <span className="text-[#C68400] dark:text-[#FCBC0C]">
+                    everyday users.
+                  </span>
+                </h2>
+                <p className="mt-2.5 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
+                  From FUTA, UNILAG, and LASU campuses to corps members,
+                  freelancers, and recent WAEC graduates using Jomvera AI every
+                  day.
+                </p>
+              </div>
+
+              <div className="inline-flex w-fit items-center gap-3 rounded-2xl border border-amber-200/90 bg-amber-50/75 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
+                <div className="flex items-center gap-0.5 text-[#E5A00D]">
+                  {[0, 1, 2, 3, 4].map((idx) => (
+                    <Star
+                      key={idx}
+                      className={`h-4 w-4 ${
+                        idx < 5
+                          ? "fill-[#FCBC0C] text-[#C98E00]"
+                          : "text-neutral-300"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <div className="border-l border-amber-300/80 pl-3 dark:border-amber-500/30">
+                  <p className="text-base font-black leading-none tabular-nums text-neutral-950 dark:text-white">
+                    4.7/5
+                  </p>
+                  <p className="mt-0.5 text-[10.5px] font-bold text-neutral-600 dark:text-neutral-300">
+                    Average across 6 reviews
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {COMMUNITY_REVIEWS.map((review) => (
+                <article
+                  key={review.id}
+                  className="jv-card jv-card-hover flex h-full flex-col rounded-3xl p-5 sm:p-6"
+                >
+                  {/* Top Row: Avatar + Name + Score */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2 ring-[#FCBC0C]/65">
+                        <Image
+                          src={review.avatar}
+                          alt={`${review.name} portrait`}
+                          fill
+                          sizes="48px"
+                          className="object-cover object-top"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <h3 className="truncate text-sm font-black text-neutral-950 dark:text-white">
+                            {review.name}
+                          </h3>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wide ${
+                              review.isUniversity
+                                ? "bg-neutral-950 text-[#FCBC0C] dark:bg-[#FCBC0C] dark:text-neutral-950"
+                                : "bg-amber-100 text-[#9A6700] dark:bg-amber-500/20 dark:text-[#FCBC0C]"
+                            }`}
+                          >
+                            {review.badge}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                          {review.role}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-black tabular-nums text-neutral-950 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-[#FCBC0C]">
+                      <Star className="h-3 w-3 fill-[#FCBC0C] text-[#C98E00]" />
+                      <span>{review.rating}</span>
+                    </span>
+                  </div>
+
+                  {/* Review Quote */}
+                  <p className="mt-4 flex-1 text-[13.5px] leading-relaxed text-neutral-700 dark:text-neutral-300">
+                    &ldquo;{review.quote}&rdquo;
+                  </p>
+
+                  {/* Feature Tag Footer */}
+                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-neutral-200/70 pt-3.5 text-[11px] dark:border-white/[0.08]">
+                    <span className="font-bold text-[#9A6700] dark:text-[#FCBC0C]">
+                      {review.highlight}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Active user</span>
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <p className="mt-5 text-center text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+              Representative community showcase highlighting how students and
+              everyday users rely on Jomvera &amp; Jomvera AI.
+            </p>
           </div>
         </section>
 
