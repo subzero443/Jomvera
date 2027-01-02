@@ -164,9 +164,13 @@ function CookieConsentBannerInner() {
               We use cookies on Jomvera
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-neutral-600">
-              Jomvera stores small browser cookies to keep your opportunity
-              discovery, collaborations, and campus commerce experience fast and
-              secure:
+              <strong className="font-extrabold text-neutral-950">
+                Verified Scholarships. Live-Tracked.
+              </strong>{" "}
+              Africa&apos;s AI opportunity pipeline — zero fake links, zero radio
+              silence. Free for students — funded by scholarship bodies, tech
+              companies &amp; employers reaching verified talent. We use small
+              cookies to keep it fast and secure:
             </p>
           </div>
         </div>
@@ -185,20 +189,20 @@ function CookieConsentBannerInner() {
             <SlidersHorizontal className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
             <span>
               <strong className="font-extrabold text-neutral-950">
-                Theme &amp; Workspace Preferences:
+                Profile &amp; Live Tracking:
               </strong>{" "}
-              Saves your Light/Dark mode, AI profile inputs, and tracked
-              scholarships.
+              Saves your Light/Dark mode, CGPA, WAEC &amp; IELTS/Duolingo
+              inputs, and tracked updates (Submitted → Shortlisted → Awarded).
             </span>
           </li>
           <li className="flex items-start gap-2">
             <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E5A00D]" />
             <span>
               <strong className="font-extrabold text-neutral-950">
-                AI Opportunity &amp; Campus Experience:
+                Jomvera AI &amp; Verified Matching:
               </strong>{" "}
-              Improves Jomvera AI scholarship matching, business discovery, and
-              speed.
+              Powers Nigerian and global scholarship matching, A4 SOP grading,
+              and faster opportunity discovery.
             </span>
           </li>
         </ul>

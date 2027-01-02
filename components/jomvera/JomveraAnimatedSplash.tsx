@@ -55,7 +55,7 @@ interface JomveraAnimatedSplashProps {
 }
 
 export default function JomveraAnimatedSplash({
-  subtitle = "Discover Opportunities. Build Connections. Grow Together.",
+  subtitle = "Verified Scholarships. Live-Tracked.",
   autoDismiss = false,
   durationMs = 880,
   onComplete,

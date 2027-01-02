@@ -943,7 +943,7 @@ function MessagesContent() {
                     </span>
                   </div>
                   <p className="mt-0.5 truncate text-[12px] text-neutral-500">
-                    Welcome to Jomvera! Tap to see everything you can do.
+                    Verified Scholarships. Live-Tracked. Tap to see how it works.
                   </p>
                 </div>
               </button>
@@ -1186,16 +1186,21 @@ function MessagesContent() {
                       <span>Welcome to Jomvera!</span>
                     </p>
                     <h3 className="mt-1.5 text-lg font-black tracking-tight text-neutral-950">
-                      Discover Opportunities. Build Connections. Grow Together.
+                      Verified Scholarships. Live-Tracked.
                     </h3>
                     <p className="mt-2 text-[14px] font-normal leading-[1.55] tracking-[-0.01em] text-neutral-800">
-                      We&apos;re excited to have you on{" "}
+                      Africa&apos;s AI opportunity pipeline —{" "}
                       <strong className="font-semibold text-neutral-950">
-                        Jomvera
-                      </strong>
-                      —an AI-powered student opportunity, discovery and campus
-                      commerce network connecting students, businesses and
-                      organisations across Africa.
+                        zero fake links, zero radio silence.
+                      </strong>{" "}
+                      Free for students — funded by scholarship bodies, tech
+                      companies &amp; employers reaching verified talent.
+                    </p>
+                    <p className="mt-2 text-[13.5px] font-normal leading-[1.55] tracking-[-0.01em] text-neutral-700">
+                      Match with verified Nigerian and global scholarships by
+                      CGPA, WAEC &amp; IELTS/Duolingo, grade your A4 SOP with
+                      Jomvera AI, and track real provider updates (Submitted →
+                      Shortlisted → Awarded).
                     </p>
                   </div>
 
@@ -1206,29 +1211,29 @@ function MessagesContent() {
                     <div className="mt-3 space-y-3">
                       {[
                         {
-                          icon: Flame,
-                          title: "Campus Feed & Short Videos",
-                          desc: "Share text posts, photos, carousels, and short videos. Follow friends and creators across FUTA, UNILAG, FUOYE, and beyond.",
-                          href: userScopedHref("home"),
-                          cta: "Open Feed",
-                        },
-                        {
                           icon: GraduationCap,
-                          title: "Scholarships, Internships & Campus Events",
-                          desc: "Discover and post scholarships with automatic deadline expiry, plus promote weekly campus events.",
+                          title: "Verified Scholarships & Live Tracker",
+                          desc: "Match with verified Nigerian and global scholarships by CGPA, WAEC & IELTS/Duolingo, and track real provider updates (Submitted → Shortlisted → Awarded).",
                           href: userScopedHref("opportunities"),
                           cta: "Open Opportunities",
                         },
                         {
+                          icon: Flame,
+                          title: "Jomvera AI & A4 SOP Grader",
+                          desc: "Grade your A4 SOP, draft CVs & essays from your real profile, check scam links, and share wins or study tips in Community.",
+                          href: userScopedHref("home"),
+                          cta: "Open Community",
+                        },
+                        {
                           icon: Store,
-                          title: "Campus Businesses & Sponsored Ads",
-                          desc: "Discover local food spots, fashion, gadgets & hostels — or list your Campus Business Profile (Basic ₦8,000/mo or Premium ₦12,000/mo).",
+                          title: "Partner Offers, Events & Trusted Brands",
+                          desc: "Free for students — funded by scholarship bodies, tech companies & employers reaching verified talent through partner campaigns and sponsored ads.",
                           href: userScopedHref("discover"),
                           cta: "Discover",
                         },
                         {
                           icon: BadgeCheck,
-                          title: "Jomvera Creator Pro (Yellow Badge)",
+                          title: "Optional Creator Pro (Yellow Badge)",
                           desc: "Subscribe to Jomvera Creator Pro (₦1,500/month) to unlock your Yellow Verified badge and full Creator Studio analytics.",
                           href: "/subscriptions",
                           cta: "Get Verified",

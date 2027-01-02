@@ -573,7 +573,7 @@ export default function LandingPageClient() {
             </div>
 
             <p className="mt-7 inline-block rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-extrabold tracking-wide text-[#FCBC0C] sm:text-sm">
-              JOMVERA — Discover Opportunities. Build Connections. Grow Together.
+              JOMVERA — Verified Scholarships. Live-Tracked.
             </p>
           </div>
         </div>

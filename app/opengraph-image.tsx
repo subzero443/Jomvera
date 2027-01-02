@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "Jomvera — Discover Opportunities. Build Connections. Grow Together.";
+  "Jomvera — Verified Scholarships. Live-Tracked.";
 export const size = {
   width: 1200,
   height: 630,
@@ -57,14 +57,14 @@ export default function OpenGraphImage() {
               fontWeight: 800,
             }}
           >
-            AI Student Opportunity &amp; Campus Ecosystem
+            Africa&apos;s AI Opportunity Pipeline
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div
             style={{
-              fontSize: 56,
+              fontSize: 58,
               fontWeight: 900,
               lineHeight: 1.08,
               letterSpacing: "-0.03em",
@@ -72,19 +72,20 @@ export default function OpenGraphImage() {
               maxWidth: 980,
             }}
           >
-            Discover Opportunities. Build Connections. Grow Together.
+            Verified Scholarships. Live-Tracked.
           </div>
           <div
             style={{
-              fontSize: 27,
+              fontSize: 25,
               lineHeight: 1.4,
               color: "#D4D4D8",
-              maxWidth: 940,
+              maxWidth: 960,
             }}
           >
-            An AI-powered student opportunity, discovery and campus commerce
-            network connecting students, businesses and organisations across
-            Africa.
+            Zero fake links, zero radio silence. Free for students — funded by
+            scholarship bodies, tech companies &amp; employers reaching verified
+            talent. Match by CGPA, WAEC &amp; IELTS/Duolingo, grade your A4 SOP
+            with Jomvera AI, and track real provider updates.
           </div>
         </div>
 

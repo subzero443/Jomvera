@@ -282,7 +282,7 @@ export async function exportOpportunityChecklistPdf(
   doc.setFontSize(8.5);
   doc.setTextColor(140, 140, 140);
   doc.text(
-    "Jomvera AI · jomvera.com · Discover Opportunities. Build Connections. Grow Together.",
+    "Jomvera AI · jomvera.com · Verified Scholarships. Live-Tracked.",
     pageWidth / 2,
     pageHeight - 36,
     { align: "center" }

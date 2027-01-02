@@ -156,46 +156,53 @@ export default function NewFeatureShareProfilePopup() {
             </button>
           </div>
 
-          <p className="mt-4 text-sm leading-relaxed text-neutral-700">
-            Jomvera is your space as a young person or student to{" "}
-            <strong className="text-neutral-950">share</strong> what you know
-            and build,{" "}
-            <strong className="text-neutral-950">
-              get verified scholarships &amp; grants
-            </strong>{" "}
-            with AI, and{" "}
-            <strong className="text-neutral-950">earn &amp; grow</strong> from
-            real opportunities.
-          </p>
+          <div className="mt-4 space-y-2">
+            <h3 className="text-base font-black tracking-tight text-neutral-950 sm:text-[17px]">
+              Verified Scholarships. Live-Tracked.
+            </h3>
+            <p className="text-xs leading-relaxed text-neutral-700 sm:text-[13px]">
+              Africa&apos;s AI opportunity pipeline —{" "}
+              <strong className="text-neutral-950">
+                zero fake links, zero radio silence.
+              </strong>{" "}
+              Free for students — funded by scholarship bodies, tech companies
+              &amp; employers reaching verified talent.
+            </p>
+            <p className="text-xs leading-relaxed text-neutral-600 sm:text-[12.5px]">
+              Match with verified Nigerian and global scholarships by CGPA, WAEC
+              &amp; IELTS/Duolingo, grade your A4 SOP with Jomvera AI, and track
+              real provider updates (Submitted → Shortlisted → Awarded).
+            </p>
+          </div>
 
           {/* 3 Simple Highlights */}
           <div className="mt-4 space-y-2.5 rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] p-3.5">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-                <Share2 className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-xs font-black text-neutral-950">
-                  Share &amp; Connect
-                </p>
-                <p className="text-[11.5px] leading-snug text-neutral-600">
-                  Share ideas, projects, tips, and connect with ambitious
-                  students across universities.
-                </p>
-              </div>
-            </div>
-
             <div className="flex items-start gap-3">
               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
                 <GraduationCap className="h-4 w-4" />
               </span>
               <div>
                 <p className="text-xs font-black text-neutral-950">
-                  Get Verified Scholarships
+                  Match Verified Scholarships
                 </p>
                 <p className="text-[11.5px] leading-snug text-neutral-600">
-                  Use Jomvera AI to discover legit Nigerian &amp; international
-                  scholarships, grants, and fellowships that fit you.
+                  Nigerian &amp; global scholarships matched by CGPA, WAEC &amp;
+                  IELTS/Duolingo — zero fake links.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
+                <Share2 className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-xs font-black text-neutral-950">
+                  Grade Your A4 SOP with Jomvera AI
+                </p>
+                <p className="text-[11.5px] leading-snug text-neutral-600">
+                  Draft, refine, and score your A4 SOP, CVs, and essays using
+                  your real academic profile.
                 </p>
               </div>
             </div>
@@ -206,11 +213,11 @@ export default function NewFeatureShareProfilePopup() {
               </span>
               <div>
                 <p className="text-xs font-black text-neutral-950">
-                  Earn &amp; Grow
+                  Track Live Provider Updates
                 </p>
                 <p className="text-[11.5px] leading-snug text-neutral-600">
-                  Access paid internships, startup grants, remote gigs, and
-                  collaborations built for young people &amp; students.
+                  Zero radio silence — follow verified provider updates:
+                  Submitted → Shortlisted → Awarded.
                 </p>
               </div>
             </div>

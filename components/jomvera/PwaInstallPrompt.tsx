@@ -352,7 +352,7 @@ export default function PwaInstallPrompt() {
                       id="jomvera-pwa-guide-title"
                       className="text-lg font-black tracking-tight text-neutral-950"
                     >
-                      Discover Opportunities. Build Connections. Grow Together.
+                      Verified Scholarships. Live-Tracked.
                     </h3>
                   </div>
                 </div>
@@ -367,9 +367,11 @@ export default function PwaInstallPrompt() {
               </div>
 
               <p className="mt-3 text-xs leading-relaxed text-neutral-600">
-                Install Jomvera directly on your home screen for instant launch,
-                full-screen browsing, and real-time push notifications — no app
-                store download needed.
+                Africa&apos;s AI opportunity pipeline — zero fake links, zero
+                radio silence. Match verified scholarships by CGPA, WAEC &amp;
+                IELTS/Duolingo, grade your A4 SOP with Jomvera AI, and track
+                real provider updates (Submitted → Shortlisted → Awarded) right
+                from your home screen.
               </p>
 
               {platform === "ios" ? (

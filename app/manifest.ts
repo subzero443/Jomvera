@@ -3,10 +3,10 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Jomvera — Discover Opportunities. Build Connections. Grow Together.",
+    name: "Jomvera — Verified Scholarships. Live-Tracked.",
     short_name: "Jomvera",
     description:
-      "An AI-powered student opportunity, discovery and campus commerce network connecting students, businesses and organisations across Africa.",
+      "Africa's AI opportunity pipeline — zero fake links, zero radio silence. Free for students — funded by scholarship bodies, tech companies & employers reaching verified talent. Match with verified Nigerian and global scholarships by CGPA, WAEC & IELTS/Duolingo, grade your A4 SOP with Jomvera AI, and track real provider updates (Submitted → Shortlisted → Awarded).",
     start_url: "/",
     scope: "/",
     display: "standalone",
