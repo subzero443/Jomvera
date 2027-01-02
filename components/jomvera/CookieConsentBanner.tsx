@@ -164,13 +164,7 @@ function CookieConsentBannerInner() {
               We use cookies on Jomvera
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-neutral-600">
-              <strong className="font-extrabold text-neutral-950">
-                Verified Scholarships. Live-Tracked.
-              </strong>{" "}
-              Africa&apos;s AI opportunity pipeline — zero fake links, zero radio
-              silence. Free for students — funded by scholarship bodies, tech
-              companies &amp; employers reaching verified talent. We use small
-              cookies to keep it fast and secure:
+              We use small cookies to keep Jomvera fast and secure:
             </p>
           </div>
         </div>
