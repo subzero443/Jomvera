@@ -163,18 +163,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({
         success: true,
         purpose: "jomvera_ai_plan",
-        message: `${result.planName} verified and activated!${
-          result.includedVerifiedBadge
-            ? " Your Yellow Verified Badge is also active."
-            : ""
-        }`,
+        message: `${result.planName} verified and activated!`,
         aiPlanId: result.planId,
         planName: result.planName,
         billingCycle: result.billingCycle,
         durationDays: result.durationDays,
         paidAt: result.paidAt,
         expiresAt: result.expiresAt,
-        includedVerifiedBadge: result.includedVerifiedBadge,
       });
     }
 

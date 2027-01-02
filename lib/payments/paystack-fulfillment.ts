@@ -852,7 +852,6 @@ export type AiPlanFulfillmentResult =
       durationDays: number;
       paidAt: string;
       expiresAt: string;
-      includedVerifiedBadge: boolean;
     }
   | { ok: false; statusCode: number; error: string };
 
@@ -960,24 +959,9 @@ export async function fulfillAiPlanPayment(
     effectiveExpiresAt = existingSub.expires_at;
   }
 
-  // Jomvera AI Premium bundles Creator Pro Yellow Verified Badge
-  if (plan.includesVerifiedBadge) {
-    await admin
-      .from("profiles")
-      .update({
-        subscription_tier: "CREATOR_PRO",
-        is_verified: true,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", payment.user_id);
-  }
-
   if (!wasAlreadyPaid) {
     const title = `${plan.name} Activated!`;
-    const badgeNote = plan.includesVerifiedBadge
-      ? " Your Yellow Verified Badge is also active."
-      : "";
-    const message = `You're now on ${plan.name} (${plan.limits.chatLabel}, ${plan.limits.sopLabel}, ${plan.limits.exportLabel}).${badgeNote}`;
+    const message = `You're now on ${plan.name} (${plan.limits.chatLabel}, ${plan.limits.sopLabel}, ${plan.limits.exportLabel}).`;
     await admin.from("notifications").insert([
       {
         user_id: payment.user_id,
@@ -1003,6 +987,5 @@ export async function fulfillAiPlanPayment(
     durationDays: resolved.durationDays,
     paidAt: paidAtIso,
     expiresAt: effectiveExpiresAt,
-    includedVerifiedBadge: plan.includesVerifiedBadge,
   };
 }

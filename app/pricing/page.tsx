@@ -8,7 +8,7 @@ import { ArrowRight, Building2 } from "lucide-react";
 export const metadata: Metadata = {
   title: "Jomvera AI Pricing — Free, Basic, Premium & 7-Day Sprint Pass",
   description:
-    "Verified Scholarships. Live-Tracked. Free forever to discover & track live provider updates. Upgrade for more Jomvera AI chats, SOP grades, A4 exports, Vault space & the Yellow Verified Badge.",
+    "Verified Scholarships. Live-Tracked. Free forever to discover & track live provider updates. Upgrade for more Jomvera AI chats, SOP grades, A4 exports & Vault space.",
 };
 
 export default function PricingPage() {

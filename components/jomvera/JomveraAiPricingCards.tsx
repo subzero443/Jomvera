@@ -12,7 +12,6 @@ import {
   type PaidAiPlanId,
 } from "@/lib/ai/plans";
 import type { UserAiPlanStatus } from "@/lib/ai/entitlements";
-import VerifiedTick from "@/components/jomvera/VerifiedTick";
 import {
   ArrowRight,
   CheckCircle2,
@@ -282,8 +281,8 @@ export default function JomveraAiPricingCards({
             <strong className="font-extrabold text-neutral-950 dark:text-white">
               100% free forever
             </strong>
-            . Optional AI plans unlock more SOP grades, A4 exports, Vault space,
-            and the Yellow Verified Badge.
+            . Optional AI plans unlock more SOP grades, A4 exports, and Vault
+            space.
           </p>
         </div>
 
@@ -357,9 +356,6 @@ export default function JomveraAiPricingCards({
                   <p className="text-sm font-black text-neutral-950 dark:text-white">
                     {status.planName}
                   </p>
-                  {status.includesVerifiedBadge && (
-                    <VerifiedTick variant="creator" className="h-4 w-4" />
-                  )}
                   {formattedExpiry && (
                     <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-neutral-600 ring-1 ring-neutral-200 dark:bg-neutral-900 dark:text-neutral-300 dark:ring-neutral-700">
                       Active until {formattedExpiry}
@@ -449,9 +445,6 @@ export default function JomveraAiPricingCards({
                   <h3 className="text-base font-black tracking-tight">
                     {plan.shortName}
                   </h3>
-                  {isPremium && (
-                    <VerifiedTick variant="creator" className="h-4.5 w-4.5" />
-                  )}
                 </div>
                 {isCurrent ? (
                   <span

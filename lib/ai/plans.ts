@@ -34,7 +34,6 @@ export interface AiPlanConfig {
   oneTimePriceNgn: number | null;
   usdHint: string;
   durationDays: number;
-  includesVerifiedBadge: boolean;
   adFreeAi: boolean;
   priorityAlerts: boolean;
   limits: AiPlanLimits;
@@ -55,7 +54,6 @@ export const AI_PLANS: Record<AiPlanId, AiPlanConfig> = {
     oneTimePriceNgn: null,
     usdHint: "$0",
     durationDays: 0,
-    includesVerifiedBadge: false,
     adFreeAi: false,
     priorityAlerts: false,
     rank: 0,
@@ -81,7 +79,7 @@ export const AI_PLANS: Record<AiPlanId, AiPlanConfig> = {
     ],
     lockedHighlights: [
       "Priority deadline alerts & Auto-Hunt",
-      "Creator Pro Yellow Verified Badge",
+      "Unlimited SOP grades & A4 PDF/DOCX exports",
     ],
   },
   AI_BASIC: {
@@ -96,7 +94,6 @@ export const AI_PLANS: Record<AiPlanId, AiPlanConfig> = {
     oneTimePriceNgn: null,
     usdHint: "~$1.50/mo",
     durationDays: 30,
-    includesVerifiedBadge: false,
     adFreeAi: true,
     priorityAlerts: true,
     rank: 1,
@@ -126,15 +123,14 @@ export const AI_PLANS: Record<AiPlanId, AiPlanConfig> = {
     id: "AI_PREMIUM",
     name: "Jomvera AI Premium",
     shortName: "Premium",
-    tagline: "Maximum AI power + Yellow Verified Badge bundled into one plan.",
-    badge: "Best Value · Badge Included",
+    tagline: "Maximum AI power for high-volume applicants, SOPs & prep.",
+    badge: "Best Value",
     currency: "NGN",
     monthlyPriceNgn: 3500,
     yearlyPriceNgn: 32000,
     oneTimePriceNgn: null,
     usdHint: "~$3.50/mo",
     durationDays: 30,
-    includesVerifiedBadge: true,
     adFreeAi: true,
     priorityAlerts: true,
     rank: 3,
@@ -151,7 +147,7 @@ export const AI_PLANS: Record<AiPlanId, AiPlanConfig> = {
       quizLabel: "Unlimited quizzes & mock prep",
     },
     highlights: [
-      "Includes Creator Pro Yellow Verified Badge + Studio analytics",
+      "Everything in Basic — discovery & live tracking always unlimited",
       "Unlimited Jomvera AI chat & deep web lookup (fair use)",
       "Unlimited SOP & Essay Readiness Grades with tailored feedback",
       "Unlimited watermark-free A4 PDF & DOCX exports",
@@ -172,7 +168,6 @@ export const AI_PLANS: Record<AiPlanId, AiPlanConfig> = {
     oneTimePriceNgn: 1000,
     usdHint: "~$1 once",
     durationDays: 7,
-    includesVerifiedBadge: false,
     adFreeAi: true,
     priorityAlerts: true,
     rank: 2,

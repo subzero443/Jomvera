@@ -26,7 +26,6 @@ export interface UserAiPlanStatus {
   billingCycle: AiBillingCycle | null;
   expiresAt: string | null;
   isPaid: boolean;
-  includesVerifiedBadge: boolean;
   adFreeAi: boolean;
   priorityAlerts: boolean;
   limits: AiPlanConfig["limits"];
@@ -126,7 +125,6 @@ export async function getUserAiPlanStatus(
     billingCycle,
     expiresAt,
     isPaid: plan.id !== "AI_FREE",
-    includesVerifiedBadge: plan.includesVerifiedBadge,
     adFreeAi: plan.adFreeAi,
     priorityAlerts: plan.priorityAlerts,
     limits: plan.limits,
