@@ -49,7 +49,6 @@ import {
   GraduationCap,
   MapPin,
   MessageSquareText,
-  Send,
   Bell,
   BellRing,
   Briefcase,
@@ -65,12 +64,28 @@ import {
   PenLine,
   Paperclip,
   Plus,
-  History,
   Trash2,
   Mic,
   MicOff,
   Brain,
+  Menu,
+  SquarePen,
+  ArrowUp,
+  X,
+  Compass,
+  ClipboardList,
+  FolderLock,
+  UserCircle2,
+  Crown,
 } from "lucide-react";
+
+type PanelDashboardTab =
+  | "chat"
+  | "discover"
+  | "tracker"
+  | "documents"
+  | "profile"
+  | "pricing";
 
 interface JomveraAiOpportunityPanelProps {
   savedOppIds: string[];
@@ -79,6 +94,10 @@ interface JomveraAiOpportunityPanelProps {
   onUpdateStatus: (id: string, status: ApplicationTrackStatus) => void;
   onSelectOpportunity: (opp: OpportunityItem) => void;
   defaultOpen?: boolean;
+  activeSection?: PanelDashboardTab;
+  onSelectSection?: (section: PanelDashboardTab) => void;
+  onOpenMockInterview?: () => void;
+  aiPlanLabel?: string;
 }
 
 const STATUS_OPTIONS: Array<{
@@ -484,6 +503,10 @@ export default function JomveraAiOpportunityPanel({
   onToggleSave,
   onUpdateStatus,
   onSelectOpportunity,
+  activeSection = "chat",
+  onSelectSection,
+  onOpenMockInterview,
+  aiPlanLabel,
 }: JomveraAiOpportunityPanelProps) {
   // Start every Jomvera AI chat fresh — never pre-load saved profile settings into chat
   const [profile, setProfile] = useState<StudentAiProfile>(EMPTY_PROFILE);
@@ -882,7 +905,8 @@ export default function JomveraAiOpportunityPanel({
     }
   };
   const [activeThreadId, setActiveThreadId] = useState<string>("chat-initial");
-  const [showChatsDrawer, setShowChatsDrawer] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [chatHistory, setChatHistory] = useState<
     Array<{ role: "user" | "assistant"; content: string }>
@@ -895,6 +919,14 @@ export default function JomveraAiOpportunityPanel({
   const [assistantError, setAssistantError] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const chatThreadRef = useRef<HTMLDivElement | null>(null);
+
+  // Auto-resize multi-line Claude-style composer textarea smoothly
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
+  }, [assistantQuestion]);
 
   // Derive live thread list purely with useMemo; effect only persists to localStorage
   const displayThreads = useMemo<SavedChatThread[]>(() => {
@@ -1483,7 +1515,7 @@ export default function JomveraAiOpportunityPanel({
     setAssistantTargetOppId("");
     setProfile(EMPTY_PROFILE);
     setSessionProfileSubmitted(false);
-    setShowChatsDrawer(false);
+    setMenuOpen(false);
   };
 
   const handleLoadThread = (thread: SavedChatThread) => {
@@ -1498,7 +1530,7 @@ export default function JomveraAiOpportunityPanel({
     setAssistantTargetOppId("");
     setProfile(EMPTY_PROFILE);
     setSessionProfileSubmitted(false);
-    setShowChatsDrawer(false);
+    setMenuOpen(false);
 
     if (thread.messages.length > 0) {
       setMessages(thread.messages);
@@ -1584,7 +1616,7 @@ export default function JomveraAiOpportunityPanel({
     setAssistantTargetOppId("");
     setProfile(EMPTY_PROFILE);
     setSessionProfileSubmitted(false);
-    setShowChatsDrawer(false);
+    setMenuOpen(false);
   };
 
   // One-tap follow-up tools shown under relevant Jomvera AI replies
@@ -1961,197 +1993,309 @@ export default function JomveraAiOpportunityPanel({
   return (
     <section
       id="jomvera-ai"
-      className="flex min-h-[580px] flex-col overflow-hidden rounded-[26px] border border-neutral-200/90 bg-[#F5F5F7] shadow-sm dark:border-neutral-800 dark:bg-[#0D0D12]"
+      className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#FAF9F5] text-neutral-950 dark:bg-[#141413] dark:text-[#ECEBE4]"
     >
-      {/* Inbox-Style Chat Header — "Jomvera AI" cleanly on the Left Upper Side */}
+      {/* Claude Mobile Style Single Top Bar */}
       <header
         id="jomvera-ai-assistant"
-        className="flex flex-wrap items-center justify-between gap-2.5 border-b border-neutral-200/80 bg-white/95 px-4 py-3 backdrop-blur-xl sm:px-5 dark:border-neutral-800 dark:bg-[#141418]/95"
+        className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 bg-[#FAF9F5]/95 px-3 backdrop-blur-md sm:px-5 dark:bg-[#141413]/95"
       >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-200 bg-neutral-950 p-1.5">
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-label="Open Jomvera AI menu and chats"
+          className="relative inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-800 transition hover:bg-neutral-950/5 active:scale-95 dark:text-neutral-200 dark:hover:bg-white/10"
+        >
+          <Menu className="h-[22px] w-[22px]" strokeWidth={1.9} />
+          {reminders.length > 0 && (
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#FCBC0C] ring-2 ring-[#FAF9F5] dark:ring-[#141413]" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[15px] font-bold tracking-tight text-neutral-950 transition hover:bg-neutral-950/5 dark:text-[#F4F3EE] dark:hover:bg-white/10"
+        >
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 p-0.5 dark:bg-[#FCBC0C]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icon.svg"
               alt="Jomvera AI"
               className="h-full w-full object-contain"
             />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h2 className="truncate text-sm font-black text-neutral-950 sm:text-[15px] dark:text-white">
-                Jomvera AI
-              </h2>
-              <VerifiedTick variant="creator" className="h-4 w-4" />
-            </div>
-            <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-              Online · Always here to chat
-            </p>
-          </div>
-        </div>
+          </span>
+          <span className="truncate">Jomvera AI</span>
+          <VerifiedTick variant="creator" className="h-3.5 w-3.5 shrink-0" />
+        </button>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => void handleToggleAutoHunt()}
-            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10.5px] font-extrabold transition ${
-              autoHuntEnabled
-                ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300"
-                : "border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
-            }`}
-          >
-            <BellRing className="h-3 w-3" />
-            <span>
-              {autoHuntSaving
-                ? "Saving..."
-                : autoHuntEnabled
-                  ? "Auto-Hunt: ON"
-                  : "Auto-Hunt"}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowRemindersDrawer((prev) => !prev)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1.5 text-[10.5px] font-extrabold text-neutral-800 transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
-          >
-            <Bell className="h-3 w-3 text-[#E5A00D]" />
-            <span>Reminders ({reminders.length})</span>
-          </button>
-          {displayThreads.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowChatsDrawer((prev) => !prev);
-                setShowRemindersDrawer(false);
-              }}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1.5 text-[10.5px] font-extrabold text-neutral-800 transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
-            >
-              <History className="h-3 w-3 text-[#E5A00D]" />
-              <span>Chats ({displayThreads.length})</span>
-            </button>
-          )}
-          {messages.length > 0 && (
-            <button
-              type="button"
-              onClick={handleNewChat}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1.5 text-[10.5px] font-extrabold text-neutral-800 transition hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>New chat</span>
-            </button>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={handleNewChat}
+          aria-label="Start new chat"
+          title="New chat"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-800 transition hover:bg-neutral-950/5 active:scale-95 dark:text-neutral-200 dark:hover:bg-white/10"
+        >
+          <SquarePen className="h-[20px] w-[20px]" strokeWidth={1.9} />
+        </button>
       </header>
 
-      <div className="bg-white/60 px-4 empty:hidden sm:px-5 dark:bg-[#141418]/60">
-        {/* Saved Chat Threads Drawer */}
-        {showChatsDrawer && (
-          <div className="mt-3 rounded-2xl border border-neutral-200 bg-white p-3.5 shadow-2xs dark:border-neutral-700 dark:bg-[#18181D]">
-            <div className="flex items-center justify-between gap-2">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-neutral-950 dark:text-white">
-                <History className="h-3.5 w-3.5 text-[#E5A00D]" />
-                <span>Saved Conversations ({displayThreads.length})</span>
-              </p>
-              <div className="flex items-center gap-3">
-                {displayThreads.length > 0 && (
+      {/* Slide-Over Claude-Style Sidebar Drawer */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 flex" role="presentation">
+          <div
+            className="fixed inset-0 bg-neutral-950/35 backdrop-blur-[2px] transition-opacity"
+            onClick={() => setMenuOpen(false)}
+          />
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Jomvera AI navigation and chat history"
+            className="relative z-10 flex h-full w-[292px] max-w-[84vw] flex-col border-r border-neutral-200/80 bg-[#FAF9F5] shadow-2xl dark:border-neutral-800 dark:bg-[#1A1A19]"
+          >
+            <div className="flex h-14 items-center justify-between border-b border-neutral-200/60 px-4 dark:border-neutral-800">
+              <span className="inline-flex select-none items-baseline text-[21px] font-black leading-none tracking-tight">
+                <span className="text-[#F5B800]">Jom</span>
+                <span className="text-neutral-950 dark:text-white">vera AI</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Close menu"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-950/5 dark:text-neutral-300 dark:hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+              <button
+                type="button"
+                onClick={() => {
+                  handleNewChat();
+                  onSelectSection?.("chat");
+                  setMenuOpen(false);
+                }}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-2xl bg-neutral-950 px-3.5 py-2.5 text-sm font-bold text-[#FCBC0C] shadow-xs transition hover:bg-neutral-800 dark:bg-[#FCBC0C] dark:text-neutral-950"
+              >
+                <SquarePen className="h-4 w-4" />
+                <span>New chat</span>
+              </button>
+
+              {onSelectSection && (
+                <div>
+                  <p className="mb-1.5 px-2.5 text-[10.5px] font-extrabold uppercase tracking-wider text-neutral-400">
+                    Workspace
+                  </p>
+                  <div className="space-y-0.5">
+                    {[
+                      { id: "chat" as const, label: "Ask Jomvera AI", icon: MessageSquareText },
+                      { id: "discover" as const, label: "Verified Matches", icon: Compass },
+                      { id: "tracker" as const, label: "Applications", icon: ClipboardList },
+                      { id: "documents" as const, label: "Docs & Studio", icon: FolderLock },
+                      { id: "profile" as const, label: "Student Profile", icon: UserCircle2 },
+                    ].map((item) => {
+                      const ItemIcon = item.icon;
+                      const isActive = activeSection === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            onSelectSection(item.id);
+                            setMenuOpen(false);
+                          }}
+                          className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold transition ${
+                            isActive
+                              ? "bg-[#EFECE4] text-neutral-950 dark:bg-[#2A2925] dark:text-white"
+                              : "text-neutral-700 hover:bg-neutral-950/5 dark:text-neutral-300 dark:hover:bg-white/5"
+                          }`}
+                        >
+                          <ItemIcon className={`h-4 w-4 ${isActive ? "text-[#C68400] dark:text-[#FCBC0C]" : "text-neutral-500"}`} />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                    {onOpenMockInterview && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onOpenMockInterview();
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold text-neutral-700 transition hover:bg-neutral-950/5 dark:text-neutral-300 dark:hover:bg-white/5"
+                      >
+                        <Mic className="h-4 w-4 text-neutral-500" />
+                        <span>Mock Interview</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectSection("pricing");
+                        setMenuOpen(false);
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold text-neutral-700 transition hover:bg-neutral-950/5 dark:text-neutral-300 dark:hover:bg-white/5"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Crown className="h-4 w-4 text-[#C68400] dark:text-[#FCBC0C]" />
+                        <span>AI Plan</span>
+                      </span>
+                      {aiPlanLabel && (
+                        <span className="truncate rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-950 dark:bg-amber-500/20 dark:text-[#FCBC0C]">
+                          {aiPlanLabel}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <p className="mb-1.5 px-2.5 text-[10.5px] font-extrabold uppercase tracking-wider text-neutral-400">
+                  Alerts
+                </p>
+                <div className="space-y-0.5">
                   <button
                     type="button"
-                    onClick={handleClearAllThreads}
-                    className="cursor-pointer text-[10px] font-bold text-rose-600 hover:underline"
+                    onClick={() => void handleToggleAutoHunt()}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-semibold text-neutral-700 transition hover:bg-neutral-950/5 dark:text-neutral-300 dark:hover:bg-white/5"
                   >
-                    Clear all
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowChatsDrawer(false)}
-                  className="cursor-pointer text-[10px] font-bold text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-            {displayThreads.length === 0 ? (
-              <p className="mt-2 text-[11px] text-neutral-500">
-                No saved conversations yet. Start chatting and your threads save
-                automatically on this device.
-              </p>
-            ) : (
-              <ul className="mt-2.5 max-h-56 space-y-1.5 overflow-y-auto pr-1">
-                {displayThreads.map((thread) => {
-                  const isActive = thread.id === activeThreadId;
-                  return (
-                    <li
-                      key={thread.id}
-                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] transition ${
-                        isActive
-                          ? "border-[#FCBC0C] bg-amber-50/70 dark:bg-amber-500/10"
-                          : "border-neutral-200/80 bg-[#FAFAF8] hover:border-neutral-300 dark:border-neutral-700/80 dark:bg-neutral-900"
+                    <span className="flex items-center gap-2.5">
+                      <BellRing className={`h-4 w-4 ${autoHuntEnabled ? "text-emerald-600" : "text-neutral-500"}`} />
+                      <span>{autoHuntSaving ? "Saving..." : "Auto-Hunt"}</span>
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                        autoHuntEnabled
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
+                          : "bg-neutral-200/80 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
                       }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => handleLoadThread(thread)}
-                        className="min-w-0 flex-1 cursor-pointer text-left"
-                      >
-                        <p className="truncate font-extrabold text-neutral-950 dark:text-white">
-                          {thread.title}
-                        </p>
-                        <p className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400">
-                          {thread.messages.length} msg
-                          {thread.messages.length === 1 ? "" : "s"} ·{" "}
-                          {formatThreadTime(thread.updatedAt)}
-                        </p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteThread(thread.id)}
-                        aria-label="Delete conversation"
-                        className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        )}
+                      {autoHuntEnabled ? "ON" : "OFF"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowRemindersDrawer(true);
+                      setMenuOpen(false);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-semibold text-neutral-700 transition hover:bg-neutral-950/5 dark:text-neutral-300 dark:hover:bg-white/5"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Bell className="h-4 w-4 text-[#E5A00D]" />
+                      <span>Reminders</span>
+                    </span>
+                    <span className="rounded-full bg-neutral-200/80 px-2 py-0.5 text-[10px] font-extrabold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                      {reminders.length}
+                    </span>
+                  </button>
+                </div>
+              </div>
 
-        {/* Tracked Deadline Reminders Drawer */}
-        {showRemindersDrawer && (
-          <div id="jomvera-ai-reminders" className="mt-3 rounded-2xl border border-amber-200 bg-white p-3.5 shadow-2xs dark:border-neutral-700">
+              <div>
+                <div className="mb-1.5 flex items-center justify-between px-2.5">
+                  <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-neutral-400">
+                    Recents
+                  </p>
+                  {displayThreads.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearAllThreads}
+                      className="cursor-pointer text-[10px] font-bold text-neutral-400 hover:text-rose-600"
+                    >
+                      Clear all
+                    </button>
+                  )}
+                </div>
+                {displayThreads.length === 0 ? (
+                  <p className="px-2.5 py-1 text-xs text-neutral-400">
+                    No conversations yet.
+                  </p>
+                ) : (
+                  <ul className="space-y-0.5">
+                    {displayThreads.map((thread) => {
+                      const isActive = thread.id === activeThreadId;
+                      return (
+                        <li
+                          key={thread.id}
+                          className={`group flex items-center justify-between gap-1 rounded-xl px-2.5 py-2 transition ${
+                            isActive
+                              ? "bg-[#EFECE4] dark:bg-[#2A2925]"
+                              : "hover:bg-neutral-950/5 dark:hover:bg-white/5"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleLoadThread(thread);
+                              setMenuOpen(false);
+                            }}
+                            className="min-w-0 flex-1 cursor-pointer text-left"
+                          >
+                            <p className="truncate text-[13px] font-medium text-neutral-900 dark:text-neutral-100">
+                              {thread.title}
+                            </p>
+                            <p className="text-[10px] text-neutral-400">
+                              {formatThreadTime(thread.updatedAt)}
+                            </p>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteThread(thread.id)}
+                            aria-label="Delete conversation"
+                            className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Optional inline Reminders Panel */}
+      {showRemindersDrawer && (
+        <div className="mx-auto w-full max-w-3xl shrink-0 px-3 sm:px-5">
+          <div
+            id="jomvera-ai-reminders"
+            className="mb-2 rounded-2xl border border-amber-200/90 bg-white p-3.5 shadow-sm dark:border-amber-500/30 dark:bg-[#20201E]"
+          >
             <div className="flex items-center justify-between gap-2">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-neutral-950">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-neutral-950 dark:text-white">
                 <Bell className="h-3.5 w-3.5 text-[#E5A00D]" />
-                <span>Saved Application Deadline Reminders ({reminders.length})</span>
+                <span>Saved Deadline Reminders ({reminders.length})</span>
               </p>
               <button
                 type="button"
                 onClick={() => setShowRemindersDrawer(false)}
-                className="cursor-pointer text-[10px] font-bold text-neutral-500 hover:text-neutral-950"
+                className="cursor-pointer text-[11px] font-bold text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
               >
                 Close
               </button>
             </div>
             {reminders.length === 0 ? (
-              <p className="mt-2 text-[11px] text-neutral-500">
-                No deadline reminders set yet. Generate matches below and click
-                the bell icon on any scholarship or grant to track its deadline.
+              <p className="mt-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+                No deadline reminders set yet. Tap the bell on any matched scholarship to track it.
               </p>
             ) : (
-              <ul className="mt-2.5 space-y-2">
+              <ul className="mt-2.5 max-h-48 space-y-2 overflow-y-auto pr-1">
                 {reminders.map((rem) => (
                   <li
                     key={rem.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/80 bg-[#FAFAF8] px-3 py-2 text-[11px]"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/80 bg-[#FAF9F5] px-3 py-2 text-[11px] dark:border-neutral-700 dark:bg-[#171716]"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-extrabold text-neutral-950">
+                      <p className="truncate font-extrabold text-neutral-950 dark:text-white">
                         {rem.title}
                       </p>
-                      <p className="font-semibold text-[#A36D00]">
+                      <p className="font-semibold text-[#A36D00] dark:text-[#FCBC0C]">
                         {rem.deadline}
                       </p>
                     </div>
@@ -2161,7 +2305,7 @@ export default function JomveraAiOpportunityPanel({
                           href={rem.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="rounded-full border border-[#FCBC0C] bg-white px-2.5 py-1 text-[10px] font-extrabold text-neutral-900"
+                          className="rounded-full border border-[#FCBC0C] bg-white px-2.5 py-1 text-[10px] font-extrabold text-neutral-900 dark:bg-neutral-900 dark:text-[#FCBC0C]"
                         >
                           Official Site
                         </a>
@@ -2175,7 +2319,7 @@ export default function JomveraAiOpportunityPanel({
                             deadline: rem.deadline,
                           })
                         }
-                        className="cursor-pointer rounded-full bg-neutral-200 px-2.5 py-1 text-[10px] font-bold text-neutral-700 hover:bg-rose-100 hover:text-rose-700"
+                        className="cursor-pointer rounded-full bg-neutral-200 px-2.5 py-1 text-[10px] font-bold text-neutral-700 hover:bg-rose-100 hover:text-rose-700 dark:bg-neutral-800 dark:text-neutral-300"
                       >
                         Remove
                       </button>
@@ -2185,22 +2329,19 @@ export default function JomveraAiOpportunityPanel({
               </ul>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Inbox-Style Chat Thread */}
-      <div className="flex flex-1 flex-col bg-[#F5F5F7] dark:bg-[#0D0D12]">
+      {/* Claude-Style Airy Scrollable Chat Canvas */}
+      <div className="flex min-h-0 flex-1 flex-col">
         <div
           ref={chatThreadRef}
-          className="max-h-[680px] min-h-[420px] flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
+          className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-2 sm:px-6"
         >
-          <div className="mx-auto w-fit rounded-full bg-white px-3.5 py-1 text-[10px] font-bold text-neutral-500 shadow-2xs dark:bg-[#1b1b20] dark:text-neutral-400">
-            Today
-          </div>
-
-          {messages.length === 0 && !assistantLoading ? (
-            <div className="mx-auto flex min-h-[320px] max-w-2xl flex-col items-center justify-center space-y-4 py-12 text-center">
-              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-amber-200 bg-neutral-950 p-2 shadow-sm">
+          <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col">
+          {messages.length === 0 && !assistantLoading && !matches ? (
+            <div className="my-auto flex flex-col items-center justify-center space-y-5 px-2 py-12 text-center">
+              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-neutral-950 p-2.5 shadow-sm ring-1 ring-amber-400/25 dark:bg-[#23221E]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/icon.svg"
@@ -2209,34 +2350,29 @@ export default function JomveraAiOpportunityPanel({
                 />
               </div>
 
-              <h1 className="text-2xl font-black tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
+              <h1 className="max-w-lg text-[28px] font-semibold leading-[1.2] tracking-[-0.025em] text-neutral-900 sm:text-[36px] dark:text-[#F4F3EE]">
                 Hello{" "}
-                <span className="text-[#C68400] dark:text-[#FCBC0C]">
+                <span className="font-bold text-[#B87D00] dark:text-[#FCBC0C]">
                   {greetingName}
                 </span>
                 , What&apos;s up today?
               </h1>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-6 py-4">
               {messages.map((msg) => {
                 if (msg.role === "user") {
                   return (
                     <div key={msg.id} className="flex flex-col items-end">
-                      <div className="max-w-[85%] rounded-[22px] rounded-br-md bg-neutral-950 px-4 py-2.5 text-[13px] font-medium leading-relaxed text-white shadow-xs sm:max-w-[75%] sm:text-[14px] dark:bg-[#FCBC0C] dark:text-neutral-950">
+                      <div className="max-w-[86%] rounded-[22px] rounded-br-md bg-[#EFECE4] px-4 py-2.5 text-[14.5px] font-medium leading-[1.55] text-neutral-950 sm:max-w-[76%] dark:bg-[#2A2925] dark:text-[#F4F3EE]">
                         {msg.attachmentLabel && (
-                          <div className="mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold dark:bg-black/15">
+                          <div className="mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-neutral-950/8 px-2.5 py-1 text-[11px] font-semibold dark:bg-white/10">
                             <Paperclip className="h-3 w-3 shrink-0" />
                             <span className="truncate">{msg.attachmentLabel}</span>
                           </div>
                         )}
-                        <p>{msg.text}</p>
+                        <p className="whitespace-pre-wrap">{msg.text}</p>
                       </div>
-                      {msg.timestamp && (
-                        <span className="mr-1 mt-1 text-[10px] font-semibold text-neutral-400">
-                          {msg.timestamp}
-                        </span>
-                      )}
                     </div>
                   );
                 }
@@ -2247,18 +2383,29 @@ export default function JomveraAiOpportunityPanel({
                 const showDirectHeading =
                   hasHeading || (!answer?.reply && Boolean(msg.text));
                 return (
-                  <div key={msg.id} className="flex items-start gap-2">
-                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-200 bg-neutral-950 p-1">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src="/icon.svg"
-                        alt="Jomvera AI"
-                        className="h-full w-full object-contain"
-                      />
+                  <div key={msg.id} className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 p-1">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src="/icon.svg"
+                          alt="Jomvera AI"
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                      <span className="text-[11.5px] font-bold text-neutral-600 dark:text-neutral-400">
+                        Jomvera AI
+                      </span>
+                      {msg.timestamp && (
+                        <span className="text-[10.5px] text-neutral-400">
+                          {msg.timestamp}
+                        </span>
+                      )}
                     </div>
-                    <div className="min-w-0 max-w-[90%] flex-1 sm:max-w-[82%]">
-                      <div className="overflow-hidden rounded-[22px] rounded-tl-md bg-white shadow-xs dark:bg-[#1b1b20]">
+                    <div className="min-w-0">
+                      <div className="overflow-hidden rounded-2xl">
                       {answer?.opportunityVisual && (
+                        <div className="mb-3 overflow-hidden rounded-2xl border border-neutral-200/80 dark:border-neutral-800">
                         <OpportunityAnswerBanner
                           visual={answer.opportunityVisual}
                           title={answer.opportunityTitle}
@@ -2266,31 +2413,38 @@ export default function JomveraAiOpportunityPanel({
                           reward={answer.opportunityReward}
                           fallbackHeading={answer.heading}
                         />
+                        </div>
                       )}
-                      <div className="p-3.5 sm:p-4">
+                      <div className="py-0.5 text-[15px] leading-[1.65] text-neutral-900 dark:text-[#ECEBE4]">
                         {answer?.reply && (
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <FormattedAiMessage
-                                content={answer.reply}
-                                disabled={assistantLoading}
-                                onSubmitQuiz={(quizAnswers) =>
-                                  void askJomveraAi(quizAnswers)
-                                }
-                              />
+                          <div className="min-w-0">
+                            <FormattedAiMessage
+                              content={answer.reply}
+                              disabled={assistantLoading}
+                              onSubmitQuiz={(quizAnswers) =>
+                                void askJomveraAi(quizAnswers)
+                              }
+                            />
+                            <div className="mt-2 flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                aria-label="Copy reply"
+                                onClick={() => void handleCopyAssistantAnswer(msg)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium text-neutral-500 transition hover:bg-neutral-950/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white"
+                              >
+                                {copiedMessageId === msg.id ? (
+                                  <>
+                                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                    <span>Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3.5 w-3.5" />
+                                    <span>Copy</span>
+                                  </>
+                                )}
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              aria-label="Copy reply"
-                              onClick={() => void handleCopyAssistantAnswer(msg)}
-                              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2 py-1 text-[10px] font-bold text-neutral-600 hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
-                            >
-                              {copiedMessageId === msg.id ? (
-                                <Check className="h-3 w-3 text-emerald-600" />
-                              ) : (
-                                <Copy className="h-3 w-3" />
-                              )}
-                            </button>
                           </div>
                         )}
                         {showDirectHeading && (
@@ -2922,128 +3076,48 @@ export default function JomveraAiOpportunityPanel({
                         )}
                       </div>
                       </div>
-                      {msg.timestamp && (
-                        <span className="ml-1 mt-1 block text-[10px] font-semibold text-neutral-400">
-                          {msg.timestamp}
-                        </span>
-                      )}
                     </div>
                   </div>
                 );
               })}
 
               {assistantLoading && (
-                <div className="flex items-start gap-2">
-                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-200 bg-neutral-950 p-1">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/icon.svg"
-                      alt="Jomvera AI"
-                      className="h-full w-full object-contain"
-                    />
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 p-1">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/icon.svg"
+                        alt="Jomvera AI"
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                    <span className="text-[11.5px] font-bold text-neutral-600 dark:text-neutral-400">
+                      Jomvera AI
+                    </span>
                   </div>
                   {streamingText ? (
-                    <div className="min-w-0 max-w-[90%] flex-1 rounded-[22px] rounded-tl-md bg-white p-3.5 shadow-xs sm:max-w-[82%] sm:p-4 dark:bg-[#1b1b20]">
+                    <div className="min-w-0 py-0.5 text-[15px] leading-[1.65] text-neutral-900 dark:text-[#ECEBE4]">
                       <FormattedAiMessage content={streamingText} streaming />
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 rounded-[22px] rounded-tl-md bg-white px-4 py-3 text-xs font-bold text-neutral-600 shadow-xs dark:bg-[#1b1b20] dark:text-neutral-300">
+                    <div className="inline-flex items-center gap-2.5 py-1 text-[13px] font-medium text-neutral-500 dark:text-neutral-400">
                       <span className="inline-flex items-center gap-1">
                         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D]" />
                         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D] [animation-delay:120ms]" />
                         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E5A00D] [animation-delay:240ms]" />
                       </span>
-                      <span>{streamStep || "Jomvera AI is typing..."}</span>
+                      <span>{streamStep || "Thinking..."}</span>
                     </div>
                   )}
                 </div>
               )}
             </div>
           )}
-        </div>
 
-        {/* Inbox-Style Bottom Message Composer */}
-        <div className="border-t border-neutral-200/80 bg-white/95 px-3 py-2.5 backdrop-blur-xl sm:px-5 sm:py-3 dark:border-neutral-800 dark:bg-[#141418]/95">
-          {assistantError && (
-            <p
-              role="alert"
-              className="mb-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
-            >
-              {assistantError}
-            </p>
-          )}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void askJomveraAi();
-            }}
-            className="flex items-center gap-2"
-          >
-            <input
-              id="jomvera-ai-file-input"
-              ref={docInputRef}
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,application/pdf,image/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void handleReviewUploadedFile(file);
-              }}
-            />
-            <button
-              type="button"
-              disabled={assistantLoading}
-              onClick={handleOpenFilePicker}
-              aria-label="Upload PDF, image, or document for Jomvera AI"
-              title="Upload file"
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-[#F5F5F7] text-neutral-800 transition hover:border-[#FCBC0C] hover:bg-amber-50 hover:text-neutral-950 disabled:opacity-50 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
-            >
-              <Plus className="h-5 w-5" />
-            </button>
-            <input
-              id="jomvera-ai-question-input"
-              type="text"
-              value={assistantQuestion}
-              onChange={(e) => setAssistantQuestion(e.target.value)}
-              placeholder={voiceListening ? "Listening... speak now" : "Message Jomvera AI..."}
-              className="min-w-0 flex-1 rounded-full border border-neutral-200 bg-[#F5F5F7] px-4 py-2.5 text-[13.5px] font-medium text-neutral-950 outline-none transition placeholder:text-neutral-500 focus:border-[#FCBC0C] focus:bg-white dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-white dark:placeholder:text-neutral-400"
-            />
-            <button
-              type="button"
-              onClick={handleToggleVoice}
-              aria-label={voiceListening ? "Stop voice input" : "Speak to Jomvera AI"}
-              title={voiceListening ? "Stop listening" : "Voice message"}
-              className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border transition ${
-                voiceListening
-                  ? "animate-pulse border-rose-400 bg-rose-500 text-white"
-                  : "border-neutral-200 bg-[#F5F5F7] text-neutral-700 hover:border-[#FCBC0C] hover:text-neutral-950 dark:border-neutral-700 dark:bg-[#1b1b20] dark:text-neutral-200"
-              }`}
-            >
-              {voiceListening ? (
-                <MicOff className="h-4 w-4" />
-              ) : (
-                <Mic className="h-4 w-4" />
-              )}
-            </button>
-            <button
-              type="submit"
-              disabled={assistantLoading || !assistantQuestion.trim()}
-              aria-label="Send message to Jomvera AI"
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[#FCBC0C] shadow-xs transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#FCBC0C] dark:text-neutral-950 dark:hover:bg-[#e5aa06]"
-            >
-              {assistantLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
-            </button>
-          </form>
-        </div>
-      </div>
-
-      {/* AI Matching Results (clean list without summary metrics or filter pills) */}
-      {matches && meta && (
-        <div className="border-t border-neutral-200/80 bg-[#FAFAF8]/60 p-4 sm:p-6 space-y-4 dark:border-neutral-800">
+          {/* AI Matching Results inside scrollable canvas so composer stays pinned */}
+          {matches && meta && (
+            <div className="mt-6 border-t border-neutral-200/80 pt-5 space-y-4 dark:border-neutral-800">
           {/* Match Cards */}
           {filteredMatches.length === 0 ? (
             <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center text-xs font-semibold text-neutral-500">
@@ -3420,8 +3494,132 @@ export default function JomveraAiOpportunityPanel({
               })}
             </div>
           )}
+            </div>
+          )}
+          </div>
         </div>
-      )}
+
+        {/* Claude Mobile Floating Rounded Composer Card */}
+        <div className="shrink-0 bg-gradient-to-t from-[#FAF9F5] via-[#FAF9F5]/95 to-transparent px-3 pb-[92px] pt-2 sm:px-5 lg:pb-5 dark:from-[#141413] dark:via-[#141413]/95">
+          <div className="mx-auto w-full max-w-3xl">
+            {assistantError && (
+              <p
+                role="alert"
+                className="mb-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+              >
+                {assistantError}
+              </p>
+            )}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void askJomveraAi();
+              }}
+              className="rounded-[26px] border border-neutral-200/90 bg-white px-3.5 pb-2.5 pt-3 shadow-[0_6px_28px_rgba(20,20,19,0.06)] transition focus-within:border-neutral-300 focus-within:shadow-[0_10px_36px_rgba(20,20,19,0.09)] dark:border-neutral-800 dark:bg-[#20201E] dark:focus-within:border-neutral-700"
+            >
+              <input
+                id="jomvera-ai-file-input"
+                ref={docInputRef}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,application/pdf,image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleReviewUploadedFile(file);
+                }}
+              />
+              <textarea
+                id="jomvera-ai-question-input"
+                ref={textareaRef}
+                rows={1}
+                value={assistantQuestion}
+                onChange={(e) => setAssistantQuestion(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (!assistantLoading && assistantQuestion.trim()) {
+                      void askJomveraAi();
+                    }
+                  }
+                }}
+                placeholder={
+                  voiceListening
+                    ? "Listening... speak now"
+                    : "How can I help you today?"
+                }
+                className="max-h-36 min-h-[28px] w-full resize-none bg-transparent px-1 text-[15px] font-normal leading-relaxed text-neutral-950 outline-none placeholder:text-neutral-400 dark:text-[#F4F3EE] dark:placeholder:text-neutral-500"
+              />
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={assistantLoading}
+                    onClick={handleOpenFilePicker}
+                    aria-label="Upload PDF, image, or document for Jomvera AI"
+                    title="Upload file"
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200/90 bg-[#FAF9F5] text-neutral-700 transition hover:border-[#FCBC0C] hover:bg-amber-50 hover:text-neutral-950 disabled:opacity-50 dark:border-neutral-700 dark:bg-[#2A2925] dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
+                  >
+                    <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                  </button>
+                  {onOpenMockInterview && (
+                    <button
+                      type="button"
+                      onClick={onOpenMockInterview}
+                      className="hidden cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950 sm:inline-flex dark:text-neutral-300 dark:hover:bg-white/10"
+                    >
+                      <Mic className="h-3.5 w-3.5 text-[#C68400] dark:text-[#FCBC0C]" />
+                      <span>Mock Interview</span>
+                    </button>
+                  )}
+                  {reminders.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowRemindersDrawer((prev) => !prev)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 transition hover:bg-amber-100 dark:bg-amber-500/15 dark:text-[#FCBC0C]"
+                    >
+                      <Bell className="h-3 w-3" />
+                      <span>{reminders.length}</span>
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleToggleVoice}
+                    aria-label={
+                      voiceListening ? "Stop voice input" : "Speak to Jomvera AI"
+                    }
+                    title={voiceListening ? "Stop listening" : "Voice message"}
+                    className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition ${
+                      voiceListening
+                        ? "animate-pulse bg-rose-500 text-white"
+                        : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/10"
+                    }`}
+                  >
+                    {voiceListening ? (
+                      <MicOff className="h-[18px] w-[18px]" />
+                    ) : (
+                      <Mic className="h-[18px] w-[18px]" />
+                    )}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={assistantLoading || !assistantQuestion.trim()}
+                    aria-label="Send message to Jomvera AI"
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[#FCBC0C] shadow-xs transition hover:bg-neutral-800 active:scale-95 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 dark:bg-[#FCBC0C] dark:text-neutral-950 dark:hover:bg-[#e5aa06] dark:disabled:bg-neutral-800 dark:disabled:text-neutral-500"
+                  >
+                    {assistantLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.5} />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
 
       {shareToast && (
         <div

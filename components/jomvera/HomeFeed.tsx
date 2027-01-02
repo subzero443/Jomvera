@@ -1513,7 +1513,7 @@ export default function HomeFeedPage() {
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] font-semibold text-neutral-500">
           <span>
-            Peer wins, verified calls &amp; study tips from the Jomvera community.
+            Peer wins, verified calls &amp; study tips on Jomvera Connect.
           </span>
           <Link
             href="/opportunities"

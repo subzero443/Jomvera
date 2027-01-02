@@ -92,7 +92,7 @@ export default function NewFeatureShareProfilePopup() {
         aria-modal="true"
         aria-labelledby="jomvera-ai-plan-popup-title"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-[24px] border border-neutral-200 bg-[#FAFAF8] shadow-2xl sm:rounded-3xl dark:border-neutral-800 dark:bg-[#0d0d12]"
+        className="max-h-[92dvh] w-full max-w-5xl overflow-y-auto rounded-[24px] border border-neutral-200 bg-[#FAFAF8] shadow-2xl sm:rounded-3xl dark:border-neutral-800 dark:bg-[#0d0d12]"
       >
         <div className="h-1.5 w-full bg-gradient-to-r from-[#FEF08A] via-[#FCBC0C] to-[#E5A00D]" />
 
@@ -134,11 +134,12 @@ export default function NewFeatureShareProfilePopup() {
             </button>
           </div>
 
-          {/* Live Signed-In AI Plan Cards */}
+          {/* Live Signed-In AI Plan Cards (Horizontal Swipeable) */}
           <JomveraAiPricingCards
             mode="account"
             callbackPath="/opportunities"
             compactHeader
+            layout="carousel"
           />
 
           <div className="mt-4 flex flex-col gap-2 border-t border-neutral-200/80 pt-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800">

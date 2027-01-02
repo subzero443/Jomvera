@@ -269,7 +269,7 @@ function buildTailoredAnswer(
 
   // Friendly natural conversational fallback — never dump eligibility bullets on unrelated chat
   return {
-    reply: `I'm having a quick connection hiccup reaching my AI brain right now — try sending **"${question.slice(0, 80)}"** again in a moment! In the meantime, you can also browse live awards in the **Verified Matches** tab or ask me to check a scholarship.`,
+    reply: `I'm having a quick connection hiccup right now — try sending **"${question.slice(0, 80)}"** again in a moment! You can ask me anything about everyday tasks (writing, studying, coding, planning, ideas) or verified scholarships and careers.`,
     heading: "",
     bullets: [],
     tip: "",

@@ -9,7 +9,7 @@ import { performClientLogout } from "@/lib/auth/client-logout";
 import { AccountEntrySplash } from "@/components/jomvera/JomveraAnimatedSplash";
 import {
   Home,
-  Users,
+  Handshake,
   MessageCircle,
   User,
   Settings,
@@ -371,7 +371,7 @@ function AppShellInner({
   const subscriptionsHref = userHref("subscriptions");
   const settingsHref = userHref("settings");
 
-  // Primary platform navigation: Opportunities (default), Community, Inbox, Profile
+  // Primary platform navigation: Opportunities (default), Connect, Inbox, Profile
   const primaryNav = [
     {
       label: "Opportunities",
@@ -379,7 +379,7 @@ function AppShellInner({
       href: opportunitiesHref,
       icon: Home,
     },
-    { label: "Community", section: "home", href: homeHref, icon: Users },
+    { label: "Connect", section: "home", href: homeHref, icon: Handshake },
     {
       label: "Inbox",
       section: "messages",
@@ -458,7 +458,8 @@ function AppShellInner({
   return (
     <div className="min-h-screen bg-[#FAFAF8] text-neutral-950">
       <AccountEntrySplash />
-      {/* Mobile Top Header */}
+      {/* Mobile Top Header (hidden on Home AI page so it renders a single Claude-style chat bar) */}
+      {!isOpportunitiesPage && (
       <header className="sticky top-0 z-30 relative flex min-h-[54px] items-center justify-between gap-2 border-b border-neutral-200 bg-white/95 px-3 py-2 backdrop-blur-md sm:px-4 lg:hidden">
         <div className="flex min-w-9 items-center gap-2">
           {showBackButton && <BackButton onClick={handleBack} />}
@@ -504,6 +505,7 @@ function AppShellInner({
           )}
         </div>
       </header>
+      )}
 
       <div className="mx-auto grid max-w-7xl grid-cols-1 md:grid-cols-12">
         {/* Desktop Left Navigation Rail */}
@@ -627,7 +629,9 @@ function AppShellInner({
 
         {/* Main Center Feed / Page Content */}
         <main
-          className={`min-h-screen pb-24 lg:pb-10 ${
+          className={`min-h-screen ${
+            isOpportunitiesPage ? "pb-0" : "pb-24 lg:pb-10"
+          } ${
             rightRail
               ? "md:col-span-8 lg:col-span-6"
               : "md:col-span-12 lg:col-span-9"

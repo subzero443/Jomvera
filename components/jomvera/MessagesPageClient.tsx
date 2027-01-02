@@ -1220,9 +1220,9 @@ function MessagesContent() {
                         {
                           icon: Flame,
                           title: "Jomvera AI & A4 SOP Grader",
-                          desc: "Grade your A4 SOP, draft CVs & essays from your real profile, check scam links, and share wins or study tips in Community.",
+                          desc: "Grade your A4 SOP, draft CVs & essays from your real profile, check scam links, and share wins or study tips in Connect.",
                           href: userScopedHref("home"),
-                          cta: "Open Community",
+                          cta: "Open Connect",
                         },
                         {
                           icon: Store,

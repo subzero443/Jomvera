@@ -178,7 +178,7 @@ export default function PrivacyPolicyPage() {
                 reminders, Auto-Hunt alerts, and live partner status updates are
                 delivered via in-app notifications (and optional browser push
                 alerts if you enable them). Short MP4 videos uploaded to
-                Community expire automatically after your selected window (24
+                Connect expire automatically after your selected window (24
                 hours, 3 days, 5 days, or 7 days) and are permanently deleted
                 from storage.
               </p>

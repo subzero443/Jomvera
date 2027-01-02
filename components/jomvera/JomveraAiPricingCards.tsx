@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,6 +15,8 @@ import type { UserAiPlanStatus } from "@/lib/ai/entitlements";
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Crown,
   Flame,
   Loader2,
@@ -28,7 +30,19 @@ interface JomveraAiPricingCardsProps {
   mode?: "public" | "account";
   callbackPath?: string;
   compactHeader?: boolean;
+  layout?: "grid" | "carousel";
   onStatusLoaded?: (status: UserAiPlanStatus | null) => void;
+}
+
+function renderPlanFeature(item: string) {
+  const match = item.match(/^(Everyday AI|Scholarships):\s*(.+)$/i);
+  if (!match) return <span>{item}</span>;
+  const [, label, rest] = match;
+  return (
+    <span>
+      <strong className="font-extrabold">{label}:</strong> {rest}
+    </span>
+  );
 }
 
 function UsageBar({
@@ -76,6 +90,7 @@ export default function JomveraAiPricingCards({
   mode = "public",
   callbackPath = "/pricing",
   compactHeader = false,
+  layout = "grid",
   onStatusLoaded,
 }: JomveraAiPricingCardsProps) {
   const router = useRouter();
@@ -90,6 +105,44 @@ export default function JomveraAiPricingCards({
     type: "success" | "error";
     text: string;
   } | null>(null);
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const carouselPlanIds: readonly AiPlanId[] = [
+    ...AI_TIER_CARD_ORDER,
+    "AI_SPRINT_7D",
+  ];
+
+  const scrollToSlide = useCallback((index: number) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    const clamped = Math.max(0, Math.min(carouselPlanIds.length - 1, index));
+    const targetCard = el.children[clamped] as HTMLElement | undefined;
+    if (targetCard) {
+      el.scrollTo({
+        left: Math.max(0, targetCard.offsetLeft - el.offsetLeft - 8),
+        behavior: "smooth",
+      });
+    }
+    setActiveSlideIndex(clamped);
+  }, [carouselPlanIds.length]);
+
+  const handleCarouselScroll = useCallback(() => {
+    const el = carouselRef.current;
+    if (!el) return;
+    const center = el.scrollLeft + el.clientWidth / 2;
+    let closest = 0;
+    let minDist = Number.POSITIVE_INFINITY;
+    Array.from(el.children).forEach((child, idx) => {
+      const node = child as HTMLElement;
+      const cardCenter = node.offsetLeft - el.offsetLeft + node.offsetWidth / 2;
+      const dist = Math.abs(cardCenter - center);
+      if (dist < minDist) {
+        minDist = dist;
+        closest = idx;
+      }
+    });
+    setActiveSlideIndex(closest);
+  }, []);
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -270,19 +323,17 @@ export default function JomveraAiPricingCards({
                 : "text-2xl sm:text-4xl lg:text-[42px] lg:leading-[1.12]"
             }`}
           >
-            Free to discover &amp; live-track.{" "}
+            Everyday AI &amp; verified scholarships.{" "}
             <span className="text-[#C98E00] dark:text-[#FCBC0C]">
-              Upgrade for AI power tools.
+              Built for anyone.
             </span>
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-400">
-            Verified scholarships and live provider updates (Submitted →
-            Shortlisted → Awarded) stay{" "}
+            Use Jomvera AI daily for studying, writing, coding, and planning — plus{" "}
             <strong className="font-extrabold text-neutral-950 dark:text-white">
-              100% free forever
-            </strong>
-            . Optional AI plans unlock more SOP grades, A4 exports, and Vault
-            space.
+              100% free
+            </strong>{" "}
+            verified scholarship discovery and live provider updates.
           </p>
         </div>
 
@@ -405,6 +456,266 @@ export default function JomveraAiPricingCards({
         </div>
       )}
 
+      {/* Plan Cards: Horizontal Swipe Carousel (for popup) or Responsive Grid */}
+      {layout === "carousel" ? (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <p className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
+              Swipe left or right to compare all {carouselPlanIds.length} plans →
+            </p>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Previous plan"
+                disabled={activeSlideIndex <= 0}
+                onClick={() => scrollToSlide(activeSlideIndex - 1)}
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-800 transition hover:border-[#FCBC0C] disabled:cursor-not-allowed disabled:opacity-40 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next plan"
+                disabled={activeSlideIndex >= carouselPlanIds.length - 1}
+                onClick={() => scrollToSlide(activeSlideIndex + 1)}
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-800 transition hover:border-[#FCBC0C] disabled:cursor-not-allowed disabled:opacity-40 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={carouselRef}
+            onScroll={handleCarouselScroll}
+            className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {carouselPlanIds.map((planId) => {
+              const plan = AI_PLANS[planId];
+              const isFree = planId === "AI_FREE";
+              const isPremium = planId === "AI_PREMIUM";
+              const isBasic = planId === "AI_BASIC";
+              const isSprint = planId === "AI_SPRINT_7D";
+              const isCurrent = authenticated && activePlanId === planId;
+              const priceNgn = isFree
+                ? 0
+                : isSprint
+                  ? plan.oneTimePriceNgn ?? 1000
+                  : cycle === "yearly" && plan.yearlyPriceNgn
+                    ? plan.yearlyPriceNgn
+                    : plan.monthlyPriceNgn;
+              const priceSuffix = isFree
+                ? "/month"
+                : isSprint
+                  ? " once"
+                  : cycle === "yearly"
+                    ? "/year"
+                    : "/month";
+              const monthlyEq =
+                !isFree && !isSprint && cycle === "yearly" && plan.yearlyPriceNgn
+                  ? Math.round(plan.yearlyPriceNgn / 12)
+                  : null;
+
+              return (
+                <article
+                  key={plan.id}
+                  className={`relative flex w-[84%] max-w-[330px] shrink-0 snap-center flex-col rounded-3xl border p-4 transition sm:w-[320px] sm:p-5 ${
+                    isPremium
+                      ? "border-[#E5A00D] bg-neutral-950 text-white shadow-[0_18px_40px_-18px_rgba(252,188,12,0.45)]"
+                      : isBasic
+                        ? "border-amber-300 bg-amber-50/40 text-neutral-950 dark:border-amber-500/40 dark:bg-[#141418] dark:text-white"
+                        : isSprint
+                          ? "border-amber-300/90 bg-gradient-to-b from-[#FFFBEA] to-white text-neutral-950 dark:border-amber-500/35 dark:from-[#1b170e] dark:to-[#141418] dark:text-white"
+                          : "border-neutral-200 bg-white text-neutral-950 dark:border-neutral-800 dark:bg-[#141418] dark:text-white"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-1.5 text-base font-black tracking-tight">
+                      {isSprint && <Zap className="h-4 w-4 text-[#C98E00]" />}
+                      <span>{plan.shortName}</span>
+                    </h3>
+                    {isCurrent ? (
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                          isPremium
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : "bg-emerald-100 text-emerald-800"
+                        }`}
+                      >
+                        Active Plan ✓
+                      </span>
+                    ) : plan.badge ? (
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                          isPremium
+                            ? "bg-[#FCBC0C] text-neutral-950"
+                            : "bg-[#FEF08A] text-neutral-950"
+                        }`}
+                      >
+                        {plan.badge}
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[10px] font-extrabold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                        Always Free
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-3.5">
+                    <div className="flex flex-wrap items-baseline gap-1.5">
+                      <span className="text-3xl font-black tracking-tight">
+                        {formatNgn(priceNgn)}
+                      </span>
+                      <span
+                        className={`text-xs font-bold ${
+                          isPremium
+                            ? "text-neutral-400"
+                            : "text-neutral-500 dark:text-neutral-400"
+                        }`}
+                      >
+                        {priceSuffix}
+                      </span>
+                    </div>
+                    <p
+                      className={`mt-1 text-[11px] font-bold ${
+                        isPremium
+                          ? "text-[#FCBC0C]"
+                          : "text-[#9A6700] dark:text-[#FCBC0C]"
+                      }`}
+                    >
+                      {isFree
+                        ? "$0 · No card required"
+                        : isSprint
+                          ? "7 full days · Zero auto-renewal"
+                          : monthlyEq
+                            ? `${formatNgn(monthlyEq)}/mo billed yearly`
+                            : `${plan.usdHint} · Paid securely via Paystack`}
+                    </p>
+                  </div>
+
+                  <p
+                    className={`mt-2 text-xs leading-relaxed ${
+                      isPremium
+                        ? "text-neutral-300"
+                        : "text-neutral-600 dark:text-neutral-400"
+                    }`}
+                  >
+                    {plan.tagline}
+                  </p>
+
+                  <ul
+                    className={`mt-4 flex-1 space-y-2 border-t pt-3.5 text-[11.5px] leading-snug ${
+                      isPremium
+                        ? "border-neutral-800 text-neutral-200"
+                        : "border-neutral-200/80 text-neutral-700 dark:border-neutral-800 dark:text-neutral-300"
+                    }`}
+                  >
+                    {plan.highlights.map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <CheckCircle2
+                          className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                            isPremium
+                              ? "text-[#FCBC0C]"
+                              : isBasic || isSprint
+                                ? "text-[#C98E00]"
+                                : "text-emerald-600"
+                          }`}
+                        />
+                        {renderPlanFeature(item)}
+                      </li>
+                    ))}
+                    {plan.lockedHighlights?.map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-2 text-neutral-400 dark:text-neutral-500"
+                      >
+                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-5">
+                    {isFree ? (
+                      <Link
+                        href={authenticated ? "/opportunities" : "/register?next=/opportunities"}
+                        className="jv-btn jv-btn-secondary w-full"
+                      >
+                        <span>
+                          {authenticated
+                            ? isCurrent
+                              ? "Open Jomvera AI"
+                              : "Explore Free Tier"
+                            : "Start Free Account"}
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={loadingStatus || checkoutPlan !== "" || isCurrent}
+                        onClick={() =>
+                          void handleCheckout(
+                            plan.id as PaidAiPlanId,
+                            isSprint ? "one_time" : cycle
+                          )
+                        }
+                        className={`jv-btn w-full ${
+                          isPremium ? "jv-btn-gold" : "jv-btn-primary"
+                        }`}
+                      >
+                        {checkoutPlan === plan.id ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <span>Opening Paystack…</span>
+                          </>
+                        ) : isCurrent ? (
+                          <span>Current Active Plan ✓</span>
+                        ) : (
+                          <>
+                            <span>
+                              {isSprint
+                                ? `Buy 7-Day Pass · ${formatNgn(priceNgn)}`
+                                : authenticated
+                                  ? `Upgrade to ${plan.shortName} · ${formatNgn(priceNgn)}`
+                                  : `Get ${plan.shortName} · ${formatNgn(priceNgn)}`}
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Clickable Swipe Indicator Dots */}
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {carouselPlanIds.map((planId, idx) => {
+              const plan = AI_PLANS[planId];
+              const isActive = idx === activeSlideIndex;
+              return (
+                <button
+                  key={planId}
+                  type="button"
+                  onClick={() => scrollToSlide(idx)}
+                  aria-label={`View ${plan.shortName} plan`}
+                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-extrabold transition ${
+                    isActive
+                      ? "bg-neutral-950 text-[#FCBC0C] dark:bg-[#FCBC0C] dark:text-neutral-950"
+                      : "bg-neutral-200/80 text-neutral-600 hover:bg-neutral-300 dark:bg-neutral-800 dark:text-neutral-400"
+                  }`}
+                >
+                  {plan.shortName}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+      <>
       {/* Main 3-Column Tier Grid */}
       <div className="grid gap-4 lg:grid-cols-3">
         {AI_TIER_CARD_ORDER.map((planId) => {
@@ -533,7 +844,7 @@ export default function JomveraAiPricingCards({
                             : "text-emerald-600"
                       }`}
                     />
-                    <span>{item}</span>
+                    {renderPlanFeature(item)}
                   </li>
                 ))}
                 {plan.lockedHighlights?.map((item) => (
@@ -652,6 +963,8 @@ export default function JomveraAiPricingCards({
           )}
         </button>
       </div>
+      </>
+      )}
 
       {/* Billing Email Fallback for Signed-In Accounts Without Email */}
       {authenticated && mode === "account" && !billingEmail && (
@@ -671,8 +984,8 @@ export default function JomveraAiPricingCards({
 
       {/* Trust Note */}
       <p className="text-center text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-        Secured by Paystack · Cancel anytime · Verified scholarship links &amp;
-        live tracking remain free for every student.
+        Secured by Paystack · Cancel anytime · Everyday AI chat &amp; verified
+        scholarship tracking included for everyone.
       </p>
     </section>
   );

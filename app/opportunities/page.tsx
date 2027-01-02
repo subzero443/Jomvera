@@ -23,6 +23,7 @@ import {
   UserCircle2,
   Crown,
   Mic,
+  ArrowLeft,
 } from "lucide-react";
 
 type AiDashboardTab =
@@ -128,111 +129,126 @@ export default function OpportunitiesPage() {
     { id: "pricing", label: "AI Plan", icon: Crown },
   ];
 
+  const aiPlanLabel = aiPlanStatus
+    ? aiPlanStatus.isPaid
+      ? `${aiPlanStatus.shortName} Active`
+      : `Free · ${Math.max(0, aiPlanStatus.limits.sopGradesPerMonth - aiPlanStatus.usage.sopGradesMonth)}/${aiPlanStatus.limits.sopGradesPerMonth} SOP`
+    : "From ₦0";
+
   return (
     <AppShell currentUsername={settings.currentUsername}>
-      <div className="mx-auto w-full max-w-6xl overflow-x-clip px-3 py-4 sm:px-6 sm:py-6 space-y-4 sm:space-y-5">
-        {/* Header */}
-        <div className="flex flex-col gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 dark:border-neutral-800">
-          <div className="min-w-0">
-            <h1 className="text-xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
-              Opportunities &amp; Jomvera AI
-            </h1>
-            <p className="mt-1 text-xs text-neutral-500 sm:text-sm dark:text-neutral-400">
-              Verified scholarships, eligibility checks, document vault, application tracking &amp; Jomvera AI.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setMockInterviewOpen(true)}
-              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-black text-[#FCBC0C] transition hover:bg-neutral-800"
-            >
-              <Mic className="h-3.5 w-3.5" />
-              <span>Mock Interview</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("pricing")}
-              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-black text-neutral-950 transition hover:bg-[#FEF08A] dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-[#FCBC0C]"
-            >
-              <Crown className="h-3.5 w-3.5 text-[#C98E00] dark:text-[#FCBC0C]" />
-              <span>
-                {aiPlanStatus
-                  ? aiPlanStatus.isPaid
-                    ? `${aiPlanStatus.shortName} Plan Active`
-                    : `Free · ${Math.max(0, aiPlanStatus.limits.sopGradesPerMonth - aiPlanStatus.usage.sopGradesMonth)}/${aiPlanStatus.limits.sopGradesPerMonth} SOP left`
-                  : "AI Plans · From ₦0"}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Modular Dashboard Navigation Pills */}
-        <nav
-          aria-label="Jomvera AI Sections"
-          className="flex items-center gap-1.5 overflow-x-auto pb-1"
-        >
-          {DASHBOARD_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
+      {activeTab === "chat" ? (
+        <JomveraAiOpportunityPanel
+          savedOppIds={savedOppIds}
+          oppStatuses={oppStatuses}
+          onToggleSave={toggleSaveOpp}
+          onUpdateStatus={handleUpdateOppStatus}
+          onSelectOpportunity={setSelectedOpportunity}
+          activeSection={activeTab}
+          onSelectSection={setActiveTab}
+          onOpenMockInterview={() => setMockInterviewOpen(true)}
+          aiPlanLabel={aiPlanLabel}
+        />
+      ) : (
+        <div className="mx-auto w-full max-w-6xl overflow-x-clip px-3 py-4 pb-24 sm:px-6 sm:py-6 lg:pb-10 space-y-4 sm:space-y-5">
+          {/* Compact Workspace Header */}
+          <div className="flex flex-col gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 dark:border-neutral-800">
+            <div className="flex min-w-0 items-center gap-2.5">
               <button
-                key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-extrabold transition ${
-                  isActive
-                    ? "border-neutral-950 bg-neutral-950 text-[#FCBC0C]"
-                    : "border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-[#141418] dark:text-neutral-200"
-                }`}
+                onClick={() => setActiveTab("chat")}
+                aria-label="Back to Jomvera AI Chat"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-800 transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-[#141418] dark:text-neutral-200"
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
+                <ArrowLeft className="h-4 w-4" />
               </button>
-            );
-          })}
-        </nav>
+              <div className="min-w-0">
+                <h1 className="truncate text-lg font-extrabold tracking-tight text-neutral-950 sm:text-2xl dark:text-white">
+                  {DASHBOARD_TABS.find((t) => t.id === activeTab)?.label || "Jomvera AI"}
+                </h1>
+                <p className="truncate text-[11px] text-neutral-500 sm:text-xs dark:text-neutral-400">
+                  Everyday AI Assistant · Scholarships, Careers &amp; Live Tracking
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMockInterviewOpen(true)}
+                className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-black text-[#FCBC0C] transition hover:bg-neutral-800"
+              >
+                <Mic className="h-3.5 w-3.5" />
+                <span>Mock Interview</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("pricing")}
+                className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-black text-neutral-950 transition hover:bg-[#FEF08A] dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-[#FCBC0C]"
+              >
+                <Crown className="h-3.5 w-3.5 text-[#C98E00] dark:text-[#FCBC0C]" />
+                <span>{aiPlanStatus ? aiPlanLabel : "AI Plans · From ₦0"}</span>
+              </button>
+            </div>
+          </div>
 
-        {/* Active View */}
-        {activeTab === "chat" && (
-          <JomveraAiOpportunityPanel
-            savedOppIds={savedOppIds}
-            oppStatuses={oppStatuses}
-            onToggleSave={toggleSaveOpp}
-            onUpdateStatus={handleUpdateOppStatus}
-            onSelectOpportunity={setSelectedOpportunity}
-          />
-        )}
-        {activeTab === "discover" && (
-          <AiScholarshipDiscoverTab
-            onDraftForScholarship={(title, sponsor) => {
-              setDraftTarget({ title, sponsor });
-              setActiveTab("documents");
-            }}
-          />
-        )}
-        {activeTab === "tracker" && <AiApplicationsTrackerTab />}
-        {activeTab === "documents" && (
-          <AiDocumentVaultTab initialTarget={draftTarget} />
-        )}
-        {activeTab === "profile" && (
-          <AiStudentProfileTab
-            onProfileSaved={() => {
-              // Keep user informed; matches refresh automatically on switching tabs
-            }}
-          />
-        )}
-        {activeTab === "pricing" && (
-          <JomveraAiPricingCards
-            mode="account"
-            callbackPath="/opportunities"
-            compactHeader
-            onStatusLoaded={(next) => {
-              if (next) setAiPlanStatus(next);
-            }}
-          />
-        )}
-      </div>
+          {/* Modular Dashboard Navigation Pills */}
+          <nav
+            aria-label="Jomvera AI Sections"
+            className="flex items-center gap-1.5 overflow-x-auto pb-1"
+          >
+            {DASHBOARD_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-extrabold transition ${
+                    isActive
+                      ? "border-neutral-950 bg-neutral-950 text-[#FCBC0C]"
+                      : "border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-[#141418] dark:text-neutral-200"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Active View */}
+          {activeTab === "discover" && (
+            <AiScholarshipDiscoverTab
+              onDraftForScholarship={(title, sponsor) => {
+                setDraftTarget({ title, sponsor });
+                setActiveTab("documents");
+              }}
+            />
+          )}
+          {activeTab === "tracker" && <AiApplicationsTrackerTab />}
+          {activeTab === "documents" && (
+            <AiDocumentVaultTab initialTarget={draftTarget} />
+          )}
+          {activeTab === "profile" && (
+            <AiStudentProfileTab
+              onProfileSaved={() => {
+                // Keep user informed; matches refresh automatically on switching tabs
+              }}
+            />
+          )}
+          {activeTab === "pricing" && (
+            <JomveraAiPricingCards
+              mode="account"
+              callbackPath="/opportunities"
+              compactHeader
+              onStatusLoaded={(next) => {
+                if (next) setAiPlanStatus(next);
+              }}
+            />
+          )}
+        </div>
+      )}
 
       <OpportunityModal
         opportunity={selectedOpportunity}
