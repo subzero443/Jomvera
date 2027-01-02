@@ -68,7 +68,7 @@ import {
   Mic,
   MicOff,
   Brain,
-  Menu,
+  PanelLeft,
   SquarePen,
   ArrowUp,
   X,
@@ -77,6 +77,8 @@ import {
   FolderLock,
   UserCircle2,
   Crown,
+  ThumbsUp,
+  ThumbsDown,
 } from "lucide-react";
 
 type PanelDashboardTab =
@@ -762,6 +764,18 @@ export default function JomveraAiOpportunityPanel({
   const docInputRef = useRef<HTMLInputElement | null>(null);
   const [exportingKey, setExportingKey] = useState<string>("");
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+  const [sharedMessageId, setSharedMessageId] = useState<string | null>(null);
+  const [messageReactions, setMessageReactions] = useState<
+    Record<string, "like" | "dislike">
+  >(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = window.localStorage.getItem("jomvera_ai_reactions_v1");
+      return raw ? (JSON.parse(raw) as Record<string, "like" | "dislike">) : {};
+    } catch {
+      return {};
+    }
+  });
   const [shareModalMatch, setShareModalMatch] =
     useState<AiOpportunityMatch | null>(null);
   const [sharedOppIds, setSharedOppIds] = useState<Record<string, boolean>>({});
@@ -1466,9 +1480,9 @@ export default function JomveraAiOpportunityPanel({
     }
   };
 
-  const handleCopyAssistantAnswer = async (msg: ChatMessage) => {
-    if (!msg.answer) return;
-    const text = [
+  const buildAssistantPlainText = (msg: ChatMessage): string => {
+    if (!msg.answer) return msg.text || "";
+    return [
       msg.answer.reply || "",
       msg.answer.heading,
       ...msg.answer.bullets.map((b) => `• ${b}`),
@@ -1476,6 +1490,11 @@ export default function JomveraAiOpportunityPanel({
     ]
       .filter(Boolean)
       .join("\n");
+  };
+
+  const handleCopyAssistantAnswer = async (msg: ChatMessage) => {
+    if (!msg.answer) return;
+    const text = buildAssistantPlainText(msg);
     try {
       await navigator.clipboard.writeText(text);
       setCopiedMessageId(msg.id);
@@ -1483,6 +1502,160 @@ export default function JomveraAiOpportunityPanel({
     } catch {
       // Ignore clipboard failures
     }
+  };
+
+  const handleReactToMessage = (msgId: string, reaction: "like" | "dislike") => {
+    setMessageReactions((prev) => {
+      const current = prev[msgId];
+      const next = { ...prev };
+      if (current === reaction) {
+        delete next[msgId];
+      } else {
+        next[msgId] = reaction;
+      }
+      try {
+        window.localStorage.setItem("jomvera_ai_reactions_v1", JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+    const isRemoving = messageReactions[msgId] === reaction;
+    if (!isRemoving) {
+      setShareToast(
+        reaction === "like"
+          ? "Thanks for the feedback!"
+          : "Got it — we'll keep improving Jomvera AI."
+      );
+      setTimeout(() => setShareToast(""), 2200);
+    }
+  };
+
+  const handleShareAssistantAnswer = async (msg: ChatMessage) => {
+    const text = buildAssistantPlainText(msg);
+    if (!text.trim()) return;
+    const sharePayload = {
+      title: "Jomvera AI",
+      text: `${text}\n\n— Shared from Jomvera AI (https://jomvera.vercel.app)`,
+    };
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share(sharePayload);
+        setSharedMessageId(msg.id);
+        setTimeout(() => setSharedMessageId(null), 1800);
+        return;
+      }
+      await navigator.clipboard.writeText(sharePayload.text);
+      setSharedMessageId(msg.id);
+      setShareToast("Reply copied — ready to share!");
+      setTimeout(() => {
+        setSharedMessageId(null);
+        setShareToast("");
+      }, 2200);
+    } catch (err) {
+      // User cancelled native share sheet or clipboard denied
+      if (err instanceof Error && err.name === "AbortError") return;
+      try {
+        await navigator.clipboard.writeText(sharePayload.text);
+        setShareToast("Reply copied — ready to share!");
+        setTimeout(() => setShareToast(""), 2200);
+      } catch {
+        // Ignore clipboard errors
+      }
+    }
+  };
+
+  const renderReplyActionBar = (msg: ChatMessage) => {
+    const reaction = messageReactions[msg.id];
+    const isCopied = copiedMessageId === msg.id;
+    const isShared = sharedMessageId === msg.id;
+    return (
+      <div className="mt-2.5 flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          aria-label="Copy reply"
+          title="Copy"
+          onClick={() => void handleCopyAssistantAnswer(msg)}
+          className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-[11.5px] font-semibold ring-1 transition-all duration-150 active:scale-[0.94] ${
+            isCopied
+              ? "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30"
+              : "bg-white/80 text-neutral-600 ring-neutral-950/[0.06] hover:bg-white hover:text-neutral-950 dark:bg-white/[0.05] dark:text-neutral-300 dark:ring-white/[0.09] dark:hover:bg-white/[0.12] dark:hover:text-white"
+          }`}
+        >
+          {isCopied ? (
+            <>
+              <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
+              <span>Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" strokeWidth={1.85} />
+              <span>Copy</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          aria-label="Like reply"
+          aria-pressed={reaction === "like"}
+          title="Like"
+          onClick={() => handleReactToMessage(msg.id, "like")}
+          className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl ring-1 transition-all duration-150 active:scale-[0.92] ${
+            reaction === "like"
+              ? "bg-emerald-50 text-emerald-700 ring-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:ring-emerald-500/40"
+              : "bg-white/80 text-neutral-600 ring-neutral-950/[0.06] hover:bg-emerald-50/70 hover:text-emerald-700 dark:bg-white/[0.05] dark:text-neutral-300 dark:ring-white/[0.09] dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300"
+          }`}
+        >
+          <ThumbsUp
+            className={`h-3.5 w-3.5 ${reaction === "like" ? "fill-current" : ""}`}
+            strokeWidth={1.85}
+          />
+        </button>
+
+        <button
+          type="button"
+          aria-label="Dislike reply"
+          aria-pressed={reaction === "dislike"}
+          title="Unlike"
+          onClick={() => handleReactToMessage(msg.id, "dislike")}
+          className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl ring-1 transition-all duration-150 active:scale-[0.92] ${
+            reaction === "dislike"
+              ? "bg-rose-50 text-rose-700 ring-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:ring-rose-500/40"
+              : "bg-white/80 text-neutral-600 ring-neutral-950/[0.06] hover:bg-rose-50/70 hover:text-rose-700 dark:bg-white/[0.05] dark:text-neutral-300 dark:ring-white/[0.09] dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+          }`}
+        >
+          <ThumbsDown
+            className={`h-3.5 w-3.5 ${reaction === "dislike" ? "fill-current" : ""}`}
+            strokeWidth={1.85}
+          />
+        </button>
+
+        <button
+          type="button"
+          aria-label="Share reply"
+          title="Share"
+          onClick={() => void handleShareAssistantAnswer(msg)}
+          className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-[11.5px] font-semibold ring-1 transition-all duration-150 active:scale-[0.94] ${
+            isShared
+              ? "bg-amber-50 text-amber-800 ring-amber-300 dark:bg-amber-500/15 dark:text-[#FCBC0C] dark:ring-amber-500/35"
+              : "bg-white/80 text-neutral-600 ring-neutral-950/[0.06] hover:bg-neutral-950 hover:text-[#FCBC0C] hover:ring-neutral-950 dark:bg-white/[0.05] dark:text-neutral-300 dark:ring-white/[0.09] dark:hover:bg-[#FCBC0C] dark:hover:text-neutral-950"
+          }`}
+        >
+          {isShared ? (
+            <>
+              <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
+              <span>Shared</span>
+            </>
+          ) : (
+            <>
+              <Share2 className="h-3.5 w-3.5" strokeWidth={1.85} />
+              <span>Share</span>
+            </>
+          )}
+        </button>
+      </div>
+    );
   };
 
   const flushCurrentThread = () => {
@@ -1998,26 +2171,26 @@ export default function JomveraAiOpportunityPanel({
       {/* Claude Mobile Style Single Top Bar */}
       <header
         id="jomvera-ai-assistant"
-        className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 bg-[#FAF9F5]/95 px-3 backdrop-blur-md sm:px-5 dark:bg-[#141413]/95"
+        className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 bg-[#FAF9F5]/90 px-3 backdrop-blur-xl sm:px-5 dark:bg-[#141413]/90"
       >
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
           aria-label="Open Jomvera AI menu and chats"
-          className="relative inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-800 transition hover:bg-neutral-950/5 active:scale-95 dark:text-neutral-200 dark:hover:bg-white/10"
+          className="relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white/90 text-neutral-800 ring-1 ring-neutral-950/[0.07] shadow-[0_1px_3px_rgba(0,0,0,0.05)] backdrop-blur-md transition-all duration-150 hover:bg-white hover:shadow-[0_3px_10px_rgba(0,0,0,0.08)] active:scale-[0.94] dark:bg-white/[0.07] dark:text-neutral-100 dark:ring-white/[0.1] dark:hover:bg-white/[0.12]"
         >
-          <Menu className="h-[22px] w-[22px]" strokeWidth={1.9} />
+          <PanelLeft className="h-[18px] w-[18px]" strokeWidth={1.85} />
           {reminders.length > 0 && (
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#FCBC0C] ring-2 ring-[#FAF9F5] dark:ring-[#141413]" />
+            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#FCBC0C] ring-2 ring-[#FAF9F5] dark:ring-[#141413]" />
           )}
         </button>
 
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
-          className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[15px] font-bold tracking-tight text-neutral-950 transition hover:bg-neutral-950/5 dark:text-[#F4F3EE] dark:hover:bg-white/10"
+          className="inline-flex min-w-0 cursor-pointer items-center gap-2 rounded-full bg-white/85 px-3 py-1.5 text-[14px] font-bold tracking-tight text-neutral-950 ring-1 ring-neutral-950/[0.06] shadow-[0_1px_3px_rgba(0,0,0,0.04)] backdrop-blur-md transition-all duration-150 hover:bg-white hover:shadow-[0_3px_10px_rgba(0,0,0,0.07)] active:scale-[0.97] dark:bg-white/[0.06] dark:text-[#F4F3EE] dark:ring-white/[0.1] dark:hover:bg-white/[0.11]"
         >
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 p-0.5 dark:bg-[#FCBC0C]">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 p-0.5 ring-1 ring-amber-400/30 dark:bg-[#FCBC0C]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icon.svg"
@@ -2027,6 +2200,7 @@ export default function JomveraAiOpportunityPanel({
           </span>
           <span className="truncate">Jomvera AI</span>
           <VerifiedTick variant="creator" className="h-3.5 w-3.5 shrink-0" />
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-neutral-400" strokeWidth={2.2} />
         </button>
 
         <button
@@ -2034,9 +2208,9 @@ export default function JomveraAiOpportunityPanel({
           onClick={handleNewChat}
           aria-label="Start new chat"
           title="New chat"
-          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-800 transition hover:bg-neutral-950/5 active:scale-95 dark:text-neutral-200 dark:hover:bg-white/10"
+          className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white/90 text-neutral-800 ring-1 ring-neutral-950/[0.07] shadow-[0_1px_3px_rgba(0,0,0,0.05)] backdrop-blur-md transition-all duration-150 hover:bg-neutral-950 hover:text-[#FCBC0C] hover:ring-neutral-950 hover:shadow-[0_3px_10px_rgba(0,0,0,0.12)] active:scale-[0.94] dark:bg-white/[0.07] dark:text-neutral-100 dark:ring-white/[0.1] dark:hover:bg-[#FCBC0C] dark:hover:text-neutral-950"
         >
-          <SquarePen className="h-[20px] w-[20px]" strokeWidth={1.9} />
+          <SquarePen className="h-[17px] w-[17px]" strokeWidth={1.85} />
         </button>
       </header>
 
@@ -2062,9 +2236,9 @@ export default function JomveraAiOpportunityPanel({
                 type="button"
                 onClick={() => setMenuOpen(false)}
                 aria-label="Close menu"
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-950/5 dark:text-neutral-300 dark:hover:bg-white/10"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-white/85 text-neutral-700 ring-1 ring-neutral-950/[0.07] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 hover:bg-neutral-950 hover:text-white active:scale-[0.94] dark:bg-white/[0.08] dark:text-neutral-200 dark:ring-white/[0.1] dark:hover:bg-white/20"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={2} />
               </button>
             </div>
 
@@ -2425,51 +2599,17 @@ export default function JomveraAiOpportunityPanel({
                                 void askJomveraAi(quizAnswers)
                               }
                             />
-                            <div className="mt-2 flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                aria-label="Copy reply"
-                                onClick={() => void handleCopyAssistantAnswer(msg)}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium text-neutral-500 transition hover:bg-neutral-950/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white"
-                              >
-                                {copiedMessageId === msg.id ? (
-                                  <>
-                                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                    <span>Copied</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="h-3.5 w-3.5" />
-                                    <span>Copy</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
+                            {renderReplyActionBar(msg)}
                           </div>
                         )}
                         {showDirectHeading && (
-                        <div className={`flex items-start justify-between gap-2 ${answer?.reply ? "mt-2.5 border-t border-neutral-100 pt-2.5 dark:border-neutral-800" : ""}`}>
+                        <div className={`flex flex-col gap-1.5 ${answer?.reply ? "mt-2.5 border-t border-neutral-100 pt-2.5 dark:border-neutral-800" : ""}`}>
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="text-xs font-extrabold text-neutral-950 sm:text-sm dark:text-white">
                               {answer?.heading || msg.text}
                             </p>
                           </div>
-                          {answer && !answer.reply && (
-                            <button
-                              type="button"
-                              onClick={() => void handleCopyAssistantAnswer(msg)}
-                              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-neutral-200 bg-[#FAFAF8] px-2.5 py-1 text-[10px] font-bold text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
-                            >
-                              {copiedMessageId === msg.id ? (
-                                <Check className="h-3 w-3 text-emerald-600" />
-                              ) : (
-                                <Copy className="h-3 w-3" />
-                              )}
-                              <span>
-                                {copiedMessageId === msg.id ? "Copied" : "Copy"}
-                              </span>
-                            </button>
-                          )}
+                          {answer && !answer.reply && renderReplyActionBar(msg)}
                         </div>
                         )}
 
@@ -3549,7 +3689,7 @@ export default function JomveraAiOpportunityPanel({
                 }
                 className="max-h-36 min-h-[28px] w-full resize-none bg-transparent px-1 text-[15px] font-normal leading-relaxed text-neutral-950 outline-none placeholder:text-neutral-400 dark:text-[#F4F3EE] dark:placeholder:text-neutral-500"
               />
-              <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="mt-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -3557,17 +3697,17 @@ export default function JomveraAiOpportunityPanel({
                     onClick={handleOpenFilePicker}
                     aria-label="Upload PDF, image, or document for Jomvera AI"
                     title="Upload file"
-                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200/90 bg-[#FAF9F5] text-neutral-700 transition hover:border-[#FCBC0C] hover:bg-amber-50 hover:text-neutral-950 disabled:opacity-50 dark:border-neutral-700 dark:bg-[#2A2925] dark:text-neutral-200 dark:hover:border-[#FCBC0C]"
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-100/95 text-neutral-800 ring-1 ring-neutral-950/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 hover:bg-neutral-950 hover:text-[#FCBC0C] hover:ring-neutral-950 hover:shadow-[0_3px_10px_rgba(0,0,0,0.12)] active:scale-[0.94] disabled:opacity-50 dark:bg-white/[0.08] dark:text-neutral-100 dark:ring-white/[0.1] dark:hover:bg-[#FCBC0C] dark:hover:text-neutral-950"
                   >
-                    <Plus className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                    <Plus className="h-[18px] w-[18px]" strokeWidth={2} />
                   </button>
                   {onOpenMockInterview && (
                     <button
                       type="button"
                       onClick={onOpenMockInterview}
-                      className="hidden cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950 sm:inline-flex dark:text-neutral-300 dark:hover:bg-white/10"
+                      className="hidden cursor-pointer items-center gap-1.5 rounded-full bg-neutral-100/80 px-3 py-1.5 text-[11.5px] font-semibold text-neutral-700 ring-1 ring-neutral-950/[0.05] transition-all duration-150 hover:bg-neutral-950 hover:text-[#FCBC0C] hover:ring-neutral-950 active:scale-[0.96] sm:inline-flex dark:bg-white/[0.06] dark:text-neutral-200 dark:ring-white/[0.09] dark:hover:bg-[#FCBC0C] dark:hover:text-neutral-950"
                     >
-                      <Mic className="h-3.5 w-3.5 text-[#C68400] dark:text-[#FCBC0C]" />
+                      <Mic className="h-3.5 w-3.5" strokeWidth={1.9} />
                       <span>Mock Interview</span>
                     </button>
                   )}
@@ -3575,14 +3715,14 @@ export default function JomveraAiOpportunityPanel({
                     <button
                       type="button"
                       onClick={() => setShowRemindersDrawer((prev) => !prev)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 transition hover:bg-amber-100 dark:bg-amber-500/15 dark:text-[#FCBC0C]"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 ring-1 ring-amber-300/70 transition-all duration-150 hover:bg-amber-100 active:scale-[0.95] dark:bg-amber-500/15 dark:text-[#FCBC0C] dark:ring-amber-500/30"
                     >
-                      <Bell className="h-3 w-3" />
+                      <Bell className="h-3 w-3" strokeWidth={2} />
                       <span>{reminders.length}</span>
                     </button>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleToggleVoice}
@@ -3590,28 +3730,28 @@ export default function JomveraAiOpportunityPanel({
                       voiceListening ? "Stop voice input" : "Speak to Jomvera AI"
                     }
                     title={voiceListening ? "Stop listening" : "Voice message"}
-                    className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition ${
+                    className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all duration-150 active:scale-[0.94] ${
                       voiceListening
-                        ? "animate-pulse bg-rose-500 text-white"
-                        : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/10"
+                        ? "animate-pulse bg-rose-500 text-white ring-4 ring-rose-500/25 shadow-[0_4px_14px_rgba(244,63,94,0.35)]"
+                        : "bg-neutral-100/90 text-neutral-700 ring-1 ring-neutral-950/[0.06] hover:bg-neutral-200/80 hover:text-neutral-950 dark:bg-white/[0.08] dark:text-neutral-200 dark:ring-white/[0.1] dark:hover:bg-white/[0.15]"
                     }`}
                   >
                     {voiceListening ? (
-                      <MicOff className="h-[18px] w-[18px]" />
+                      <MicOff className="h-[17px] w-[17px]" strokeWidth={1.9} />
                     ) : (
-                      <Mic className="h-[18px] w-[18px]" />
+                      <Mic className="h-[17px] w-[17px]" strokeWidth={1.9} />
                     )}
                   </button>
                   <button
                     type="submit"
                     disabled={assistantLoading || !assistantQuestion.trim()}
                     aria-label="Send message to Jomvera AI"
-                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[#FCBC0C] shadow-xs transition hover:bg-neutral-800 active:scale-95 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 dark:bg-[#FCBC0C] dark:text-neutral-950 dark:hover:bg-[#e5aa06] dark:disabled:bg-neutral-800 dark:disabled:text-neutral-500"
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-[#FCBC0C] shadow-[0_4px_12px_rgba(0,0,0,0.2)] transition-all duration-150 hover:scale-[1.04] hover:bg-neutral-800 active:scale-[0.94] disabled:cursor-not-allowed disabled:bg-neutral-200/80 disabled:text-neutral-400 disabled:shadow-none dark:bg-[#FCBC0C] dark:text-neutral-950 dark:shadow-[0_4px_14px_rgba(252,188,12,0.28)] dark:hover:bg-[#e5aa06] dark:disabled:bg-white/[0.08] dark:disabled:text-neutral-500"
                   >
                     {assistantLoading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.5} />
+                      <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.4} />
                     )}
                   </button>
                 </div>

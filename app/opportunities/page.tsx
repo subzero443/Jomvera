@@ -152,49 +152,49 @@ export default function OpportunitiesPage() {
       ) : (
         <div className="mx-auto w-full max-w-6xl overflow-x-clip px-3 py-4 pb-24 sm:px-6 sm:py-6 lg:pb-10 space-y-4 sm:space-y-5">
           {/* Compact Workspace Header */}
-          <div className="flex flex-col gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 dark:border-neutral-800">
-            <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200/80 pb-3.5 sm:pb-4 dark:border-neutral-800">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setActiveTab("chat")}
                 aria-label="Back to Jomvera AI Chat"
-                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-800 transition hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-[#141418] dark:text-neutral-200"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white text-neutral-800 ring-1 ring-neutral-950/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.05)] transition-all duration-150 hover:bg-neutral-50 hover:shadow-[0_3px_10px_rgba(0,0,0,0.08)] active:scale-[0.94] dark:bg-white/[0.07] dark:text-neutral-100 dark:ring-white/[0.1]"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={1.9} />
               </button>
               <div className="min-w-0">
                 <h1 className="truncate text-lg font-extrabold tracking-tight text-neutral-950 sm:text-2xl dark:text-white">
                   {DASHBOARD_TABS.find((t) => t.id === activeTab)?.label || "Jomvera AI"}
                 </h1>
-                <p className="truncate text-[11px] text-neutral-500 sm:text-xs dark:text-neutral-400">
+                <p className="hidden truncate text-xs text-neutral-500 sm:block dark:text-neutral-400">
                   Everyday AI Assistant · Scholarships, Careers &amp; Live Tracking
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="hidden flex-wrap items-center gap-2 lg:flex">
               <button
                 type="button"
                 onClick={() => setMockInterviewOpen(true)}
-                className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-black text-[#FCBC0C] transition hover:bg-neutral-800"
+                className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-black text-[#FCBC0C] shadow-[0_2px_8px_rgba(0,0,0,0.14)] transition hover:bg-neutral-800 active:scale-[0.96]"
               >
-                <Mic className="h-3.5 w-3.5" />
+                <Mic className="h-3.5 w-3.5" strokeWidth={2} />
                 <span>Mock Interview</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("pricing")}
-                className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-black text-neutral-950 transition hover:bg-[#FEF08A] dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-[#FCBC0C]"
+                className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-black text-neutral-950 transition hover:bg-[#FEF08A] active:scale-[0.96] dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-[#FCBC0C]"
               >
-                <Crown className="h-3.5 w-3.5 text-[#C98E00] dark:text-[#FCBC0C]" />
+                <Crown className="h-3.5 w-3.5 text-[#C98E00] dark:text-[#FCBC0C]" strokeWidth={2} />
                 <span>{aiPlanStatus ? aiPlanLabel : "AI Plans · From ₦0"}</span>
               </button>
             </div>
           </div>
 
-          {/* Modular Dashboard Navigation Pills */}
+          {/* Modular Dashboard Navigation Pills — desktop only so mobile shows strictly the chosen page */}
           <nav
             aria-label="Jomvera AI Sections"
-            className="flex items-center gap-1.5 overflow-x-auto pb-1"
+            className="hidden items-center gap-1.5 overflow-x-auto pb-1 lg:flex"
           >
             {DASHBOARD_TABS.map((tab) => {
               const Icon = tab.icon;
