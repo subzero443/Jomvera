@@ -1,6 +1,10 @@
 # Jomvera
 
-A modern [Next.js](https://nextjs.org) web application built with React 19 and Tailwind CSS.
+**Africa's verified AI scholarship & early-career pipeline — zero fake links, zero radio silence.**
+
+Jomvera helps students discover independently verified scholarships and early-career opportunities (matched by CGPA, WAEC/SS3, and IELTS/TOEFL/Duolingo/MOI), prepare stronger applications with Jomvera AI (SOP Grader, A4 PDF/DOCX exports, checkbox quizzes & comparison tables), and track **live provider status updates** (`Submitted → Shortlisted / Interview → Awarded / Not Selected`) powered by our Verified Partner Portal (`/partners/portal`). Monetized on the B2B side via `/partners` and self-serve `/business` ads.
+
+Built with [Next.js](https://nextjs.org), React 19, TypeScript, Tailwind CSS, and Supabase.
 
 ---
 

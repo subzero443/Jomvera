@@ -33,12 +33,12 @@ const FEATURED_PHOTO_OPPORTUNITIES = OPPORTUNITIES.filter(
 
 const HERO_COPY = [
   "Verified Scholarships. ",
-  "AI-Matched.",
-  "Built for ambitious African students.",
-  "Free for students — powered by scholarship bodies, tech companies & global employers.",
-  "Get matched with legit Nigerian and international scholarships, grants, internships & graduate programmes using Jomvera AI, and showcase your builder profile across universities.",
+  "Live-Tracked.",
+  "Africa's AI opportunity pipeline — zero fake links, zero radio silence.",
+  "Free for students — funded by scholarship bodies, tech companies & employers reaching verified talent.",
+  "Match with verified Nigerian and global scholarships by CGPA, WAEC & IELTS/Duolingo, grade your A4 SOP with Jomvera AI, and track real provider updates (Submitted → Shortlisted → Awarded).",
   "Try Jomvera AI (Free)",
-  "Partner With Us",
+  "Post Verified Opportunity",
 ] as const;
 
 export default function LandingPageClient() {
@@ -133,7 +133,7 @@ export default function LandingPageClient() {
                   <ArrowRight className="h-4 w-4 text-[#F5B800]" />
                 </Link>
                 <Link
-                  href="/partners"
+                  href="/partners/portal"
                   aria-label={HERO_COPY[6]}
                   className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-6 py-3.5 text-sm font-bold text-neutral-900 transition hover:border-neutral-950 hover:bg-neutral-50"
                 >
@@ -147,26 +147,26 @@ export default function LandingPageClient() {
               <div className="mt-10 grid grid-cols-1 gap-4 border-t border-neutral-200 pt-6 sm:grid-cols-3">
                 <div>
                   <p className="text-2xl font-extrabold text-neutral-950">
-                    100%
+                    100% Verified
                   </p>
                   <p className="text-xs font-medium text-neutral-500">
-                    Funded Global Scholarships
+                    Official links checked before going live
                   </p>
                 </div>
                 <div>
                   <p className="text-2xl font-extrabold text-neutral-950">
-                    $500+
+                    Live Status
                   </p>
                   <p className="text-xs font-medium text-neutral-500">
-                    Remote Monthly Internships
+                    Submitted → Shortlisted → Awarded
                   </p>
                 </div>
                 <div>
                   <p className="text-2xl font-extrabold text-neutral-950">
-                    ₦2M+
+                    ₦0 For Students
                   </p>
                   <p className="text-xs font-medium text-neutral-500">
-                    Startup Prizes & Grants
+                    Jomvera AI, SOP Grader &amp; Tracking
                   </p>
                 </div>
               </div>
@@ -185,43 +185,42 @@ export default function LandingPageClient() {
           <div className="mx-auto max-w-3xl rounded-3xl border border-white/60 bg-[#FAFAF8]/78 px-5 py-6 text-center shadow-sm backdrop-blur-md dark:border-neutral-800/70 dark:bg-[#09090b]/74 sm:px-8 sm:py-8">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/90 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-amber-900 backdrop-blur-sm">
               <Sparkles className="h-3.5 w-3.5 text-[#E5A00D]" />
-              <span>Three pillars. One ecosystem.</span>
+              <span>One clear pipeline. Zero black hole.</span>
             </span>
 
             <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl lg:text-5xl lg:leading-[1.12]">
-              Discover Opportunities.{" "}
+              From Discovery to{" "}
               <span className="text-[#C68400] dark:text-[#FCBC0C]">
-                Build Connections.
-              </span>{" "}
-              Grow Together.
+                Verified Award.
+              </span>
             </h2>
 
             <p className="mx-auto mt-4 max-w-2xl text-base font-medium leading-relaxed text-neutral-700 dark:text-neutral-200 sm:text-lg">
-              Verified opportunities, business advertising, and partner
-              campaigns connecting young people, brands, and organisations
-              across Africa.
+              One focused pipeline ending fake scholarship links and months of
+              silence after applying — powered by Jomvera AI and verified
+              partners.
             </p>
           </div>
 
           <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
             {[
               {
-                title: "Opportunities",
-                description: "Verified scholarships, Jomvera AI & A4 SOPs.",
+                title: "01 · Match & Prepare",
+                description: "CGPA, WAEC & IELTS/Duolingo checks, SOP Grader, A4 exports & quick quizzes.",
                 icon: GraduationCap,
                 iconWrap: "bg-amber-100 text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]",
                 accent: "from-[#FCBC0C]/60 to-transparent",
               },
               {
-                title: "Business",
-                description: "Business profiles & Paystack Sponsored Ads.",
-                icon: Store,
+                title: "02 · Track Live Status",
+                description: "Approved providers update Shortlisted, Interview & Awarded directly to your tracker.",
+                icon: ShieldCheck,
                 iconWrap: "bg-neutral-950 text-[#FCBC0C] dark:bg-[#FCBC0C] dark:text-neutral-950",
                 accent: "from-neutral-950/30 to-transparent dark:from-[#FCBC0C]/50",
               },
               {
-                title: "Partners",
-                description: "Scholarship bodies & tech brand campaigns.",
+                title: "03 · Partner & Brand Engine",
+                description: "Scholarship bodies & tech companies post via /partners/portal and run ads on /business.",
                 icon: Users,
                 iconWrap: "bg-amber-100 text-[#A36D00] dark:bg-amber-500/15 dark:text-[#FCBC0C]",
                 accent: "from-[#FCBC0C]/60 to-transparent",

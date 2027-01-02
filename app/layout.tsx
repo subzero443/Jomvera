@@ -43,36 +43,36 @@ function getSiteMetadataBase(): URL {
 export const metadata: Metadata = {
   metadataBase: getSiteMetadataBase(),
   title: {
-    default: "Jomvera — Discover Opportunities. Build Connections. Grow Together.",
+    default: "Jomvera — Africa's Verified AI Scholarship & Early-Career Pipeline",
     template: "%s · Jomvera",
   },
   description:
-    "Verified scholarships with Jomvera AI & A4 SOPs, Business Sponsored Ads, and Partner campaigns across Africa.",
+    "Discover verified scholarships & early-career opportunities matched by CGPA, WAEC & IELTS/Duolingo, prepare with Jomvera AI, and track live provider status updates — zero fake links, zero radio silence.",
   applicationName: "Jomvera",
   keywords: [
     "Jomvera",
     "Jomvera AI",
-    "verified scholarships",
-    "A4 SOP drafter",
-    "African student opportunities",
-    "Jomvera Business",
-    "Jomvera Partners",
-    "sponsored ads",
+    "verified scholarships Africa",
+    "Nigerian scholarships",
+    "scholarship status tracker",
+    "A4 SOP grader",
+    "IELTS Duolingo scholarship matcher",
+    "Jomvera Partner Portal",
     "grants and fellowships",
   ],
   openGraph: {
     type: "website",
     siteName: "Jomvera",
-    title: "Jomvera — Opportunities. Business. Partners.",
+    title: "Jomvera — Verified Scholarships. Live-Tracked.",
     description:
-      "Verified scholarships with Jomvera AI & A4 SOPs, Business Sponsored Ads, and Partner campaigns across Africa.",
+      "Africa's verified AI scholarship & early-career pipeline. Zero fake links. Zero months of silence.",
     url: "/",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Jomvera — Opportunities. Business. Partners.",
+    title: "Jomvera — Verified Scholarships. Live-Tracked.",
     description:
-      "Verified scholarships with Jomvera AI & A4 SOPs, Business Sponsored Ads, and Partner campaigns across Africa.",
+      "Africa's verified AI scholarship & early-career pipeline. Zero fake links. Zero months of silence.",
   },
   icons: {
     icon: [
