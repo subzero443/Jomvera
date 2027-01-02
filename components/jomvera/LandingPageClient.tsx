@@ -687,7 +687,7 @@ export default function LandingPageClient() {
 
           <div className="flex flex-col items-center justify-between gap-5 pt-6 sm:flex-row">
             <p className="text-xs text-neutral-500">
-              © 2026 Jomvera. All rights reserved.
+              © 2027 Jomvera. All rights reserved.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-2.5">
