@@ -196,9 +196,9 @@ export default function LandingPageClient() {
             </h2>
 
             <p className="mx-auto mt-4 max-w-2xl text-base font-medium leading-relaxed text-neutral-700 dark:text-neutral-200 sm:text-lg">
-              One focused pipeline ending fake scholarship links and months of
-              silence after applying — powered by Jomvera AI and verified
-              partners.
+              We&apos;re Africa&apos;s verified AI scholarship &amp; early-career pipeline —
+              zero fake links, zero radio silence. We monetize through partners
+              and self-serve ads targeting that verified audience.
             </p>
           </div>
 
