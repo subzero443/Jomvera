@@ -919,6 +919,32 @@ export default function PartnerPortalPage() {
 
                   <div>
                     <label className="mb-1 block text-xs font-extrabold text-neutral-800">
+                      Opportunity Category / Type
+                    </label>
+                    <select
+                      value={form.category}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          category: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-neutral-200 bg-[#FAFAF8] px-3 py-2.5 text-xs font-bold text-neutral-950 outline-none focus:border-neutral-950"
+                    >
+                      <option value="Scholarship">Scholarship</option>
+                      <option value="Grant">Grant / Seed Funding</option>
+                      <option value="Internship">Internship</option>
+                      <option value="Graduate Trainee / Job">Graduate Trainee / Entry Job</option>
+                      <option value="Fellowship">Fellowship / Leadership Program</option>
+                      <option value="Hackathon / Challenge">Hackathon / Challenge</option>
+                      <option value="Bootcamp / Certification">Bootcamp / Certification</option>
+                      <option value="Conference / Travel Grant">Conference / Travel Grant</option>
+                      <option value="NYSC / Research">NYSC / PPA / Research Assistantship</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-extrabold text-neutral-800">
                       Opportunity Title *
                     </label>
                     <input

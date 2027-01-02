@@ -18,6 +18,9 @@ import {
 import ShareResultCardModal, {
   type ShareCardPayload,
 } from "@/components/jomvera/ShareResultCardModal";
+import AiPrepKitModal, {
+  type PrepKitTarget,
+} from "@/components/jomvera/AiPrepKitModal";
 import { OpportunityLogoTile } from "@/components/jomvera/OpportunityBrandVisual";
 import { resolveOpportunityVisual } from "@/lib/opportunities/ai-matcher";
 import { resolveScholarshipAsset } from "@/lib/opportunities/scholarship-images";
@@ -88,6 +91,7 @@ export default function AiScholarshipDiscoverTab({
   const [loading, setLoading] = useState(true);
   const [profilePct, setProfilePct] = useState(0);
   const [query, setQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [fundingType, setFundingType] = useState("all");
   const [degreeLevel, setDegreeLevel] = useState("");
   const [country, setCountry] = useState("");
@@ -96,11 +100,12 @@ export default function AiScholarshipDiscoverTab({
   const [reportReason, setReportReason] = useState("broken_link");
   const [reportDetails, setReportDetails] = useState("");
   const [sharePayload, setSharePayload] = useState<ShareCardPayload | null>(null);
+  const [prepKitTarget, setPrepKitTarget] = useState<PrepKitTarget | null>(null);
 
   const fetchScholarships = async () => {
     setLoading(true);
     try {
-      const hasSearch = query.trim().length >= 2;
+      const hasSearch = query.trim().length >= 2 || Boolean(categoryFilter);
       const sp = new URLSearchParams({ match: "1" });
       if (!hasSearch) {
         sp.set("verifiedOnly", "1");
@@ -108,6 +113,7 @@ export default function AiScholarshipDiscoverTab({
         sp.set("web", "1");
       }
       if (query.trim()) sp.set("q", query.trim());
+      if (categoryFilter) sp.set("category", categoryFilter);
       if (fundingType !== "all") sp.set("fundingType", fundingType);
       if (degreeLevel) sp.set("degreeLevel", degreeLevel);
       if (country.trim()) sp.set("country", country.trim());
@@ -202,6 +208,52 @@ export default function AiScholarshipDiscoverTab({
 
   return (
     <div className="space-y-4">
+      {/* Opportunity Type Filter Chips */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        {[
+          { id: "", label: "All Types" },
+          { id: "scholarship", label: "Scholarships" },
+          { id: "grant", label: "Grants" },
+          { id: "internship", label: "Internships" },
+          { id: "graduate", label: "Jobs / Graduate" },
+          { id: "fellowship", label: "Fellowships" },
+          { id: "hackathon", label: "Hackathons" },
+          { id: "bootcamp", label: "Bootcamps / Certs" },
+          { id: "conference", label: "Conferences" },
+          { id: "nysc", label: "NYSC / Research" },
+        ].map((chip) => (
+          <button
+            key={chip.id || "all"}
+            type="button"
+            onClick={() => {
+              setCategoryFilter(chip.id);
+              const sp = new URLSearchParams({ match: "1" });
+              if (!chip.id && query.trim().length < 2) sp.set("verifiedOnly", "1");
+              else sp.set("web", "1");
+              if (query.trim()) sp.set("q", query.trim());
+              if (chip.id) sp.set("category", chip.id);
+              if (fundingType !== "all") sp.set("fundingType", fundingType);
+              if (degreeLevel) sp.set("degreeLevel", degreeLevel);
+              if (country.trim()) sp.set("country", country.trim());
+              setLoading(true);
+              fetch(`/api/ai/scholarships?${sp.toString()}`, { cache: "no-store" })
+                .then((r) => r.json())
+                .then((d) => {
+                  if (d?.ok) setItems(d.scholarships || []);
+                })
+                .finally(() => setLoading(false));
+            }}
+            className={`shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition ${
+              categoryFilter === chip.id
+                ? "border-neutral-950 bg-neutral-950 text-[#FCBC0C]"
+                : "border-neutral-200 bg-white text-neutral-700 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-[#141418] dark:text-neutral-200"
+            }`}
+          >
+            {chip.label}
+          </button>
+        ))}
+      </div>
+
       {/* Filter Bar */}
       <form
         onSubmit={(e) => {
@@ -492,6 +544,22 @@ export default function AiScholarshipDiscoverTab({
                       <span>Draft Docs</span>
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPrepKitTarget({
+                        title: item.title,
+                        sponsor: item.sponsor,
+                        deadline: item.deadline || "Check official portal",
+                        summary: item.summary,
+                        requiredDocs: item.requiredDocuments.map((d) => d.label),
+                      })
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-800 hover:border-emerald-400 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    <span>Prep Kit</span>
+                  </button>
                   {item.assessment.matchScore > 0 && (
                     <button
                       type="button"
@@ -558,6 +626,7 @@ export default function AiScholarshipDiscoverTab({
         </div>
       )}
       <ShareResultCardModal payload={sharePayload} onClose={() => setSharePayload(null)} />
+      <AiPrepKitModal target={prepKitTarget} onClose={() => setPrepKitTarget(null)} />
     </div>
   );
 }

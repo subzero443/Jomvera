@@ -16,6 +16,8 @@ import {
   exportDraftPdf,
 } from "@/lib/opportunities/export-draft-docs";
 import AiSopGraderCard from "@/components/jomvera/AiSopGraderCard";
+import AiAtsCvMatcherCard from "@/components/jomvera/AiAtsCvMatcherCard";
+import AiOutreachToolsCard from "@/components/jomvera/AiOutreachToolsCard";
 
 interface VaultDocument {
   id: string;
@@ -188,6 +190,12 @@ export default function AiDocumentVaultTab({
 
       {/* SOP & Essay Readiness Grader (Feature #3) */}
       <AiSopGraderCard defaultScholarship={initialTarget?.title || ""} />
+
+      {/* ATS CV Matcher & Bullet Rewriter */}
+      <AiAtsCvMatcherCard defaultTitle={initialTarget?.title || ""} />
+
+      {/* Coursera / Tech Financial Aid & Cold-Email Studio */}
+      <AiOutreachToolsCard />
 
       {/* Inline Application Document Studio */}
       <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-2xs dark:border-neutral-800 dark:bg-[#141418]">

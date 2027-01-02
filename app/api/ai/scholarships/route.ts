@@ -14,6 +14,7 @@ export async function GET(request: NextRequest) {
   try {
     const sp = request.nextUrl.searchParams;
     const q = (sp.get("q") || "").trim().toLowerCase().slice(0, 120);
+    const category = (sp.get("category") || "").trim().toLowerCase().slice(0, 60);
     const fundingType = (sp.get("fundingType") || "").trim();
     const degreeLevel = (sp.get("degreeLevel") || "").trim().toLowerCase();
     const country = (sp.get("country") || "").trim().toLowerCase();
@@ -115,6 +116,7 @@ export async function GET(request: NextRequest) {
           .toLowerCase();
 
         if (q && !haystack.includes(q)) return false;
+        if (category && !haystack.includes(category)) return false;
         if (degreeLevel && !haystack.includes(degreeLevel)) {
           const degs = Array.isArray(r.degree_levels)
             ? r.degree_levels.map((x: string) => x.toLowerCase())

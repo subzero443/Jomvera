@@ -9,6 +9,7 @@ import AiScholarshipDiscoverTab from "@/components/jomvera/AiScholarshipDiscover
 import AiApplicationsTrackerTab from "@/components/jomvera/AiApplicationsTrackerTab";
 import AiDocumentVaultTab from "@/components/jomvera/AiDocumentVaultTab";
 import JomveraAiPricingCards from "@/components/jomvera/JomveraAiPricingCards";
+import AiMockInterviewModal from "@/components/jomvera/AiMockInterviewModal";
 import OpportunityModal from "@/components/jomvera/OpportunityModal";
 import type { UserAiPlanStatus } from "@/lib/ai/entitlements";
 import { type OpportunityItem } from "@/lib/jomvera-data";
@@ -21,6 +22,7 @@ import {
   FolderLock,
   UserCircle2,
   Crown,
+  Mic,
 } from "lucide-react";
 
 type AiDashboardTab =
@@ -45,6 +47,7 @@ export default function OpportunitiesPage() {
     useState<OpportunityItem | null>(null);
   const [activeTab, setActiveTab] = useState<AiDashboardTab>("chat");
   const [aiPlanStatus, setAiPlanStatus] = useState<UserAiPlanStatus | null>(null);
+  const [mockInterviewOpen, setMockInterviewOpen] = useState(false);
   const [draftTarget, setDraftTarget] = useState<{
     title: string;
     sponsor: string;
@@ -138,20 +141,30 @@ export default function OpportunitiesPage() {
               Verified scholarships, eligibility checks, document vault, application tracking &amp; Jomvera AI.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setActiveTab("pricing")}
-            className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-black text-neutral-950 transition hover:bg-[#FEF08A] dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-[#FCBC0C]"
-          >
-            <Crown className="h-3.5 w-3.5 text-[#C98E00] dark:text-[#FCBC0C]" />
-            <span>
-              {aiPlanStatus
-                ? aiPlanStatus.isPaid
-                  ? `${aiPlanStatus.shortName} Plan Active`
-                  : `Free · ${Math.max(0, aiPlanStatus.limits.sopGradesPerMonth - aiPlanStatus.usage.sopGradesMonth)}/${aiPlanStatus.limits.sopGradesPerMonth} SOP left`
-                : "AI Plans · From ₦0"}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMockInterviewOpen(true)}
+              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-black text-[#FCBC0C] transition hover:bg-neutral-800"
+            >
+              <Mic className="h-3.5 w-3.5" />
+              <span>Mock Interview</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("pricing")}
+              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-black text-neutral-950 transition hover:bg-[#FEF08A] dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-[#FCBC0C]"
+            >
+              <Crown className="h-3.5 w-3.5 text-[#C98E00] dark:text-[#FCBC0C]" />
+              <span>
+                {aiPlanStatus
+                  ? aiPlanStatus.isPaid
+                    ? `${aiPlanStatus.shortName} Plan Active`
+                    : `Free · ${Math.max(0, aiPlanStatus.limits.sopGradesPerMonth - aiPlanStatus.usage.sopGradesMonth)}/${aiPlanStatus.limits.sopGradesPerMonth} SOP left`
+                  : "AI Plans · From ₦0"}
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Modular Dashboard Navigation Pills */}
@@ -224,6 +237,10 @@ export default function OpportunitiesPage() {
       <OpportunityModal
         opportunity={selectedOpportunity}
         onClose={() => setSelectedOpportunity(null)}
+      />
+      <AiMockInterviewModal
+        open={mockInterviewOpen}
+        onClose={() => setMockInterviewOpen(false)}
       />
     </AppShell>
   );

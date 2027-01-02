@@ -9,7 +9,13 @@ import {
   Sparkles,
   Loader2,
   ClipboardList,
+  Mic,
+  Share2,
 } from "lucide-react";
+import ShareResultCardModal, {
+  type ShareCardPayload,
+} from "@/components/jomvera/ShareResultCardModal";
+import AiMockInterviewModal from "@/components/jomvera/AiMockInterviewModal";
 
 interface ChecklistItem {
   id: string;
@@ -54,6 +60,11 @@ export default function AiApplicationsTrackerTab() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
+  const [sharePayload, setSharePayload] = useState<ShareCardPayload | null>(null);
+  const [interviewTarget, setInterviewTarget] = useState<{
+    title: string;
+    sponsor: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -288,7 +299,7 @@ export default function AiApplicationsTrackerTab() {
                 ))}
               </div>
 
-              {/* Interview Prep Action */}
+              {/* Interview Prep & Milestone Share Actions */}
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
                 <button
                   type="button"
@@ -303,6 +314,51 @@ export default function AiApplicationsTrackerTab() {
                   )}
                   <span>Generate AI Interview Prep</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setInterviewTarget({ title: app.title, sponsor: app.sponsor })
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-neutral-900 hover:border-[#FCBC0C] dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                >
+                  <Mic className="h-3.5 w-3.5 text-[#C98E00]" />
+                  <span>Mock Interview</span>
+                </button>
+                {["submitted", "interview", "awarded"].includes(app.status) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSharePayload({
+                        kind: "match",
+                        badge:
+                          app.status === "awarded"
+                            ? "Awarded"
+                            : app.status === "interview"
+                              ? "Shortlisted"
+                              : "Submitted",
+                        metric:
+                          app.status === "awarded"
+                            ? "WON"
+                            : app.status === "interview"
+                              ? "NEXT"
+                              : "SENT",
+                        headline: app.title,
+                        subtext: `${app.sponsor} · Live-Tracked on Jomvera AI`,
+                        shareCaption: `Milestone update: My application for ${app.title} (${app.sponsor}) is now ${
+                          app.status === "awarded"
+                            ? "AWARDED!"
+                            : app.status === "interview"
+                              ? "Shortlisted / Interview Stage!"
+                              : "Submitted!"
+                        } Tracked live on Jomvera — https://jomvera.vercel.app (@JomveraHQ · @jomvera_)`,
+                      })
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-[11px] font-extrabold text-amber-900 hover:border-[#FCBC0C] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-[#FCBC0C]"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>Share Milestone Card</span>
+                  </button>
+                )}
                 <span className="text-[10px] font-medium text-neutral-400">
                   Jomvera never submits applications automatically — always submit directly on the official portal.
                 </span>
@@ -329,6 +385,13 @@ export default function AiApplicationsTrackerTab() {
           ))}
         </div>
       )}
+      <ShareResultCardModal payload={sharePayload} onClose={() => setSharePayload(null)} />
+      <AiMockInterviewModal
+        open={Boolean(interviewTarget)}
+        onClose={() => setInterviewTarget(null)}
+        initialTitle={interviewTarget?.title || ""}
+        initialSponsor={interviewTarget?.sponsor || ""}
+      />
     </div>
   );
 }
