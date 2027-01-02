@@ -121,10 +121,20 @@ export default function SupportPage() {
               <h1 className="mt-3 text-2xl font-black tracking-tight text-neutral-950 sm:text-4xl">
                 How can we help you today?
               </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-600">
-                Support for students using <strong>Jomvera AI</strong>, verified
-                scholarships, the Document Vault, and live Application Tracker —
-                plus dedicated help for organisations on our{" "}
+              <p className="mt-2 max-w-2xl text-sm font-bold text-neutral-950">
+                Verified Scholarships. Live-Tracked.
+              </p>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-neutral-600">
+                Africa&apos;s AI opportunity pipeline — zero fake links, zero
+                radio silence. Free for students — funded by scholarship bodies,
+                tech companies &amp; employers reaching verified talent. Match
+                with verified Nigerian and global scholarships by CGPA, WAEC
+                &amp; IELTS/Duolingo, grade your A4 SOP with{" "}
+                <strong>Jomvera AI</strong>, and track real provider updates
+                (Submitted → Shortlisted → Awarded).
+              </p>
+              <p className="mt-2 max-w-2xl text-xs leading-relaxed text-neutral-500">
+                Dedicated help for students, plus organisations on our{" "}
                 <Link
                   href="/partners/portal"
                   className="font-bold text-neutral-950 underline"

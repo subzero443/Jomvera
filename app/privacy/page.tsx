@@ -9,9 +9,9 @@ import {
 import { ArrowUpRight, Mail, ShieldCheck } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy",
+  title: "Privacy Policy — Verified Scholarships. Live-Tracked.",
   description:
-    "How Jomvera protects your account, Jomvera AI profile (WAEC/CGPA/IELTS/Duolingo), private Document Vault, live web lookups, Partner Portal applicant tracking, encrypted Inbox, cookies, and Paystack records.",
+    "Verified Scholarships. Live-Tracked. Africa's AI opportunity pipeline — zero fake links, zero radio silence. How Jomvera protects your Jomvera AI profile (CGPA/WAEC/IELTS/Duolingo), private Vault, live tracking, encrypted Inbox, and Paystack records.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -42,6 +42,22 @@ export default function PrivacyPolicyPage() {
               {JOMVERA_SUPPORT_EMAIL}
             </a>
           </p>
+
+          <div className="mt-5 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-4 text-xs leading-relaxed text-neutral-700 sm:text-[13px]">
+            <p className="font-black text-neutral-950">
+              Verified Scholarships. Live-Tracked.
+            </p>
+            <p className="mt-1">
+              Africa&apos;s AI opportunity pipeline — zero fake links, zero
+              radio silence. Free for students — funded by scholarship bodies,
+              tech companies &amp; employers reaching verified talent.
+            </p>
+            <p className="mt-1">
+              Match with verified Nigerian and global scholarships by CGPA, WAEC
+              &amp; IELTS/Duolingo, grade your A4 SOP with Jomvera AI, and track
+              real provider updates (Submitted → Shortlisted → Awarded).
+            </p>
+          </div>
 
           <div className="mt-7 space-y-6 text-sm leading-relaxed text-neutral-700">
             <section>

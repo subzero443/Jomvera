@@ -9,9 +9,9 @@ import {
 import { ArrowUpRight, FileText, Mail } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Terms of Service",
+  title: "Terms of Service — Verified Scholarships. Live-Tracked.",
   description:
-    "Terms governing Jomvera AI, verified scholarships, SOP Readiness Grader, Partner Portal, live applicant tracking, Business Portal, Sponsored Ads & Events, and community standards.",
+    "Verified Scholarships. Live-Tracked. Africa's AI opportunity pipeline — zero fake links, zero radio silence. Terms governing Jomvera AI, SOP Readiness Grader, Partner Portal, live tracking, Business Portal, and Sponsored Ads.",
 };
 
 export default function TermsOfServicePage() {
@@ -43,20 +43,36 @@ export default function TermsOfServicePage() {
             </a>
           </p>
 
+          <div className="mt-5 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-4 text-xs leading-relaxed text-neutral-700 sm:text-[13px]">
+            <p className="font-black text-neutral-950">
+              Verified Scholarships. Live-Tracked.
+            </p>
+            <p className="mt-1">
+              Africa&apos;s AI opportunity pipeline — zero fake links, zero
+              radio silence. Free for students — funded by scholarship bodies,
+              tech companies &amp; employers reaching verified talent.
+            </p>
+            <p className="mt-1">
+              Match with verified Nigerian and global scholarships by CGPA, WAEC
+              &amp; IELTS/Duolingo, grade your A4 SOP with Jomvera AI, and track
+              real provider updates (Submitted → Shortlisted → Awarded).
+            </p>
+          </div>
+
           <div className="mt-7 space-y-6 text-sm leading-relaxed text-neutral-700">
             <section>
               <h2 className="text-base font-black text-neutral-950">
                 1. Ecosystem &amp; Account Eligibility
               </h2>
               <p className="mt-1.5">
-                Jomvera is an AI-powered opportunity discovery, verified
-                application tracking, business discovery, and networking
-                platform built for students, youth, creators, businesses, and
-                organisations across Africa. You agree to provide accurate
-                information, keep your login credentials secure, and maintain
-                respectful community standards. Accounts involved in scams,
-                fake scholarships, harassment, impersonation, or illegal
-                activity may be suspended or permanently removed.
+                Jomvera is Africa&apos;s AI opportunity pipeline — zero fake
+                links, zero radio silence — connecting students and young people
+                with verified scholarships, live-tracked applications, and
+                funded partner &amp; business opportunities. You agree to
+                provide accurate information, keep your login credentials
+                secure, and maintain respectful community standards. Accounts
+                involved in scams, fake scholarships, harassment, impersonation,
+                or illegal activity may be suspended or permanently removed.
               </p>
             </section>
 
