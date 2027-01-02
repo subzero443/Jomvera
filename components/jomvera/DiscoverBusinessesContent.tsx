@@ -443,14 +443,14 @@ function DiscoverBusinessesInner({
                 ? "Jomvera Sponsored Ads"
                 : discoverView === "events"
                   ? "Discover Campus Events"
-                  : "Discover businesses around you."}
+                  : "Partner Offers, Events & Trusted Brands."}
             </h1>
             <p className="mt-1 text-xs text-neutral-500 sm:text-sm">
               {discoverView === "ads"
                 ? "Create image or video ads, target Nigerian campuses, preview before paying, track impressions & clicks, pause or cancel campaigns, and view receipts."
                 : discoverView === "events"
                   ? "Explore student concerts, hackathons, seminars, and promote your event (₦50,000 – ₦500,000 depending on budget & large reserved audience seats) via Paystack."
-                  : "Find trusted businesses, products and services within your campus and beyond."}
+                  : "Explore verified tech brands, student perks, hackathons, and campus sponsors supporting Jomvera."}
             </p>
           </div>
 
@@ -615,7 +615,7 @@ function DiscoverBusinessesInner({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search jollof, barbers, hostels, gadgets, discounts..."
+              placeholder="Search bootcamps, tech brands, events, student perks, or businesses..."
               className="w-full rounded-full border border-neutral-300 bg-white py-2.5 pl-11 pr-4 text-sm outline-none focus:border-neutral-950"
             />
           </div>

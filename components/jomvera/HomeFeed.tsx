@@ -1503,13 +1503,26 @@ export default function HomeFeedPage() {
               className="h-9 w-9 shrink-0"
             />
             <span className="truncate text-xs font-medium text-neutral-500 dark:text-neutral-300 sm:text-sm">
-              Share an opportunity, win, tip, or collab...
+              Share a verified scholarship, SOP win, study tip, or question...
             </span>
           </div>
           <span className="shrink-0 rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-extrabold text-[#FCBC0C]">
             Share
           </span>
         </button>
+
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] font-semibold text-neutral-500">
+          <span>
+            Peer wins, verified calls &amp; study tips from the Jomvera community.
+          </span>
+          <Link
+            href="/opportunities"
+            className="inline-flex shrink-0 items-center gap-1 font-extrabold text-[#A36D00] hover:underline dark:text-[#FCBC0C]"
+          >
+            <Sparkles className="h-3 w-3" />
+            <span>Check Matches with Jomvera AI →</span>
+          </Link>
+        </div>
       </div>
 
       {/* Horizontal Peers strip removed from above posts so posts show immediately */}

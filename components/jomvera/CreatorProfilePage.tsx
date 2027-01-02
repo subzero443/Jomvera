@@ -166,6 +166,7 @@ function CreatorProfileContent({
   const [editOpen, setEditOpen] = useState(false);
   const [shareProfileOpen, setShareProfileOpen] = useState(false);
   const [aiProfileCompletion, setAiProfileCompletion] = useState<number | null>(null);
+  const [aiAcademicSummary, setAiAcademicSummary] = useState<string>("");
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState("");
   const [verifiedBannerDismissed, setVerifiedBannerDismissed] = useState(false);
@@ -823,11 +824,28 @@ function CreatorProfileContent({
     let active = true;
     fetch("/api/ai/profile", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((json: { authenticated?: boolean; profile?: { completionPct?: number } } | null) => {
-        if (!active || !json?.authenticated) return;
-        const pct = Number(json.profile?.completionPct ?? 0);
-        setAiProfileCompletion(Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0);
-      })
+      .then(
+        (
+          json: {
+            authenticated?: boolean;
+            profile?: {
+              completionPct?: number;
+              course?: string;
+              academicLevel?: string;
+              institution?: string;
+            };
+          } | null
+        ) => {
+          if (!active || !json?.authenticated) return;
+          const pct = Number(json.profile?.completionPct ?? 0);
+          setAiProfileCompletion(Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0);
+          const parts = [
+            json.profile?.course?.trim(),
+            json.profile?.academicLevel?.trim(),
+          ].filter(Boolean);
+          setAiAcademicSummary(parts.join(" · "));
+        }
+      )
       .catch(() => {
         // Leave null cleanly on network issue
       });
@@ -1679,6 +1697,12 @@ function CreatorProfileContent({
               <span className="inline-flex items-center gap-1.5 font-semibold text-blue-700">
                 <BriefcaseBusiness className="h-3.5 w-3.5" />
                 <span>{profile.businessCategory || "Business Account"}</span>
+              </span>
+            )}
+            {isOwner && aiAcademicSummary && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50/70 px-2.5 py-0.5 font-bold text-neutral-900">
+                <GraduationCap className="h-3.5 w-3.5 text-[#C98E00]" />
+                <span>{aiAcademicSummary}</span>
               </span>
             )}
             {profile.campus && (
