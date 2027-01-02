@@ -191,10 +191,10 @@ export function buildQuotaExceededMessage(params: {
 }): string {
   const { metric, limit, planName } = params;
   if (metric === "chat") {
-    return `You've used all ${limit} daily Jomvera AI messages on your ${planName} plan. Upgrade to Basic (₦1,500/mo), Premium (₦3,500/mo), or a 7-Day Sprint Pass (₦1,000) to keep chatting right now.`;
+    return `You've used all ${limit} daily Jomvera AI messages on your ${planName} plan. Upgrade to Basic (₦2,000/mo), Premium (₦4,000/mo), or a 7-Day Sprint Pass (₦1,000) to keep chatting right now.`;
   }
   if (metric === "sop_grade") {
-    return `You've used your ${limit} monthly SOP grade${limit === 1 ? "" : "s"} on ${planName}. Upgrade to Basic (5/mo · ₦1,500), Premium (Unlimited · ₦3,500), or a 7-Day Sprint Pass (8 grades · ₦1,000).`;
+    return `You've used your ${limit} monthly SOP grade${limit === 1 ? "" : "s"} on ${planName}. Upgrade to Basic (5/mo · ₦2,000), Premium (Unlimited · ₦4,000), or a 7-Day Sprint Pass (8 grades · ₦1,000).`;
   }
-  return `You've used your ${limit} monthly A4 draft export${limit === 1 ? "" : "s"} on ${planName}. Upgrade to Basic (5/mo · ₦1,500), Premium (Unlimited · ₦3,500), or a 7-Day Sprint Pass (8 exports · ₦1,000).`;
+  return `You've used your ${limit} monthly A4 draft export${limit === 1 ? "" : "s"} on ${planName}. Upgrade to Basic (5/mo · ₦2,000), Premium (Unlimited · ₦4,000), or a 7-Day Sprint Pass (8 exports · ₦1,000).`;
 }

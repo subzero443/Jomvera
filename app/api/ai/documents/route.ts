@@ -153,7 +153,7 @@ export async function POST(request: NextRequest) {
     if (planStatus.usage.vaultDocs >= planStatus.limits.vaultFilesMax) {
       return NextResponse.json(
         {
-          error: `Your ${planStatus.planName} Vault limit (${planStatus.limits.vaultFilesMax} files) is full. Upgrade to Basic (15 files · ₦1,500/mo) or Premium (50 files · ₦3,500/mo).`,
+          error: `Your ${planStatus.planName} Vault limit (${planStatus.limits.vaultFilesMax} files) is full. Upgrade to Basic (15 files · ₦2,000/mo) or Premium (50 files · ₦4,000/mo).`,
           code: "AI_QUOTA_EXCEEDED",
           upgradeUrl: "/pricing",
           vaultDocs: planStatus.usage.vaultDocs,

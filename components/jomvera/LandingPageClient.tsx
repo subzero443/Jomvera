@@ -20,8 +20,6 @@ import {
   MapPin,
   Clock,
   ShieldCheck,
-  Store,
-  Calendar,
   Users,
   CheckCircle2,
   GraduationCap,
@@ -462,81 +460,6 @@ export default function LandingPageClient() {
                     </div>
                   </div>
                 </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ECOSYSTEM PILLARS SECTION */}
-        <section
-          id="discover"
-          className="scroll-mt-16 border-t border-neutral-950/[0.06] py-16 sm:py-24 dark:border-white/[0.06]"
-        >
-          <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
-            <div className="jv-surface flex flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8 lg:flex-row lg:items-end">
-              <div className="max-w-2xl">
-                <span className="jv-badge">
-                  <Store className="h-3.5 w-3.5 text-[#C98E00]" />
-                  <span>Built for the Entire Campus Ecosystem</span>
-                </span>
-                <h2 className="mt-3 text-3xl font-black tracking-[-0.03em] text-neutral-950 sm:text-4xl dark:text-white">
-                  Opportunities, Business &amp; Partners.
-                </h2>
-                <p className="mt-2.5 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-                  Verified scholarships with Jomvera AI &amp; A4 SOPs for youth,
-                  business profiles &amp; Sponsored Ads for brands, and targeted
-                  campaigns for scholarship bodies &amp; tech companies.
-                </p>
-              </div>
-
-              <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
-                <Link href="/opportunities" className="jv-btn jv-btn-primary w-full sm:w-auto">
-                  <Calendar className="h-4 w-4 shrink-0" />
-                  <span>Explore Opportunities</span>
-                </Link>
-                <Link href="/business" className="jv-btn jv-btn-secondary w-full sm:w-auto">
-                  <Store className="h-4 w-4 shrink-0 text-[#C98E00]" />
-                  <span>Business Portal</span>
-                </Link>
-                <Link href="/partners" className="jv-btn jv-btn-secondary w-full sm:w-auto">
-                  <Users className="h-4 w-4 shrink-0 text-[#C98E00]" />
-                  <span>Partner With Us</span>
-                </Link>
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              {[
-                {
-                  emoji: "🎓",
-                  title: "Opportunities",
-                  desc: "Verified local & global scholarships, Jomvera AI eligibility matching, CV review, deadline alerts, and A4 SOP drafting.",
-                },
-                {
-                  emoji: "🏪",
-                  title: "Business",
-                  desc: "Dedicated business profiles and self-serve Paystack Sponsored Ads (₦2,000–₦35,000) to reach youth nationwide or by campus.",
-                },
-                {
-                  emoji: "🤝",
-                  title: "Partners",
-                  desc: "Scholarship bodies, EdTechs & tech companies reaching verified students with managed drops, hiring, and campaign reports.",
-                },
-              ].map((u) => (
-                <div
-                  key={u.title}
-                  className="jv-card jv-card-hover rounded-3xl p-6"
-                >
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-neutral-100 text-xl dark:bg-white/[0.07]">
-                    {u.emoji}
-                  </span>
-                  <h3 className="mt-4 text-base font-black tracking-tight text-neutral-950 dark:text-white">
-                    {u.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-neutral-600 sm:text-[13px] dark:text-neutral-400">
-                    {u.desc}
-                  </p>
-                </div>
               ))}
             </div>
           </div>

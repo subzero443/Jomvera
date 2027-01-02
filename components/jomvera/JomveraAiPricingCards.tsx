@@ -310,7 +310,7 @@ export default function JomveraAiPricingCards({
           >
             <span>Yearly</span>
             <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-black uppercase text-emerald-800">
-              Save 24%
+              Save 25%
             </span>
           </button>
         </div>

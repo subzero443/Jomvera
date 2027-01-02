@@ -17,7 +17,7 @@ export default function Navbar() {
   const navLinks = [
     { label: "About", href: "/?public=1#ecosystem", sectionId: "ecosystem" },
     { label: "Opportunities", href: "/?public=1#opportunities", sectionId: "opportunities" },
-    { label: "Discover", href: "/?public=1#discover", sectionId: "discover" },
+    { label: "Discover", href: "/discover", sectionId: null },
     { label: "Pricing", href: "/?public=1#pricing", sectionId: "pricing" },
     { label: "Partners", href: "/partners", sectionId: null },
   ];

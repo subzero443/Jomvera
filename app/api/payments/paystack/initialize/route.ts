@@ -556,7 +556,7 @@ export async function POST(request: NextRequest) {
     }
 
     // -------------------------------------------------------------------------
-    // JOMVERA AI PRICING CHECKOUT (Basic ₦1,500/mo · Premium ₦3,500/mo · Sprint ₦1,000)
+    // JOMVERA AI PRICING CHECKOUT (Basic ₦2,000/mo · Premium ₦4,000/mo · Sprint ₦1,000)
     // Stored under payments.purpose = 'subscription' with metadata.productScope = 'jomvera_ai'
     // -------------------------------------------------------------------------
     if (purpose === "jomvera_ai_plan") {
@@ -565,7 +565,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             error:
-              "Choose a valid Jomvera AI plan: Basic (₦1,500/mo), Premium (₦3,500/mo), or 7-Day Sprint Pass (₦1,000).",
+              "Choose a valid Jomvera AI plan: Basic (₦2,000/mo), Premium (₦4,000/mo), or 7-Day Sprint Pass (₦1,000).",
           },
           { status: 400 }
         );
