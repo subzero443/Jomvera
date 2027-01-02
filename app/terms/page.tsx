@@ -11,7 +11,7 @@ import { ArrowUpRight, FileText, Mail } from "lucide-react";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "Terms governing Jomvera AI opportunity discovery, student networking, Campus Businesses, Campus Events, Sponsored Ads, Creator Pro, and community standards.",
+    "Terms governing Jomvera AI, verified scholarships, SOP Readiness Grader, Partner Portal, live applicant tracking, Business Portal, Sponsored Ads & Events, and community standards.",
 };
 
 export default function TermsOfServicePage() {
@@ -30,7 +30,7 @@ export default function TermsOfServicePage() {
             Jomvera Terms of Service
           </h1>
           <p className="mt-2 text-xs font-bold text-neutral-500">
-            Effective Date: 2026 · Support:{" "}
+            Effective Date: December 2026 · Support:{" "}
             <a
               href={buildSupportGmailUrl({
                 subject: "Jomvera Terms Inquiry",
@@ -49,95 +49,167 @@ export default function TermsOfServicePage() {
                 1. Ecosystem &amp; Account Eligibility
               </h2>
               <p className="mt-1.5">
-                Jomvera is an AI-powered student opportunity, discovery and
-                campus commerce network connecting students, builders, creators,
-                businesses, and organisations across Africa. You agree to
-                provide accurate account details, keep your login secure, and
-                uphold constructive, respectful community standards. Accounts
-                that post scams, harassment, impersonation, or illegal content
-                may be suspended or removed.
+                Jomvera is an AI-powered opportunity discovery, verified
+                application tracking, business discovery, and networking
+                platform built for students, youth, creators, businesses, and
+                organisations across Africa. You agree to provide accurate
+                information, keep your login credentials secure, and maintain
+                respectful community standards. Accounts involved in scams,
+                fake scholarships, harassment, impersonation, or illegal
+                activity may be suspended or permanently removed.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                2. Jomvera AI Opportunity Discovery
+                2. Jomvera AI, Eligibility Checks &amp; Studio Tools
               </h2>
               <p className="mt-1.5">
-                Jomvera AI helps students discover and evaluate scholarships,
-                grants, fellowships, internships, entrepreneurship programmes,
-                and competitions across Nigeria and internationally. While
-                Jomvera strives for accuracy and clearly marks independently
-                verified opportunities versus AI-generated recommendations,
-                eligibility decisions, deadlines, and final awards are set
-                solely by each official provider. Always review official portal
-                terms before submitting applications.
+                Jomvera AI helps users discover opportunities, run deterministic
+                eligibility checks (including CGPA, optional WAEC/SS3/JAMB, and
+                IELTS / TOEFL / Duolingo / PTE / MOI benchmarks), compare
+                scholarships side-by-side, practice with interactive checkbox
+                quizzes, calculate CGPA targets, check links for scam signals,
+                grade essays via the <strong>SOP Readiness Grader</strong>,
+                generate shareable result cards, and export A4 PDF/DOCX drafts
+                inside <strong>Docs &amp; Studio</strong>.
+              </p>
+              <p className="mt-2">
+                Jomvera clearly distinguishes between{" "}
+                <strong>Verified Source</strong> listings (reviewed against
+                official provider URLs) and <strong>Live Web Result</strong>{" "}
+                discoveries. Final eligibility criteria, deadlines, and awards
+                are determined strictly by each official provider. Jomvera{" "}
+                <strong>never submits applications automatically</strong> on
+                your behalf — always review AI outputs, verify official portals,
+                and ensure your submitted application reflects your genuine
+                achievements.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                3. Creator Pro Subscriptions &amp; Monetisation
+                3. Partner Portal &amp; Live Applicant Status Tracking
               </h2>
               <p className="mt-1.5">
-                Jomvera Creator Pro is billed at <strong>₦1,500/month</strong>{" "}
-                via Paystack and unlocks the verified badge, Creator Studio
-                analytics, and wider ecosystem discovery while active. Creator
-                Subscription Features &amp; Payouts are coming soon and require
-                meeting all published monetisation eligibility criteria (18+
-                years old, verified account, 500+ followers, 50 active paying
-                followers, verified email, recent 30-day activity, and 3+ months
-                active complete profile).
+                Scholarship bodies, foundations, NGOs, and tech companies may
+                submit verified opportunities through{" "}
+                <Link
+                  href="/partners/portal"
+                  className="font-bold text-neutral-950 underline"
+                >
+                  /partners/portal
+                </Link>{" "}
+                (including optional organisation logos and cover banners). All
+                submissions enter a <strong>Pending Review</strong> queue and
+                require Jomvera Admin verification before appearing to students.
+                By submitting, partners warrant that listings are legitimate,
+                non-fraudulent, authorized, and link to official portals.
+              </p>
+              <p className="mt-2">
+                Inside the student <strong>Applications</strong> tab, Jomvera
+                clearly labels <strong>Partner-Verified Live Status</strong>{" "}
+                (updated directly by approved providers via their portal) versus{" "}
+                <strong>Self-Tracked (External Portal)</strong> listings.
+                Partners agree to post honest, accurate status updates and
+                refrain from sending spam or soliciting unlawful fees from
+                applicants.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                4. Campus Businesses, Sponsored Ads &amp; Events
+                4. Business Portal, Sponsored Ads, Events &amp; Partner Packs
               </h2>
               <p className="mt-1.5">
-                Campus Business Profiles (Basic ₦8,000/month or Premium
-                ₦12,000/month), Sponsored Ads (1-day ₦2,000 · 3-day ₦5,000 ·
-                7-day ₦10,000 · 14-day ₦20,000 · 30-day ₦35,000), and Sponsored
-                Sponsored Campus Events (₦50,000 – ₦500,000 depending on budget
-                selected and large reserved audience seats inside Discover) are
-                paid via Paystack. Sponsored placements carry a visible{" "}
-                <strong>Sponsored</strong> label, and campus event promotions
-                expire automatically after the selected campaign duration (7–30
-                days).
+                Commercial offerings are billed via <strong>Paystack</strong>:
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>
+                  <strong>Self-Serve Business Portal</strong> (
+                  <Link
+                    href="/business"
+                    className="font-bold text-neutral-950 underline"
+                  >
+                    /business
+                  </Link>
+                  ): Campus Business Basic (₦8,000/month), Campus Business
+                  Premium (₦12,000/month), and Sponsored Campaign Ads (1-day
+                  ₦2,000 · 3-day ₦5,000 · 7-day ₦10,000 · 14-day ₦20,000 ·
+                  30-day ₦35,000).
+                </li>
+                <li>
+                  <strong>Sponsored Campus Events</strong>: ₦50,000 – ₦500,000
+                  depending on the budget selected and reserved audience seats
+                  inside Discover.
+                </li>
+                <li>
+                  <strong>B2B Partner Packs</strong> (
+                  <Link
+                    href="/partners"
+                    className="font-bold text-neutral-950 underline"
+                  >
+                    /partners
+                  </Link>
+                  ): Custom corporate campus campaigns, featured scholarship
+                  drops, and verified talent/recruitment packages (₦50,000 –
+                  ₦1,500,000+ depending on scope).
+                </li>
+                <li>
+                  <strong>Creator Pro</strong>: Optional creator subscription
+                  (₦1,500/month) for active verified creator features and
+                  analytics while subscribed.
+                </li>
+              </ul>
+              <p className="mt-2">
+                All paid promotions display a visible <strong>Sponsored</strong>{" "}
+                label and expire automatically after the selected campaign
+                duration. Core scholarship discovery and Jomvera AI remain free
+                for students.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                5. User Contributions &amp; Expiring Media
+                5. User Content, Document Vault &amp; Expiring Media
               </h2>
               <p className="mt-1.5">
-                You retain ownership of the opportunities, projects,
-                collaborations, knowledge posts, wins, photos, and videos you
-                share on Jomvera and grant us permission to display them across
-                the platform. Short videos expire automatically after the expiry
-                duration you select (24h, 3d, 5d, or 7d), and time-limited
-                opportunity listings expire after their stated deadline.
+                You retain ownership of the posts, photos, videos, essays, and
+                private Vault documents you upload to Jomvera. You grant Jomvera
+                permission solely to host and display public contributions on
+                the platform (and never to publish private Document Vault
+                files). Short videos expire automatically after the duration you
+                choose (24h, 3d, 5d, or 7d), and expired opportunities are
+                archived or removed automatically.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                6. Complaints, Disputes &amp; Contact
+                6. Disputes, Moderation &amp; Contact
               </h2>
               <p className="mt-1.5">
-                For any complaint, review, moderation appeal, or billing
-                inquiry, contact Jomvera Support directly via Gmail at{" "}
+                To report a fraudulent opportunity, appeal a moderation action,
+                or resolve a billing or partnership issue, reach Jomvera Support
+                via Gmail at{" "}
                 <a
                   href={buildSupportGmailUrl({
-                    subject: "Jomvera Complaint / Support Inquiry",
+                    subject: "Jomvera Complaint / Terms Inquiry",
                   })}
                   target="_blank"
                   rel="noreferrer"
                   className="font-extrabold text-[#CA8A04] underline"
                 >
                   {JOMVERA_SUPPORT_EMAIL}
+                </a>{" "}
+                or WhatsApp{" "}
+                <a
+                  href="https://wa.me/2348126401707"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold text-neutral-950 underline"
+                >
+                  +234 812 640 1707
                 </a>
                 .
               </p>
@@ -151,6 +223,9 @@ export default function TermsOfServicePage() {
               </Link>
               <Link href="/support" className="hover:underline">
                 Contact &amp; Support
+              </Link>
+              <Link href="/partners/portal" className="hover:underline">
+                Partner Portal
               </Link>
               <Link href="/" className="hover:underline">
                 Home

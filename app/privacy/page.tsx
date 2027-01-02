@@ -11,7 +11,7 @@ import { ArrowUpRight, Mail, ShieldCheck } from "lucide-react";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How Jomvera collects, secures, and protects your account, Jomvera AI scholarship profile, encrypted Inbox messages, business listings, cookies, and payment records.",
+    "How Jomvera protects your account, Jomvera AI profile (WAEC/CGPA/IELTS/Duolingo), private Document Vault, live web lookups, Partner Portal applicant tracking, encrypted Inbox, cookies, and Paystack records.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -30,7 +30,7 @@ export default function PrivacyPolicyPage() {
             Jomvera Privacy Policy
           </h1>
           <p className="mt-2 text-xs font-bold text-neutral-500">
-            Effective Date: 2026 · Contact:{" "}
+            Effective Date: December 2026 · Contact:{" "}
             <a
               href={buildSupportGmailUrl({
                 subject: "Jomvera Privacy Inquiry",
@@ -49,91 +49,150 @@ export default function PrivacyPolicyPage() {
                 1. Information We Collect
               </h2>
               <p className="mt-1.5">
-                When you create a Jomvera account, we collect your full name,
-                email address, campus name, chosen username, and any optional
-                profile details (bio, profile picture, cover image, website
-                link) you add. We also store your contributions (opportunities,
-                projects, collaborations, knowledge posts, wins, photos, and
-                short videos), comments, follows, Campus Business listings,
-                Campus Events, and saved/tracked opportunities.
+                When you register on Jomvera, we collect your full name, email
+                address, optional campus name, chosen username (<code>@handle</code>),
+                and any profile details you add (bio, avatar, cover image, or
+                website link). We also store the posts, comments, follows,
+                Campus Business listings, Campus Events, Sponsored Ads, saved
+                scholarships, and tracked applications you create inside the
+                platform.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                2. Jomvera AI Opportunity Discovery
+                2. Student Profile Intelligence &amp; Optional Academic Data
               </h2>
               <p className="mt-1.5">
-                When you use Jomvera AI to discover scholarships, grants,
-                fellowships, internships, or startup programmes, the academic
-                details you enter (country, institution, level, course, CGPA,
-                interests, and funding preference) and your assistant questions
-                are processed securely on our server (including via Google
-                Gemini AI where enabled) to generate personalised matches and
-                application guidance. Saved AI profile preferences and tracked
-                application statuses are stored locally in your browser.
+                Inside <strong>Opportunities &amp; Jomvera AI → Profile</strong>,
+                you may optionally add your academic details for accurate
+                verified scholarship matching: country/nationality, institution,
+                course, academic level, CGPA &amp; grading scale, graduation
+                year, achievements, skills, and study destinations. You may also
+                optionally provide:
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>
+                  <strong>Secondary / Undergraduate Entry details</strong>{" "}
+                  (optional — skippable for graduates): secondary school, SS3
+                  graduation year, WAEC / NECO / GCE / IGCSE results summary,
+                  JAMB / UTME score, and State of Origin / LGA.
+                </li>
+                <li>
+                  <strong>English Proficiency Test scores</strong> (optional):
+                  IELTS, TOEFL iBT, Duolingo English Test (DET), PTE Academic,
+                  Cambridge, or Medium of Instruction (MOI) waiver details.
+                </li>
+              </ul>
+              <p className="mt-2">
+                Casual Jomvera AI chats start fresh and do not assume or
+                fabricate your personal details.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                3. Direct Messages &amp; Encryption
+                3. Jomvera AI, Chat History &amp; Live Web Search
+              </h2>
+              <p className="mt-1.5">
+                Jomvera AI processes your questions, SOP/essay grading requests,
+                interactive checkbox quiz answers, CV/SOP drafts, scam-link
+                checks, and comparison queries securely on our servers using
+                Google Gemini API (with API keys kept strictly server-side).
+                When needed, Jomvera AI runs real-time lookups against our
+                verified scholarship database and public web/reference sources
+                (such as Wikipedia and DuckDuckGo) to return cited facts and
+                official links. Signed-in users&apos; AI conversations are synced
+                securely to their private account via Row Level Security.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-base font-black text-neutral-950">
+                4. Private Student Document Vault
+              </h2>
+              <p className="mt-1.5">
+                Transcripts, CVs, certificates, and supporting documents you
+                upload in <strong>Docs &amp; Studio</strong> are stored in a{" "}
+                <strong>private, non-public storage bucket</strong>{" "}
+                (<code>student-documents</code>) protected by owner-only access
+                rules and short-lived signed download URLs. Your Vault documents
+                are <strong>never</strong> shared publicly or exposed to
+                scholarship providers, partner organisations, or other users.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-base font-black text-neutral-950">
+                5. Partner Portal &amp; Live Application Status Tracking
+              </h2>
+              <p className="mt-1.5">
+                When verified scholarship bodies, NGOs, or tech companies submit
+                opportunities through{" "}
+                <Link
+                  href="/partners/portal"
+                  className="font-bold text-neutral-950 underline"
+                >
+                  /partners/portal
+                </Link>
+                , their uploaded organisation logos and cover images are stored
+                in our public <code>partner-media</code> bucket for display on
+                approved listings inside Jomvera AI and Verified Matches.
+              </p>
+              <p className="mt-2">
+                When a student saves and tracks an approved partner listing, the
+                verified provider can view only minimal applicant context for
+                their <strong>own</strong> opportunity (name,{" "}
+                <code>@handle</code>, campus, course, academic level, CGPA, and
+                application status) so they can post live status updates
+                (<em>Submitted → Shortlisted / Interview → Awarded / Not Selected</em>)
+                and trigger instant in-app notifications. Providers do{" "}
+                <strong>not</strong> receive your private email address, phone
+                number, or Document Vault files through the Partner Portal.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-base font-black text-neutral-950">
+                6. Direct Messages, Notifications &amp; Expiring Videos
               </h2>
               <p className="mt-1.5">
                 Direct messages in Jomvera Inbox unlock only after mutual
-                following and are protected using client-side AES-256-GCM
-                encryption. You can delete your messages at any time.
+                following and use client-side AES-256-GCM encryption. Deadline
+                reminders, Auto-Hunt alerts, and live partner status updates are
+                delivered via in-app notifications (and optional browser push
+                alerts if you enable them). Short MP4 videos uploaded to
+                Community expire automatically after your selected window (24
+                hours, 3 days, 5 days, or 7 days) and are permanently deleted
+                from storage.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                4. Video Storage &amp; Automatic Expiry
+                7. Payments &amp; Paystack Processing
               </h2>
               <p className="mt-1.5">
-                Short MP4 videos uploaded to Jomvera include a user-selected
-                availability window (24 hours, 3 days, 5 days, or 7 days). Once
-                expired, videos are removed from public feeds and permanently
-                deleted from storage automatically. You may also delete your own
-                videos immediately at any time.
-              </p>
-            </section>
-
-            <section>
-              <h2 className="text-base font-black text-neutral-950">
-                5. Payments &amp; Paystack Processing
-              </h2>
-              <p className="mt-1.5">
-                Subscriptions (Jomvera Creator Pro), Campus Business listings,
-                Sponsored Ads, and Sponsored Campus Events are processed
-                securely through <strong>Paystack</strong>. Jomvera does not
-                store your debit/credit card numbers or bank PINs; we only keep
+                Campus Business subscriptions, Sponsored Ads, Sponsored Campus
+                Events, partner campaigns, and Creator Pro renewals are
+                processed securely through <strong>Paystack</strong>. Jomvera
+                never stores your card numbers or bank PINs; we keep only
                 transaction references, amounts, timestamps, and verification
-                status for receipts and account fulfillment.
+                status for receipts and platform fulfillment.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-black text-neutral-950">
-                6. Cookies &amp; Session Preferences
+                8. Cookies, Local Storage &amp; Your Rights
               </h2>
               <p className="mt-1.5">
-                Jomvera uses essential cookies and local storage to maintain
-                your authenticated session (including optional 30-day Remember
-                Me sessions), save your Light or Dark theme preference, keep
-                your Jomvera AI profile and tracked scholarships convenient, and
-                remember your cookie consent choice.
-              </p>
-            </section>
-
-            <section>
-              <h2 className="text-base font-black text-neutral-950">
-                7. Your Rights &amp; Contacting Us
-              </h2>
-              <p className="mt-1.5">
-                You may update your profile, delete your posts or videos,
-                request account deletion, or ask any privacy question by
-                emailing us directly in Gmail at{" "}
+                We use essential cookies and browser storage for sign-in
+                sessions (including optional 30-day Remember Me), Light/Dark
+                theme preferences, cookie consent, and smooth app performance.
+                You may update your email, profile, Vault documents, or AI
+                notification settings anytime — or request full account/data
+                deletion via Gmail at{" "}
                 <a
                   href={buildSupportGmailUrl({
                     subject: "Jomvera Privacy & Data Request",
