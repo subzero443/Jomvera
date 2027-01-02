@@ -1525,7 +1525,7 @@ function CreatorProfileContent({
             ) : (
               <>
                 <GraduationCap className="h-3.5 w-3.5 text-[#FCBC0C]" />
-                <span>{profile.isVerified ? "Creator Pro" : "Jomvera Profile"}</span>
+                <span>{profile.isVerified ? "Profile Premium" : "Jomvera Profile"}</span>
               </>
             )}
           </div>
@@ -1786,8 +1786,8 @@ function CreatorProfileContent({
                   {profile.isBusinessVerified
                     ? `Your account runs as a Verified Business Profile${profile.businessCategory ? ` (${profile.businessCategory})` : ""} with the square brand avatar & royal blue badge.`
                     : BUSINESS_SUBSCRIPTION_ENABLED
-                      ? "Manage your Creator Pro renewal or convert your account to a Business Profile."
-                      : "Manage your Jomvera Creator Pro subscription and renewal."}
+                      ? "Manage your Jomvera Profile Premium renewal or convert your account to a Business Profile."
+                      : "Manage your Jomvera Profile Premium subscription and renewal."}
                 </p>
               </div>
               <div className="flex items-center gap-2">

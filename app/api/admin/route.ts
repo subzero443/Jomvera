@@ -117,6 +117,7 @@ export async function GET() {
       earningsResult,
       paymentsResult,
       subscriptionsResult,
+      aiSubscriptionsResult,
       settingsResult,
     ] = await Promise.all([
       admin
@@ -212,6 +213,11 @@ export async function GET() {
       admin
         .from("subscriptions")
         .select("id, user_id, plan_tier, billing_cycle, amount, currency, status, starts_at, expires_at")
+        .order("created_at", { ascending: false })
+        .limit(200),
+      admin
+        .from("ai_subscriptions")
+        .select("id, user_id, plan_id, billing_cycle, amount, currency, status, starts_at, expires_at, created_at")
         .order("created_at", { ascending: false })
         .limit(200),
       admin
@@ -408,7 +414,7 @@ export async function GET() {
         };
       });
 
-    const subscriptions = (subscriptionsResult.data || []).map((sub) => {
+    const standardSubscriptions = (subscriptionsResult.data || []).map((sub) => {
       const subscriber = userById.get(sub.user_id);
       return {
         ...sub,
@@ -422,6 +428,33 @@ export async function GET() {
           : null,
       };
     });
+
+    const aiSubscriptions = (aiSubscriptionsResult.error ? [] : aiSubscriptionsResult.data || []).map((sub) => {
+      const subscriber = userById.get(sub.user_id);
+      return {
+        id: sub.id,
+        user_id: sub.user_id,
+        plan_tier: sub.plan_id,
+        billing_cycle: sub.billing_cycle,
+        amount: sub.amount,
+        currency: sub.currency,
+        status: sub.status,
+        starts_at: sub.starts_at,
+        expires_at: sub.expires_at,
+        user: subscriber
+          ? {
+              id: subscriber.id,
+              full_name: subscriber.full_name,
+              handle: subscriber.handle,
+              email: subscriber.email,
+            }
+          : null,
+      };
+    });
+
+    const subscriptions = [...standardSubscriptions, ...aiSubscriptions].sort(
+      (a, b) => new Date(b.starts_at || 0).getTime() - new Date(a.starts_at || 0).getTime()
+    );
 
     const totalRevenueNgn = payments
       .filter((p) => p.status === "success")

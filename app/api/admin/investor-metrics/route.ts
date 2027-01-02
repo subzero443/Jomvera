@@ -99,6 +99,7 @@ export async function GET() {
       dmsRes,
       paymentsRes,
       subsRes,
+      aiSubsRes,
       partnersRes,
       businessesRes,
     ] = await Promise.all([
@@ -148,6 +149,10 @@ export async function GET() {
       admin
         .from("subscriptions")
         .select("id, user_id, plan_tier, billing_cycle, amount, currency, status, starts_at, expires_at")
+        .limit(5000),
+      admin
+        .from("ai_subscriptions")
+        .select("id, user_id, plan_id, billing_cycle, amount, currency, status, starts_at, expires_at")
         .limit(5000),
       admin
         .from("partner_inquiries")
@@ -432,9 +437,13 @@ export async function GET() {
 
     const allSubs = subsRes.data || [];
     const activeSubs = allSubs.filter((s) => s.status === "active");
-    const estimatedMrrNgn = activeSubs.reduce((sum, s) => {
+    const activeAiSubs = (aiSubsRes.error ? [] : aiSubsRes.data || []).filter(
+      (s) => s.status === "active"
+    );
+    const estimatedMrrNgn = [...activeSubs, ...activeAiSubs].reduce((sum, s) => {
       const amount = Number(s.amount || 0);
       const cycle = String(s.billing_cycle || "monthly").toLowerCase();
+      if (cycle === "one_time") return sum;
       if (cycle === "yearly" || cycle === "annual") return sum + amount / 12;
       if (cycle === "quarterly") return sum + amount / 3;
       return sum + amount;

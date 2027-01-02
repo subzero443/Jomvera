@@ -190,7 +190,7 @@ export default function PrivacyPolicyPage() {
               </h2>
               <p className="mt-1.5">
                 Campus Business subscriptions, Sponsored Ads, Sponsored Campus
-                Events, partner campaigns, and Creator Pro renewals are
+                Events, partner campaigns, and Jomvera Profile Premium renewals are
                 processed securely through <strong>Paystack</strong>. Jomvera
                 never stores your card numbers or bank PINs; we keep only
                 transaction references, amounts, timestamps, and verification

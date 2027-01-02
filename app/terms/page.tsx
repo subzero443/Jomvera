@@ -172,7 +172,7 @@ export default function TermsOfServicePage() {
                   ₦1,500,000+ depending on scope).
                 </li>
                 <li>
-                  <strong>Creator Pro</strong>: Optional creator subscription
+                  <strong>Jomvera Profile Premium</strong>: Optional profile subscription
                   (₦1,500/month) for active verified creator features and
                   analytics while subscribed.
                 </li>

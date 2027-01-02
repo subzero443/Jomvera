@@ -1303,8 +1303,8 @@ export default function SettingsPage() {
             title="Subscriptions & Verification"
             description={
               BUSINESS_SUBSCRIPTION_ENABLED
-                ? "Compare Creator Pro and Business Profile plans, manage renewal, and check verification."
-                : "Subscribe to Jomvera Creator Pro (₦1,500/month), launch Sponsored Ads, and check verification."
+                ? "Compare Jomvera Profile Premium and Business Profile plans, manage renewal, and check verification."
+                : "Subscribe to Jomvera Profile Premium (₦1,500/month), launch Sponsored Ads, and check verification."
             }
           />
           <Link

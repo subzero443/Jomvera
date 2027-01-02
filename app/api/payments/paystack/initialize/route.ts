@@ -655,7 +655,7 @@ export async function POST(request: NextRequest) {
     }
 
     // -------------------------------------------------------------------------
-    // MONTHLY SUBSCRIPTION CHECKOUT (Creator Pro ₦3,500/mo & Campus Business Listing ₦5,000/mo)
+    // MONTHLY SUBSCRIPTION CHECKOUT (Jomvera Profile Premium ₦1,500/mo & Campus Business Listing)
     // -------------------------------------------------------------------------
     const planTier = body.planTier;
     const isCampusBusinessListing =
@@ -669,7 +669,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Account-wide Business conversions are not open yet. Create a Campus Business Profile from Discover (Basic ₦8,000/mo or Premium ₦12,000/mo), subscribe to Creator Pro (₦3,500/month), or launch Sponsored Ads.",
+            "Account-wide Business conversions are not open yet. Create a Campus Business Profile from Discover (Basic ₦8,000/mo or Premium ₦12,000/mo), subscribe to Jomvera Profile Premium (₦1,500/month), or launch Sponsored Ads.",
         },
         { status: 400 }
       );
@@ -683,7 +683,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Choose a supported monthly plan: Jomvera Creator Pro (₦3,500/month) or Campus Business Profile (Basic ₦8,000/month · Premium ₦12,000/month).",
+            "Choose a supported monthly plan: Jomvera Profile Premium (₦1,500/month) or Campus Business Profile (Basic ₦8,000/month · Premium ₦12,000/month).",
         },
         { status: 400 }
       );

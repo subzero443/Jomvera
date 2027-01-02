@@ -107,7 +107,9 @@ export function resolveSubscriptionTierForPlan(input: {
       if (
         !normalizedName ||
         normalizedName.includes(plan.name.toLowerCase()) ||
-        (tier === "CREATOR_PRO" && normalizedName.includes("creator pro")) ||
+        (tier === "CREATOR_PRO" &&
+          (normalizedName.includes("profile premium") ||
+            normalizedName.includes("creator pro"))) ||
         (tier === "BUSINESS" && normalizedName.includes("business"))
       ) {
         if (input.planCode) {

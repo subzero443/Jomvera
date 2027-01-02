@@ -313,7 +313,7 @@ export default function CreatorRankDashboardPage() {
                 Creator Studio is available on every Jomvera account and unlocks
                 automatically as soon as you subscribe to{" "}
                 <strong className="text-[#FEF08A]">
-                  Jomvera Creator Pro (₦1,500/month)
+                  Jomvera Profile Premium (₦1,500/month)
                 </strong>{" "}
                 and receive your Light Yellow verified badge.
               </p>
@@ -902,7 +902,7 @@ export default function CreatorRankDashboardPage() {
 
                   <p className="text-xs leading-relaxed text-neutral-600">
                     {isVerifiedSubscriber
-                      ? "Your verified Creator Pro subscription with the Light Yellow badge unlocks full content analytics, monetisation eligibility tracking, priority campus reach, and Creator Bounties."
+                      ? "Your verified Jomvera Profile Premium subscription with the Light Yellow badge unlocks full content analytics, monetisation eligibility tracking, priority campus reach, and Creator Bounties."
                       : "Get verified to track your content and monetisation analytics, unlock Creator Bounties, and access verified discovery opportunities—without manipulating organic CreatorRank."}
                   </p>
 

@@ -392,7 +392,7 @@ export const ACCOUNT_TIERS: AccountTier[] = [
   },
   {
     id: "creator-pro",
-    name: "Creator Pro",
+    name: "Jomvera Profile Premium",
     benefits: "Advanced analytics, scheduling, profile customisation",
     features: [
       "Advanced audience & engagement analytics",
@@ -401,7 +401,7 @@ export const ACCOUNT_TIERS: AccountTier[] = [
       "Priority visibility in campus feeds",
     ],
     badge: "Popular",
-    ctaLabel: "Choose Creator Pro",
+    ctaLabel: "Choose Profile Premium",
     highlighted: true,
   },
   ...(BUSINESS_SUBSCRIPTION_ENABLED

@@ -780,6 +780,16 @@ function renderPaymentsTable(
   return getLastTableFinalY(doc, startY + 20);
 }
 
+function formatPlanTierLabel(rawTier?: string | null): string {
+  const key = String(rawTier || "STANDARD").toUpperCase();
+  if (key === "CREATOR_PRO") return "Jomvera Profile Premium";
+  if (key === "BUSINESS") return "Business Profile";
+  if (key === "AI_BASIC") return "Jomvera AI Basic";
+  if (key === "AI_PREMIUM") return "Jomvera AI Premium";
+  if (key === "AI_SPRINT_7D") return "7-Day Sprint Pass";
+  return key.replace(/_/g, " ");
+}
+
 function renderSubscriptionsTable(
   doc: jsPDF,
   bodyFont: string,
@@ -796,7 +806,7 @@ function renderSubscriptionsTable(
           ),
           safePdfText(s.user?.handle ? `@${s.user.handle}` : "-"),
           safePdfText(s.user?.email || "-"),
-          safePdfText((s.plan_tier || "STANDARD").replace(/_/g, " ")),
+          safePdfText(formatPlanTierLabel(s.plan_tier)),
           safePdfText(s.billing_cycle || "monthly"),
           formatPdfCurrency(s.amount, s.currency),
           safePdfText(s.status || "active"),
@@ -1620,8 +1630,11 @@ export async function downloadAdminPdfReport(
     );
     renderPaymentsTable(doc, bodyFont, cursorY, payload.payments);
   } else if (payload.dataset === "subscriptions") {
-    const creatorProCount = payload.subscriptions.filter(
+    const profilePremiumCount = payload.subscriptions.filter(
       (s) => s.plan_tier === "CREATOR_PRO"
+    ).length;
+    const aiPlansCount = payload.subscriptions.filter((s) =>
+      ["AI_BASIC", "AI_PREMIUM", "AI_SPRINT_7D"].includes(s.plan_tier)
     ).length;
     const businessCount = payload.subscriptions.filter(
       (s) => s.plan_tier === "BUSINESS"
@@ -1631,7 +1644,7 @@ export async function downloadAdminPdfReport(
       {
         label: "Total Subscriptions",
         value: payload.subscriptions.length.toLocaleString("en-NG"),
-        hint: "All subscription records",
+        hint: "Profile, AI & Business plans",
       },
       {
         label: "Active Plans",
@@ -1640,8 +1653,8 @@ export async function downloadAdminPdfReport(
       },
       {
         label: "Plan Mix",
-        value: `${creatorProCount} Pro / ${businessCount} Biz`,
-        hint: "Creator Pro & Business",
+        value: `${profilePremiumCount} Prof / ${aiPlansCount} AI / ${businessCount} Biz`,
+        hint: "Profile Premium, AI & Business",
       },
       {
         label: "Total Subscription Value",
@@ -2087,7 +2100,7 @@ export function downloadAdminCsvReport(payload: AdminReportPayload): string {
           s.user?.full_name || "",
           s.user?.handle ? `@${s.user.handle}` : "",
           s.user?.email || "",
-          s.plan_tier || "",
+          formatPlanTierLabel(s.plan_tier),
           s.billing_cycle || "monthly",
           Number(s.amount || 0),
           (s.currency || "NGN").toUpperCase(),
@@ -2460,7 +2473,7 @@ export function downloadAdminCsvReport(payload: AdminReportPayload): string {
           s.user?.full_name || "",
           s.user?.handle ? `@${s.user.handle}` : "",
           s.user?.email || "",
-          s.plan_tier || "",
+          formatPlanTierLabel(s.plan_tier),
           s.billing_cycle || "monthly",
           Number(s.amount || 0),
           (s.currency || "NGN").toUpperCase(),

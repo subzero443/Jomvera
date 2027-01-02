@@ -3317,7 +3317,7 @@ export default function AdminModerationClient({
                           Subscriptions Report
                         </h3>
                         <p className="mt-1 text-xs leading-relaxed text-neutral-500">
-                          Subscriber identities, Creator Pro &amp; Business tiers, billing cycles, amounts, start &amp; expiry dates.
+                          Subscriber identities, Jomvera Profile Premium, AI Plans &amp; Business tiers, billing cycles, amounts, start &amp; expiry dates.
                         </p>
 
                         <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold">
@@ -3677,7 +3677,17 @@ export default function AdminModerationClient({
                                   {s.user?.full_name || s.user?.handle || s.user_id.slice(0, 8)}
                                 </td>
                                 <td className="px-4 py-2.5 font-bold text-neutral-800">
-                                  {s.plan_tier.replace(/_/g, " ")}
+                                  {s.plan_tier === "CREATOR_PRO"
+                                    ? "Jomvera Profile Premium"
+                                    : s.plan_tier === "AI_BASIC"
+                                      ? "Jomvera AI Basic"
+                                      : s.plan_tier === "AI_PREMIUM"
+                                        ? "Jomvera AI Premium"
+                                        : s.plan_tier === "AI_SPRINT_7D"
+                                          ? "7-Day Sprint Pass"
+                                          : s.plan_tier === "BUSINESS"
+                                            ? "Business Profile"
+                                            : s.plan_tier.replace(/_/g, " ")}
                                 </td>
                                 <td className="px-4 py-2.5 capitalize text-neutral-600">
                                   {s.billing_cycle || "monthly"}

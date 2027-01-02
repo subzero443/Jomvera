@@ -92,22 +92,33 @@ export async function GET(request: NextRequest) {
       .order("created_at", { ascending: false })
       .limit(5000);
 
+    let aiSubscriptionsQuery = admin
+      .from("ai_subscriptions")
+      .select(
+        "id, user_id, plan_id, billing_cycle, amount, currency, status, starts_at, expires_at, created_at"
+      )
+      .order("created_at", { ascending: false })
+      .limit(5000);
+
     if (fromIso) {
       usersQuery = usersQuery.gte("created_at", fromIso);
       paymentsQuery = paymentsQuery.gte("created_at", fromIso);
       subscriptionsQuery = subscriptionsQuery.gte("created_at", fromIso);
+      aiSubscriptionsQuery = aiSubscriptionsQuery.gte("created_at", fromIso);
     }
     if (toIso) {
       usersQuery = usersQuery.lte("created_at", toIso);
       paymentsQuery = paymentsQuery.lte("created_at", toIso);
       subscriptionsQuery = subscriptionsQuery.lte("created_at", toIso);
+      aiSubscriptionsQuery = aiSubscriptionsQuery.lte("created_at", toIso);
     }
 
-    const [usersResult, paymentsResult, subscriptionsResult, allProfilesResult] =
+    const [usersResult, paymentsResult, subscriptionsResult, aiSubscriptionsResult, allProfilesResult] =
       await Promise.all([
         usersQuery,
         paymentsQuery,
         subscriptionsQuery,
+        aiSubscriptionsQuery,
         admin
           .from("profiles")
           .select("id, full_name, handle, email, campus")
@@ -152,7 +163,7 @@ export async function GET(request: NextRequest) {
         };
       });
 
-    const subscriptions = (subscriptionsResult.data || []).map((sub) => {
+    const standardSubscriptions = (subscriptionsResult.data || []).map((sub) => {
       const subscriber = profileMap.get(sub.user_id);
       return {
         ...sub,
@@ -166,6 +177,34 @@ export async function GET(request: NextRequest) {
           : null,
       };
     });
+
+    const aiSubscriptions = (aiSubscriptionsResult.error ? [] : aiSubscriptionsResult.data || []).map((sub) => {
+      const subscriber = profileMap.get(sub.user_id);
+      return {
+        id: sub.id,
+        user_id: sub.user_id,
+        plan_tier: sub.plan_id,
+        billing_cycle: sub.billing_cycle,
+        amount: sub.amount,
+        currency: sub.currency,
+        status: sub.status,
+        starts_at: sub.starts_at,
+        expires_at: sub.expires_at,
+        created_at: sub.created_at,
+        user: subscriber
+          ? {
+              id: subscriber.id,
+              full_name: subscriber.full_name,
+              handle: subscriber.handle,
+              email: subscriber.email,
+            }
+          : null,
+      };
+    });
+
+    const subscriptions = [...standardSubscriptions, ...aiSubscriptions].sort(
+      (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+    );
 
     const successfulPayments = payments.filter((p) => p.status === "success");
     const totalRevenueNgn = successfulPayments.reduce(

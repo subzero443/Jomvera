@@ -32,8 +32,8 @@ const HOURLY_THREE_MESSAGES: readonly EngagementMessage[] = [
   },
   {
     order: 3,
-    title: "Oya turn Creator Pro! ⭐",
-    body: "Get your Yellow badge, more followers & start to dey earn with Creator Pro (₦1,500/mo)!",
+    title: "Upgrade to Jomvera Profile Premium!",
+    body: "Get your Yellow badge, priority reach & Studio analytics with Jomvera Profile Premium (₦1,500/mo)!",
     url: "/subscriptions",
   },
   {
@@ -71,8 +71,8 @@ const PIDGIN_MESSAGES: Record<EngagementSlot, EngagementMessage> = {
   },
   "7pm": {
     order: 4,
-    title: "Oya turn Creator Pro! ⭐",
-    body: "Get your Yellow badge, more followers & start to dey earn on Jomvera with Creator Pro (₦1,500/mo). Oya subscribe!",
+    title: "Upgrade to Jomvera Profile Premium!",
+    body: "Get your Yellow badge, priority reach & Studio analytics with Jomvera Profile Premium (₦1,500/mo)!",
     url: "/subscriptions",
   },
   "10pm": {

@@ -16,7 +16,7 @@ const BADGE_PALETTE: Record<
     fill: "#F5B800",
     stroke: "#C98E00",
     checkStroke: "#FFFFFF",
-    defaultLabel: "Verified Creator Pro",
+    defaultLabel: "Verified Jomvera Profile Premium",
   },
   business: {
     fill: "#2563EB",
@@ -28,7 +28,7 @@ const BADGE_PALETTE: Record<
 
 /**
  * Thick, high-visibility verified tick icon (no text label).
- * - "creator": Jomvera light yellow badge with crisp dark tick for Creator Pro accounts
+ * - "creator": Jomvera light yellow badge with crisp dark tick for Jomvera Profile Premium accounts
  * - "business": Royal blue badge for paid Business Profile accounts
  */
 export default function VerifiedTick({

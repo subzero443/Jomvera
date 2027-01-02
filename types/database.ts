@@ -515,7 +515,7 @@ export const SUBSCRIPTION_PLANS: Record<
     benefits: "Post, follow, repost, basic analytics",
   },
   CREATOR_PRO: {
-    name: "Jomvera Creator Pro",
+    name: "Jomvera Profile Premium",
     amount: 1500,
     currency: "NGN",
     benefits:
@@ -593,7 +593,7 @@ export const CREATOR_MONETISATION_REQUIREMENTS: readonly MonetisationRequirement
       id: "verified_account",
       title: "A verified account",
       detail:
-        "Maintain an active Jomvera Creator Pro subscription with the Light Yellow verified badge.",
+        "Maintain an active Jomvera Profile Premium subscription with the Light Yellow verified badge.",
     },
     {
       id: "min_500_followers",

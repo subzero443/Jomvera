@@ -591,7 +591,7 @@ export async function fulfillSubscriptionPayment(
     const subTitle =
       planTier === "BUSINESS"
         ? "Business Profile Activated!"
-        : "Creator Pro Activated! Light Yellow Badge Awarded";
+        : "Jomvera Profile Premium Activated! Light Yellow Badge Awarded";
     const subMessage =
       planTier === "BUSINESS"
         ? "Your Jomvera Business Profile subscription is now active with a verified blue business badge."

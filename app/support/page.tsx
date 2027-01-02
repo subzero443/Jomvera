@@ -45,7 +45,7 @@ const QUICK_TOPICS = [
     id: "billing",
     title: "Business Portal, Ads & Paystack",
     description:
-      "Receipts or help with Campus Business plans (₦8k–₦12k/mo), Sponsored Ads (₦2k–₦35k), Sponsored Events (₦50k–₦500k), or Creator Pro.",
+      "Receipts or help with Campus Business plans (₦8k–₦12k/mo), Sponsored Ads (₦2k–₦35k), Sponsored Events (₦50k–₦500k), or Jomvera Profile Premium.",
     subject: "Jomvera Billing & Paystack Support",
     body: "Hi Jomvera Billing Team,\n\nMy Jomvera @username:\nPaystack Reference (if any):\nPlan / Ad / Event Campaign:\n\nIssue details:\n",
     icon: CreditCard,

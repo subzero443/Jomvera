@@ -405,7 +405,7 @@ export default function SubscriptionCenter() {
           <p className="mt-1 text-sm text-neutral-500">
             {BUSINESS_SUBSCRIPTION_ENABLED
               ? "Choose a monthly Paystack subscription for your creator or business profile."
-              : "Subscribe to Jomvera Creator Pro or launch Sponsored Ads via Paystack."}
+              : "Subscribe to Jomvera Profile Premium or launch Sponsored Ads via Paystack."}
           </p>
         </div>
         {paystackStatus && paystackStatus.mode !== "unconfigured" && (
@@ -509,7 +509,7 @@ export default function SubscriptionCenter() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-base font-black tracking-tight text-neutral-950">
                       {SUBSCRIPTION_PLANS[accountOverview.subscriptionTier]
-                        ?.name || "Verified Creator Pro"}{" "}
+                        ?.name || "Verified Jomvera Profile Premium"}{" "}
                       Active
                     </p>
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF08A] px-2.5 py-0.5 text-[10px] font-black uppercase text-neutral-950">
@@ -559,7 +559,7 @@ export default function SubscriptionCenter() {
               )}
             </div>
 
-            {/* Immediate Unlocked Creator Pro Benefits — visible only to verified subscribers */}
+            {/* Immediate Unlocked Jomvera Profile Premium Benefits — visible only to verified subscribers */}
             <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
               <Link
                 href={
@@ -783,7 +783,7 @@ export default function SubscriptionCenter() {
                       <Sparkles className="h-3.5 w-3.5 text-[#E5A00D]" />
                       <span>
                         {isCurrentPlan
-                          ? "Your Unlocked Creator Pro Benefits"
+                          ? "Your Unlocked Jomvera Profile Premium Benefits"
                           : "What You Unlock Immediately After Payment"}
                       </span>
                     </p>
@@ -870,9 +870,9 @@ export default function SubscriptionCenter() {
                   </>
                 ) : isCurrentPlan ? (
                   isTestMode ? (
-                    "Test Creator Pro Payment Again"
+                    "Test Jomvera Profile Premium Payment Again"
                   ) : (
-                    "Creator Pro Active · Light Yellow Badge Awarded"
+                    "Jomvera Profile Premium Active · Light Yellow Badge Awarded"
                   )
                 ) : !isTestMode && isBlockedByOtherPlan ? (
                   "Subscription active"
@@ -900,7 +900,7 @@ export default function SubscriptionCenter() {
             </h2>
             <p className="mt-1 text-xs text-neutral-600">
               {accountOverview?.isVerified
-                ? "Your Creator Pro verification is active — track your live progress toward Jomvera Creator Monetisation below."
+                ? "Your Jomvera Profile Premium verification is active — track your live progress toward Jomvera Creator Monetisation below."
                 : "Meet these requirements to qualify for Jomvera Creator Subscriptions & Payouts once launched."}
             </p>
           </div>

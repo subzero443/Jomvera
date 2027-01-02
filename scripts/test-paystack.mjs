@@ -20,7 +20,7 @@ function loadEnvLocal() {
 }
 
 const PLANS = [
-  { tier: "CREATOR_PRO", name: "Jomvera Creator Pro (Monthly)", amountNgn: 3500 },
+  { tier: "CREATOR_PRO", name: "Jomvera Profile Premium (Monthly)", amountNgn: 1500 },
   { tier: "BUSINESS", name: "Jomvera Business Profile (Monthly)", amountNgn: 5000 },
 ];
 

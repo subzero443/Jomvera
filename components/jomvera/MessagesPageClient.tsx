@@ -1233,8 +1233,8 @@ function MessagesContent() {
                         },
                         {
                           icon: BadgeCheck,
-                          title: "Optional Creator Pro (Yellow Badge)",
-                          desc: "Subscribe to Jomvera Creator Pro (₦1,500/month) to unlock your Yellow Verified badge and full Creator Studio analytics.",
+                          title: "Optional Jomvera Profile Premium (Yellow Badge)",
+                          desc: "Subscribe to Jomvera Profile Premium (₦1,500/month) to unlock your Yellow Verified badge and full Studio analytics.",
                           href: "/subscriptions",
                           cta: "Get Verified",
                         },
