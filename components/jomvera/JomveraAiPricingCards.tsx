@@ -267,7 +267,7 @@ export default function JomveraAiPricingCards({
             className={`mt-2.5 font-black tracking-tight text-neutral-950 dark:text-white ${
               compactHeader
                 ? "text-xl sm:text-2xl"
-                : "text-3xl sm:text-4xl lg:text-[42px] lg:leading-[1.12]"
+                : "text-2xl sm:text-4xl lg:text-[42px] lg:leading-[1.12]"
             }`}
           >
             Free to discover &amp; live-track.{" "}
@@ -287,11 +287,11 @@ export default function JomveraAiPricingCards({
         </div>
 
         {/* Monthly / Yearly Toggle */}
-        <div className="inline-flex shrink-0 items-center self-center rounded-full border border-neutral-200 bg-neutral-100 p-1 sm:self-auto dark:border-neutral-700 dark:bg-neutral-900">
+        <div className="inline-flex max-w-full shrink-0 items-center self-center rounded-full border border-neutral-200 bg-neutral-100 p-1 sm:self-auto dark:border-neutral-700 dark:bg-neutral-900">
           <button
             type="button"
             onClick={() => setCycle("monthly")}
-            className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
+            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-extrabold transition sm:px-4 ${
               cycle === "monthly"
                 ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
                 : "text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
@@ -302,7 +302,7 @@ export default function JomveraAiPricingCards({
           <button
             type="button"
             onClick={() => setCycle("yearly")}
-            className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
+            className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition sm:px-4 ${
               cycle === "yearly"
                 ? "bg-neutral-950 text-[#FCBC0C] shadow-xs"
                 : "text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
@@ -371,7 +371,7 @@ export default function JomveraAiPricingCards({
             )}
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:gap-2.5 lg:grid-cols-4">
             <UsageBar
               label="AI Chat Today"
               used={status.usage.chatToday}
@@ -431,7 +431,7 @@ export default function JomveraAiPricingCards({
           return (
             <article
               key={plan.id}
-              className={`relative flex flex-col rounded-3xl border p-5 transition sm:p-6 ${
+              className={`relative flex flex-col rounded-3xl border p-4 transition sm:p-6 ${
                 isPremium
                   ? "border-[#E5A00D] bg-neutral-950 text-white shadow-[0_20px_50px_-20px_rgba(252,188,12,0.45)]"
                   : isBasic
@@ -607,7 +607,7 @@ export default function JomveraAiPricingCards({
       </div>
 
       {/* 7-Day Deadline Sprint Pass Strip */}
-      <div className="flex flex-col gap-4 rounded-3xl border border-amber-200 bg-gradient-to-r from-[#FFFBEA] via-white to-[#FEF9C3]/60 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-amber-500/30 dark:from-[#17140d] dark:via-[#141418] dark:to-[#17140d]">
+      <div className="flex flex-col gap-4 rounded-3xl border border-amber-200 bg-gradient-to-r from-[#FFFBEA] via-white to-[#FEF9C3]/60 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 dark:border-amber-500/30 dark:from-[#17140d] dark:via-[#141418] dark:to-[#17140d]">
         <div className="flex items-start gap-3.5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-neutral-950 text-[#FCBC0C]">
             <Zap className="h-5 w-5" />
@@ -637,7 +637,7 @@ export default function JomveraAiPricingCards({
           type="button"
           disabled={loadingStatus || checkoutPlan !== ""}
           onClick={() => void handleCheckout("AI_SPRINT_7D", "one_time")}
-          className="jv-btn jv-btn-primary shrink-0"
+          className="jv-btn jv-btn-primary w-full shrink-0 sm:w-auto"
         >
           {checkoutPlan === "AI_SPRINT_7D" ? (
             <>

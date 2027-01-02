@@ -192,10 +192,10 @@ function PartnersContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] text-neutral-950">
+    <div className="min-h-screen overflow-x-clip bg-[#FAFAF8] text-neutral-950">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 space-y-12">
+      <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:space-y-12 sm:px-6 sm:py-14">
         <div>
           <Link
             href="/"
@@ -206,14 +206,14 @@ function PartnersContent() {
           </Link>
 
           {/* Hero */}
-          <section className="mt-4 overflow-hidden rounded-[32px] border border-neutral-200 bg-neutral-950 p-7 text-white shadow-xl sm:p-12">
+          <section className="mt-4 overflow-hidden rounded-[24px] border border-neutral-200 bg-neutral-950 p-5 text-white shadow-xl sm:rounded-[32px] sm:p-12">
             <div className="max-w-3xl">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FCBC0C] px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-neutral-950">
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Jomvera B2B Partnerships</span>
               </span>
 
-              <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl sm:leading-[1.1]">
+              <h1 className="mt-4 text-[1.75rem] font-black tracking-tight sm:text-5xl sm:leading-[1.1]">
                 Reach Ambitious Students &amp; Campuses Across Africa.
               </h1>
 
@@ -224,19 +224,19 @@ function PartnersContent() {
                 official campaign reporting.
               </p>
 
-              <div className="mt-7 flex flex-wrap gap-3">
+              <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
                 <Link
                   href="/partners/portal"
-                  className="jv-btn jv-btn-gold jv-btn-lg"
+                  className="jv-btn jv-btn-gold jv-btn-lg w-full sm:w-auto"
                 >
-                  <GraduationCap className="h-4 w-4" />
+                  <GraduationCap className="h-4 w-4 shrink-0" />
                   <span>Open Partner Portal</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 shrink-0" />
                 </Link>
                 <button
                   type="button"
                   onClick={() => handleSelectBundle("campus-launch")}
-                  className="jv-btn jv-btn-dark-ghost jv-btn-lg"
+                  className="jv-btn jv-btn-dark-ghost jv-btn-lg w-full sm:w-auto"
                 >
                   <span>Request a Campaign Proposal</span>
                 </button>
@@ -246,7 +246,7 @@ function PartnersContent() {
                   })}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="jv-btn jv-btn-dark-ghost jv-btn-lg"
+                  className="jv-btn jv-btn-dark-ghost jv-btn-lg w-full sm:w-auto"
                 >
                   <Mail className="h-4 w-4 text-[#FCBC0C]" />
                   <span>{JOMVERA_SUPPORT_EMAIL}</span>
@@ -254,7 +254,7 @@ function PartnersContent() {
               </div>
             </div>
 
-            <div className="mt-9 grid grid-cols-2 gap-3 border-t border-white/10 pt-6 sm:grid-cols-4">
+            <div className="mt-8 grid grid-cols-1 gap-3 border-t border-white/10 pt-6 min-[380px]:grid-cols-2 sm:mt-9 sm:grid-cols-4">
               {[
                 { label: "Flagship Campuses", value: "FUTA · UNILAG · OAU · UI · UNIBEN" },
                 { label: "Targeting Engine", value: "Jomvera AI (Course & CGPA)" },

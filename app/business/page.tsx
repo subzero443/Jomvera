@@ -71,12 +71,12 @@ export default function BusinessPortalPage() {
   const premium = CAMPUS_BUSINESS_PLANS.premium;
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] text-neutral-950 dark:bg-[#0D0D10] dark:text-white">
+    <div className="min-h-screen overflow-x-clip bg-[#FAFAF8] text-neutral-950 dark:bg-[#0D0D10] dark:text-white">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6 sm:pb-20 sm:pt-14">
         {/* Hero */}
-        <section className="relative overflow-hidden rounded-[2rem] border border-amber-200/80 bg-gradient-to-br from-neutral-950 via-[#15130d] to-[#1e190b] p-7 text-white shadow-xl sm:p-12">
+        <section className="relative overflow-hidden rounded-[24px] border border-amber-200/80 bg-gradient-to-br from-neutral-950 via-[#15130d] to-[#1e190b] p-5 text-white shadow-xl sm:rounded-[2rem] sm:p-12">
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#FCBC0C]/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-amber-400/10 blur-3xl" />
 
@@ -86,7 +86,7 @@ export default function BusinessPortalPage() {
               <span>Jomvera Business &amp; Campaign Ads Portal</span>
             </span>
 
-            <h1 className="mt-5 text-3xl font-black leading-[1.08] tracking-tight sm:text-5xl">
+            <h1 className="mt-5 text-[1.75rem] font-black leading-[1.1] tracking-tight sm:text-5xl">
               Reach Students &amp; Grow Your Brand{" "}
               <span className="text-[#FCBC0C]">Directly on Jomvera</span>
             </h1>
@@ -98,20 +98,20 @@ export default function BusinessPortalPage() {
               or hiring drop with transparent Paystack pricing.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
               <Link
                 href="/business/register"
-                className="jv-btn jv-btn-gold jv-btn-lg"
+                className="jv-btn jv-btn-gold jv-btn-lg w-full sm:w-auto"
               >
-                <Store className="h-4 w-4" />
+                <Store className="h-4 w-4 shrink-0" />
                 <span>Create Business Account</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </Link>
               <Link
                 href="/business/dashboard?tab=ads"
-                className="jv-btn jv-btn-dark-ghost jv-btn-lg"
+                className="jv-btn jv-btn-dark-ghost jv-btn-lg w-full sm:w-auto"
               >
-                <Megaphone className="h-4 w-4" />
+                <Megaphone className="h-4 w-4 shrink-0" />
                 <span>Launch Campaign Ad</span>
               </Link>
               <Link

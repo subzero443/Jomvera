@@ -41,8 +41,10 @@ export default function Navbar() {
     <>
       <PwaInstallPrompt />
       <header className="sticky top-0 z-40 w-full border-b border-neutral-950/[0.07] bg-white/82 backdrop-blur-xl transition-colors dark:border-white/[0.08] dark:bg-[#09090b]/80">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <JomveraLogo size="sm" whiteBg={false} />
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
+          <div className="min-w-0 shrink-0">
+            <JomveraLogo size="sm" whiteBg={false} />
+          </div>
 
           {/* Centered Floating Segmented Nav (Desktop) */}
           <nav
@@ -62,7 +64,7 @@ export default function Navbar() {
           </nav>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ThemeToggle variant="compact" />
 
             <Link
@@ -74,7 +76,7 @@ export default function Navbar() {
 
             <Link
               href="/register"
-              className="jv-btn jv-btn-gold jv-btn-sm"
+              className="jv-btn jv-btn-gold jv-btn-sm px-3 text-xs sm:px-4 sm:text-[13px]"
             >
               <span>Get Started</span>
             </Link>
@@ -84,7 +86,7 @@ export default function Navbar() {
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label="Toggle navigation"
               aria-expanded={mobileOpen}
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-neutral-950/10 bg-white text-neutral-900 shadow-2xs transition hover:bg-neutral-50 md:hidden dark:border-white/15 dark:bg-neutral-900 dark:text-white"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-950/10 bg-white text-neutral-900 shadow-2xs transition hover:bg-neutral-50 md:hidden dark:border-white/15 dark:bg-neutral-900 dark:text-white"
             >
               {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>

@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function PricingPage() {
   return (
-    <div className="min-h-screen bg-[#FAFAF8] text-neutral-950 dark:bg-[#09090B] dark:text-white">
+    <div className="min-h-screen overflow-x-clip bg-[#FAFAF8] text-neutral-950 dark:bg-[#09090B] dark:text-white">
       <Navbar />
 
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">

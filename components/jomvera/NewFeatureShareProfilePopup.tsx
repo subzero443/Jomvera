@@ -3,26 +3,17 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import UserAvatar from "@/components/jomvera/UserAvatar";
-import VerifiedTick from "@/components/jomvera/VerifiedTick";
-import {
-  ArrowRight,
-  GraduationCap,
-  Share2,
-  Sparkles,
-  TrendingUp,
-  X,
-} from "lucide-react";
+import JomveraAiPricingCards from "@/components/jomvera/JomveraAiPricingCards";
+import { ArrowRight, Crown, X } from "lucide-react";
 
 export const SHARE_PROFILE_POPUP_SESSION_KEY =
-  "jomvera_welcome_popup_v5_dismissed";
+  "jomvera_ai_plan_popup_v1_dismissed";
 
 interface ActiveMemberProfile {
   handle: string;
   fullName: string;
   avatarUrl?: string;
   campus?: string;
-  isVerified: boolean;
-  isBusinessVerified: boolean;
 }
 
 export default function NewFeatureShareProfilePopup() {
@@ -60,10 +51,6 @@ export default function NewFeatureShareProfilePopup() {
             typeof profile.avatar_url === "string" ? profile.avatar_url : undefined,
           campus:
             typeof profile.campus === "string" ? profile.campus : undefined,
-          isVerified: Boolean(profile.is_verified),
-          isBusinessVerified:
-            profile.role === "business" ||
-            profile.subscription_tier === "BUSINESS",
         });
         setIsOpen(true);
       } catch {
@@ -96,150 +83,79 @@ export default function NewFeatureShareProfilePopup() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/60 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/65 p-2.5 backdrop-blur-xs sm:items-center sm:p-5"
       role="presentation"
       onClick={handleDismiss}
     >
       <section
         role="dialog"
         aria-modal="true"
-        aria-labelledby="jomvera-welcome-title"
+        aria-labelledby="jomvera-ai-plan-popup-title"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-neutral-200 bg-white shadow-2xl"
+        className="max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-[24px] border border-neutral-200 bg-[#FAFAF8] shadow-2xl sm:rounded-3xl dark:border-neutral-800 dark:bg-[#0d0d12]"
       >
         <div className="h-1.5 w-full bg-gradient-to-r from-[#FEF08A] via-[#FCBC0C] to-[#E5A00D]" />
 
-        <div className="p-5 sm:p-6">
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+        <div className="p-4 sm:p-6">
+          {/* Signed-in Member Bar */}
+          <div className="mb-4 flex items-center justify-between gap-3 border-b border-neutral-200/80 pb-3.5 dark:border-neutral-800">
+            <div className="flex min-w-0 items-center gap-3">
               <UserAvatar
                 src={member.avatarUrl}
                 name={member.fullName}
                 handle={member.handle}
-                className="h-12 w-12 shrink-0 ring-2 ring-[#FCBC0C]/60"
+                className="h-10 w-10 shrink-0 ring-2 ring-[#FCBC0C]/60"
               />
               <div className="min-w-0">
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#9A6700]">
-                  <Sparkles className="h-3 w-3 text-[#E5A00D]" />
-                  <span>Welcome to Jomvera</span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-[#9A6700] dark:text-[#FCBC0C]">
+                  <Crown className="h-3 w-3" />
+                  <span>Jomvera AI Plans</span>
                 </span>
-                <div className="mt-1 flex items-center gap-1">
-                  <h2
-                    id="jomvera-welcome-title"
-                    className="truncate text-lg font-black tracking-tight text-neutral-950"
-                  >
-                    Hi {firstName}, welcome!
-                  </h2>
-                  {member.isVerified && (
-                    <VerifiedTick
-                      variant={member.isBusinessVerified ? "business" : "creator"}
-                      className="h-4 w-4 shrink-0"
-                    />
-                  )}
-                </div>
-                {member.campus && (
-                  <p className="truncate text-[11px] font-semibold text-neutral-500">
-                    @{member.handle} · {member.campus}
-                  </p>
-                )}
+                <h2
+                  id="jomvera-ai-plan-popup-title"
+                  className="truncate text-sm font-black tracking-tight text-neutral-950 sm:text-base dark:text-white"
+                >
+                  Choose your Jomvera AI plan, {firstName}
+                </h2>
+                <p className="truncate text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                  @{member.handle}
+                  {member.campus ? ` · ${member.campus}` : ""}
+                </p>
               </div>
             </div>
 
             <button
               type="button"
               onClick={handleDismiss}
-              aria-label="Close welcome greeting"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950"
+              aria-label="Close AI plan modal"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="mt-4 space-y-2">
-            <h3 className="text-base font-black tracking-tight text-neutral-950 sm:text-[17px]">
-              Verified Scholarships. Live-Tracked.
-            </h3>
-            <p className="text-xs leading-relaxed text-neutral-700 sm:text-[13px]">
-              Africa&apos;s AI opportunity pipeline —{" "}
-              <strong className="text-neutral-950">
-                zero fake links, zero radio silence.
-              </strong>{" "}
-              Free for students — funded by scholarship bodies, tech companies
-              &amp; employers reaching verified talent.
-            </p>
-            <p className="text-xs leading-relaxed text-neutral-600 sm:text-[12.5px]">
-              Match with verified Nigerian and global scholarships by CGPA, WAEC
-              &amp; IELTS/Duolingo, grade your A4 SOP with Jomvera AI, and track
-              real provider updates (Submitted → Shortlisted → Awarded).
-            </p>
-          </div>
+          {/* Live Signed-In AI Plan Cards */}
+          <JomveraAiPricingCards
+            mode="account"
+            callbackPath="/opportunities"
+            compactHeader
+          />
 
-          {/* 3 Simple Highlights */}
-          <div className="mt-4 space-y-2.5 rounded-2xl border border-neutral-200/80 bg-[#FAFAF8] p-3.5">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                <GraduationCap className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-xs font-black text-neutral-950">
-                  Match Verified Scholarships
-                </p>
-                <p className="text-[11.5px] leading-snug text-neutral-600">
-                  Nigerian &amp; global scholarships matched by CGPA, WAEC &amp;
-                  IELTS/Duolingo — zero fake links.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-                <Share2 className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-xs font-black text-neutral-950">
-                  Grade Your A4 SOP with Jomvera AI
-                </p>
-                <p className="text-[11.5px] leading-snug text-neutral-600">
-                  Draft, refine, and score your A4 SOP, CVs, and essays using
-                  your real academic profile.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-[#9A6700]">
-                <TrendingUp className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-xs font-black text-neutral-950">
-                  Track Live Provider Updates
-                </p>
-                <p className="text-[11.5px] leading-snug text-neutral-600">
-                  Zero radio silence — follow verified provider updates:
-                  Submitted → Shortlisted → Awarded.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Actions */}
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-4 flex flex-col gap-2 border-t border-neutral-200/80 pt-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800">
             <Link
               href="/opportunities"
               onClick={handleDismiss}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-5 py-3 text-xs font-black text-[#FCBC0C] shadow-xs transition hover:bg-neutral-800"
+              className="jv-btn jv-btn-secondary jv-btn-sm w-full sm:w-auto"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Find Scholarships (AI)</span>
+              <span>Open Jomvera AI Workspace</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <button
               type="button"
               onClick={handleDismiss}
-              className="flex-1 cursor-pointer rounded-full border border-neutral-300 bg-white px-5 py-3 text-xs font-extrabold text-neutral-900 transition hover:bg-neutral-50"
+              className="jv-btn jv-btn-soft jv-btn-sm w-full sm:w-auto"
             >
-              Start Exploring
+              Continue on Current Plan
             </button>
           </div>
         </div>

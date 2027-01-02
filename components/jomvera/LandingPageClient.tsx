@@ -70,7 +70,7 @@ export default function LandingPageClient() {
   }, []);
 
   return (
-    <div className="relative min-h-screen text-neutral-950 dark:text-white">
+    <div className="relative min-h-screen overflow-x-clip text-neutral-950 dark:text-white">
       {/* Subtle Studio-Tinted Campus Backdrop */}
       <div
         aria-hidden="true"
@@ -95,54 +95,54 @@ export default function LandingPageClient() {
         <Navbar />
 
         {/* HERO SECTION — Split Editorial SaaS Layout */}
-        <section className="relative overflow-hidden border-b border-neutral-950/[0.06] pt-8 pb-14 sm:pt-12 sm:pb-20 dark:border-white/[0.06]">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="jv-surface grid items-center gap-10 rounded-[28px] p-6 sm:rounded-[34px] sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-12">
+        <section className="relative overflow-hidden border-b border-neutral-950/[0.06] pt-5 pb-10 sm:pt-12 sm:pb-20 dark:border-white/[0.06]">
+          <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
+            <div className="jv-surface grid items-center gap-7 rounded-[24px] p-4 sm:gap-10 sm:rounded-[34px] sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-12">
               {/* Left Copy Column */}
-              <div className="lg:col-span-7">
-                <div className="jv-badge">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.22)]" />
-                  <span>Verified Nigerian &amp; Global Scholarships</span>
+              <div className="min-w-0 lg:col-span-7">
+                <div className="jv-badge max-w-full">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.22)]" />
+                  <span className="truncate">Verified Nigerian &amp; Global Scholarships</span>
                 </div>
 
                 <h1
                   aria-label={`${HERO_COPY[0]}${HERO_COPY[1]}`}
-                  className="mt-5 text-[2.2rem] font-black leading-[1.06] tracking-[-0.035em] text-neutral-950 sm:text-5xl lg:text-[3.4rem] dark:text-white"
+                  className="mt-4 text-[1.85rem] font-black leading-[1.08] tracking-[-0.035em] text-neutral-950 sm:mt-5 sm:text-5xl lg:text-[3.4rem] dark:text-white"
                 >
                   {HERO_COPY[0]}
                   <span className="relative inline-block">
                     <span className="relative z-10">{HERO_COPY[1]}</span>
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-1 left-0 -z-0 h-3 w-full rounded-sm bg-[#FCBC0C]/45 dark:bg-[#FCBC0C]/30"
+                      className="absolute bottom-0.5 left-0 -z-0 h-2.5 w-full rounded-sm bg-[#FCBC0C]/45 sm:bottom-1 sm:h-3 dark:bg-[#FCBC0C]/30"
                     />
                   </span>
                 </h1>
 
-                <p className="mt-5 max-w-xl text-sm leading-relaxed text-neutral-600 sm:text-[15.5px] dark:text-neutral-400">
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-neutral-600 sm:mt-5 sm:text-[15.5px] dark:text-neutral-400">
                   {HERO_COPY[2]}
                 </p>
 
-                {/* Unified Figma CTA Button Row */}
-                <div className="mt-7 flex flex-wrap items-center gap-3">
+                {/* Unified Figma CTA Button Row — cleanly stacks full-width on phones */}
+                <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                   <Link
                     href="/opportunities"
                     aria-label={HERO_COPY[3]}
-                    className="jv-btn jv-btn-primary jv-btn-lg"
+                    className="jv-btn jv-btn-primary jv-btn-lg w-full sm:w-auto"
                   >
-                    <Sparkles className="h-4 w-4 text-[#FCBC0C] dark:text-neutral-950" />
+                    <Sparkles className="h-4 w-4 shrink-0 text-[#FCBC0C] dark:text-neutral-950" />
                     <span>{HERO_COPY[3]}</span>
-                    <ArrowRight className="h-4 w-4 opacity-80" />
+                    <ArrowRight className="h-4 w-4 shrink-0 opacity-80" />
                   </Link>
                   <Link
                     href="/partners/portal"
                     aria-label={HERO_COPY[4]}
-                    className="jv-btn jv-btn-secondary jv-btn-lg"
+                    className="jv-btn jv-btn-secondary jv-btn-lg w-full sm:w-auto"
                   >
-                    <ShieldCheck className="h-4 w-4 text-[#C98E00]" />
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-[#C98E00]" />
                     <span>{HERO_COPY[4]}</span>
                   </Link>
-                  <PwaInstallButton className="jv-btn jv-btn-soft jv-btn-lg" />
+                  <PwaInstallButton className="jv-btn jv-btn-soft jv-btn-lg w-full sm:w-auto" />
                 </div>
 
                 {/* Hairline Proof Metrics */}
@@ -167,8 +167,8 @@ export default function LandingPageClient() {
               </div>
 
               {/* Right Figma Product Preview Stack */}
-              <div className="lg:col-span-5">
-                <div className="relative mx-auto max-w-md space-y-3.5 rounded-[26px] border border-neutral-950/[0.08] bg-[#F6F6F2]/90 p-4 shadow-[0_24px_60px_-24px_rgba(9,9,11,0.22)] sm:p-5 dark:border-white/[0.1] dark:bg-[#0c0c10]/92">
+              <div className="min-w-0 lg:col-span-5">
+                <div className="relative mx-auto w-full max-w-md space-y-3 rounded-[22px] border border-neutral-950/[0.08] bg-[#F6F6F2]/90 p-3.5 shadow-[0_24px_60px_-24px_rgba(9,9,11,0.22)] sm:space-y-3.5 sm:rounded-[26px] sm:p-5 dark:border-white/[0.1] dark:bg-[#0c0c10]/92">
                   {/* Top Bar Chrome */}
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-1.5">
@@ -251,15 +251,15 @@ export default function LandingPageClient() {
                       </span>
                       <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
                     </div>
-                    <div className="mt-3 flex items-center justify-between gap-2 text-[11px] font-bold">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-bold sm:flex-nowrap sm:gap-2 sm:text-[11px]">
                       <span className="rounded-full bg-white/10 px-2.5 py-1 text-neutral-300">
                         Submitted
                       </span>
-                      <span className="h-px flex-1 bg-white/20" />
+                      <span className="hidden h-px flex-1 bg-white/20 min-[380px]:block" />
                       <span className="rounded-full bg-[#FCBC0C] px-2.5 py-1 font-black text-neutral-950">
                         Shortlisted ✓
                       </span>
-                      <span className="h-px flex-1 bg-white/15" />
+                      <span className="hidden h-px flex-1 bg-white/15 min-[380px]:block" />
                       <span className="rounded-full bg-white/5 px-2.5 py-1 text-neutral-500">
                         Awarded
                       </span>
@@ -489,17 +489,17 @@ export default function LandingPageClient() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2.5">
-                <Link href="/opportunities" className="jv-btn jv-btn-primary">
-                  <Calendar className="h-4 w-4" />
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                <Link href="/opportunities" className="jv-btn jv-btn-primary w-full sm:w-auto">
+                  <Calendar className="h-4 w-4 shrink-0" />
                   <span>Explore Opportunities</span>
                 </Link>
-                <Link href="/business" className="jv-btn jv-btn-secondary">
-                  <Store className="h-4 w-4 text-[#C98E00]" />
+                <Link href="/business" className="jv-btn jv-btn-secondary w-full sm:w-auto">
+                  <Store className="h-4 w-4 shrink-0 text-[#C98E00]" />
                   <span>Business Portal</span>
                 </Link>
-                <Link href="/partners" className="jv-btn jv-btn-secondary">
-                  <Users className="h-4 w-4 text-[#C98E00]" />
+                <Link href="/partners" className="jv-btn jv-btn-secondary w-full sm:w-auto">
+                  <Users className="h-4 w-4 shrink-0 text-[#C98E00]" />
                   <span>Partner With Us</span>
                 </Link>
               </div>
@@ -558,7 +558,7 @@ export default function LandingPageClient() {
           className="scroll-mt-16 border-t border-neutral-950/[0.06] py-16 sm:py-24 dark:border-white/[0.06]"
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="jv-surface mx-auto max-w-4xl rounded-[32px] p-7 text-center sm:p-12">
+            <div className="jv-surface mx-auto max-w-4xl rounded-[26px] p-5 text-center sm:rounded-[32px] sm:p-12">
               <span className="jv-badge">
                 <Sparkles className="h-3.5 w-3.5 text-[#C98E00]" />
                 <span>Our Vision</span>
