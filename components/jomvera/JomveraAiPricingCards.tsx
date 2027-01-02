@@ -553,7 +553,7 @@ export default function JomveraAiPricingCards({
                   authenticated ? (
                     <Link
                       href="/opportunities"
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-3 text-xs font-black text-neutral-950 transition hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
+                      className="jv-btn jv-btn-secondary w-full"
                     >
                       <span>{isCurrent ? "Open Jomvera AI" : "Explore Free Tier"}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -561,7 +561,7 @@ export default function JomveraAiPricingCards({
                   ) : (
                     <Link
                       href="/register?next=/opportunities"
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-3 text-xs font-black text-neutral-950 transition hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                      className="jv-btn jv-btn-secondary w-full"
                     >
                       <span>Start Free Account</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -577,10 +577,8 @@ export default function JomveraAiPricingCards({
                         cycle
                       )
                     }
-                    className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-3 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                      isPremium
-                        ? "bg-[#FCBC0C] text-neutral-950 shadow-sm hover:bg-[#eab008]"
-                        : "bg-neutral-950 text-[#FCBC0C] hover:bg-neutral-800 dark:bg-[#FCBC0C] dark:text-neutral-950"
+                    className={`jv-btn w-full ${
+                      isPremium ? "jv-btn-gold" : "jv-btn-primary"
                     }`}
                   >
                     {checkoutPlan === plan.id ? (
@@ -639,7 +637,7 @@ export default function JomveraAiPricingCards({
           type="button"
           disabled={loadingStatus || checkoutPlan !== ""}
           onClick={() => void handleCheckout("AI_SPRINT_7D", "one_time")}
-          className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-5 py-3 text-xs font-black text-[#FCBC0C] transition hover:bg-neutral-800 disabled:opacity-60"
+          className="jv-btn jv-btn-primary shrink-0"
         >
           {checkoutPlan === "AI_SPRINT_7D" ? (
             <>

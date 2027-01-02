@@ -205,14 +205,14 @@ function CookieConsentBannerInner() {
           <button
             type="button"
             onClick={() => handleDecision("declined")}
-            className="inline-flex w-full cursor-pointer items-center justify-center rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:bg-neutral-100 active:scale-[0.98]"
+            className="jv-btn jv-btn-secondary w-full"
           >
             I decline
           </button>
           <button
             type="button"
             onClick={() => handleDecision("accepted")}
-            className="inline-flex w-full cursor-pointer items-center justify-center rounded-full bg-[#FCBC0C] px-4 py-2.5 text-xs font-black text-neutral-950 shadow-xs ring-1 ring-[#E5A00D]/50 transition hover:bg-[#E5A00D] active:scale-[0.98]"
+            className="jv-btn jv-btn-gold w-full"
           >
             I agree
           </button>

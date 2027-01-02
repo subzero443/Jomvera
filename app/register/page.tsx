@@ -345,7 +345,7 @@ function RegisterForm() {
           <button
             type="submit"
             disabled={loading}
-            className="jomvera-auth-submit w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#F5B800] px-5 py-3.5 text-sm font-extrabold text-neutral-950 shadow-sm transition hover:bg-[#e0a700] disabled:opacity-60 cursor-pointer"
+            className="jomvera-auth-submit jv-btn jv-btn-gold jv-btn-lg w-full"
           >
             {loading ? (
               <>

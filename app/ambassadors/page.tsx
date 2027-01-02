@@ -88,11 +88,11 @@ export default function AmbassadorApplicationPage() {
           <span>Back to Home</span>
         </Link>
 
-        <section className="mt-4 overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-xs">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#FEF08A] via-[#FCBC0C] to-[#E5A00D]" />
+        <section className="jv-card mt-4 overflow-hidden rounded-3xl">
+          <div className="h-1 w-full bg-gradient-to-r from-[#FEF08A] via-[#FCBC0C] to-[#E5A00D]" />
 
           <div className="p-6 sm:p-8">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF08A] px-3 py-1 text-[11px] font-black uppercase tracking-wider text-neutral-950">
+            <span className="jv-badge">
               <Award className="h-3.5 w-3.5" />
               <span>Campus Ambassador Program</span>
             </span>
@@ -274,7 +274,7 @@ export default function AmbassadorApplicationPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FCBC0C] px-6 py-3.5 text-sm font-black text-neutral-950 shadow-sm transition hover:bg-[#e5aa06] disabled:opacity-60"
+                className="jv-btn jv-btn-gold jv-btn-lg w-full"
               >
                 {submitting ? (
                   <>

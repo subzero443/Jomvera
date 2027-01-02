@@ -101,7 +101,7 @@ export default function BusinessPortalPage() {
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 href="/business/register"
-                className="inline-flex items-center gap-2 rounded-full bg-[#FCBC0C] px-6 py-3 text-sm font-black text-neutral-950 shadow-lg transition hover:bg-[#e5aa06]"
+                className="jv-btn jv-btn-gold jv-btn-lg"
               >
                 <Store className="h-4 w-4" />
                 <span>Create Business Account</span>
@@ -109,14 +109,14 @@ export default function BusinessPortalPage() {
               </Link>
               <Link
                 href="/business/dashboard?tab=ads"
-                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-sm font-extrabold text-white backdrop-blur transition hover:border-[#FCBC0C] hover:text-[#FCBC0C]"
+                className="jv-btn jv-btn-dark-ghost jv-btn-lg"
               >
                 <Megaphone className="h-4 w-4" />
                 <span>Launch Campaign Ad</span>
               </Link>
               <Link
                 href="/partners"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-extrabold text-neutral-300 underline-offset-4 hover:text-[#FCBC0C] hover:underline"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-extrabold text-neutral-300 underline-offset-4 transition hover:text-[#FCBC0C] hover:underline"
               >
                 <span>Need an enterprise partner pack?</span>
               </Link>
@@ -153,7 +153,7 @@ export default function BusinessPortalPage() {
           </div>
           <Link
             href="/business/dashboard"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 dark:bg-[#FCBC0C] dark:text-neutral-950"
+            className="jv-btn jv-btn-primary jv-btn-sm shrink-0"
           >
             <span>Open Dashboard</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -217,7 +217,7 @@ export default function BusinessPortalPage() {
             </div>
             <Link
               href="/business/dashboard?tab=ads"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-black text-[#FCBC0C] transition hover:bg-neutral-800 dark:bg-[#FCBC0C] dark:text-neutral-950"
+              className="jv-btn jv-btn-primary jv-btn-sm shrink-0"
             >
               <span>Create Ad Campaign</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -257,7 +257,7 @@ export default function BusinessPortalPage() {
                   </div>
                   <Link
                     href={`/business/dashboard?tab=ads&plan=${id}`}
-                    className="mt-4 inline-flex items-center justify-center gap-1 rounded-full bg-neutral-950 px-3 py-2 text-[11px] font-extrabold text-[#FCBC0C] transition hover:bg-neutral-800 dark:bg-[#FCBC0C] dark:text-neutral-950"
+                    className="jv-btn jv-btn-primary jv-btn-sm mt-4 w-full"
                   >
                     <span>Start {plan.durationDays}d Ad</span>
                     <ArrowRight className="h-3 w-3" />
@@ -353,10 +353,8 @@ export default function BusinessPortalPage() {
 
                   <Link
                     href={`/business/register?plan=${plan.id}`}
-                    className={`mt-7 inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-black transition ${
-                      isPremium
-                        ? "bg-[#FCBC0C] text-neutral-950 hover:bg-[#e5aa06]"
-                        : "bg-neutral-950 text-[#FCBC0C] hover:bg-neutral-800 dark:bg-[#FCBC0C] dark:text-neutral-950"
+                    className={`jv-btn jv-btn-lg mt-7 w-full ${
+                      isPremium ? "jv-btn-gold" : "jv-btn-primary"
                     }`}
                   >
                     <span>Get Started with {isPremium ? "Premium" : "Basic"}</span>
@@ -417,7 +415,7 @@ export default function BusinessPortalPage() {
           </div>
           <Link
             href="/partners"
-            className="mt-5 inline-flex shrink-0 items-center gap-2 rounded-full bg-neutral-950 px-6 py-3.5 text-sm font-black text-[#FCBC0C] transition hover:bg-neutral-800 sm:mt-0 dark:bg-[#FCBC0C] dark:text-neutral-950"
+            className="jv-btn jv-btn-primary jv-btn-lg mt-5 shrink-0 sm:mt-0"
           >
             <span>Explore Partner Packs</span>
             <ArrowRight className="h-4 w-4" />

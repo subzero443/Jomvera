@@ -291,7 +291,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="jomvera-auth-submit w-full inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-neutral-800 disabled:opacity-60 cursor-pointer"
+            className="jomvera-auth-submit jv-btn jv-btn-primary jv-btn-lg w-full"
           >
             {loading ? (
               <>

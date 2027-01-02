@@ -169,10 +169,7 @@ export function PwaInstallButton({
         window.dispatchEvent(new CustomEvent("jomvera:trigger-pwa-install"))
       }
       aria-label="Install Jomvera — Discover more and Connect"
-      className={
-        className ||
-        "inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-neutral-950 bg-[#FCBC0C] px-6 py-3.5 text-sm font-extrabold text-neutral-950 shadow-md transition hover:-translate-y-0.5 hover:bg-[#eab00a] disabled:opacity-60"
-      }
+      className={className || "jv-btn jv-btn-gold jv-btn-lg"}
     >
       <Download className="h-4 w-4 shrink-0 stroke-[2.5]" />
       <span>{installing ? "Installing..." : label}</span>
@@ -304,7 +301,7 @@ export default function PwaInstallPrompt() {
               type="button"
               disabled={installing}
               onClick={() => void handleInstallClick()}
-              className="cursor-pointer rounded-full bg-[#FCBC0C] px-3.5 py-1.5 text-[11px] font-black text-neutral-950 shadow-xs transition hover:bg-[#eab00a] disabled:opacity-60"
+              className="jv-btn jv-btn-gold jv-btn-sm"
             >
               {installing ? "..." : "Install"}
             </button>
@@ -454,7 +451,7 @@ export default function PwaInstallPrompt() {
               <button
                 type="button"
                 onClick={() => setGuideOpen(false)}
-                className="mt-5 w-full cursor-pointer rounded-full bg-neutral-950 py-3 text-xs font-extrabold text-white transition hover:bg-neutral-800"
+                className="jv-btn jv-btn-primary mt-5 w-full"
               >
                 Got it
               </button>

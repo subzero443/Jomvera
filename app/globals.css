@@ -1319,3 +1319,344 @@ html.dark .jomvera-admin-panel-light td.text-amber-700 {
 html.dark .jomvera-admin-panel-light td.text-rose-700 {
   color: #be123c !important;
 }
+
+/* ==========================================================================
+   JOMVERA PUBLIC UI DESIGN SYSTEM (Figma / Linear / Stripe craft layer)
+   Unified buttons, surfaces, hairline borders, inputs & tactile transitions.
+   ========================================================================== */
+@layer components {
+  /* Unified Button Base */
+  .jv-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    height: 2.625rem; /* 42px */
+    padding: 0 1.25rem;
+    font-size: 0.875rem;
+    transition:
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      box-shadow 200ms ease,
+      opacity 150ms ease;
+  }
+
+  .jv-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(252, 188, 12, 0.45);
+  }
+
+  .jv-btn:active:not(:disabled) {
+    transform: translateY(0) scale(0.985);
+  }
+
+  .jv-btn:disabled {
+    opacity: 0.58;
+    cursor: not-allowed;
+  }
+
+  .jv-btn-sm {
+    height: 2.25rem; /* 36px */
+    padding: 0 0.95rem;
+    font-size: 0.8125rem;
+    gap: 0.375rem;
+  }
+
+  .jv-btn-lg {
+    height: 2.95rem; /* ~47px */
+    padding: 0 1.5rem;
+    font-size: 0.875rem;
+    font-weight: 800;
+  }
+
+  /* Primary Obsidian Button */
+  .jv-btn-primary {
+    background: linear-gradient(180deg, #1b1b21 0%, #09090b 100%);
+    color: #fafafa;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 1px 2px rgba(9, 9, 11, 0.22),
+      0 6px 16px -6px rgba(9, 9, 11, 0.32);
+  }
+
+  .jv-btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #272730 0%, #111115 100%);
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      0 2px 4px rgba(9, 9, 11, 0.26),
+      0 10px 24px -8px rgba(9, 9, 11, 0.38);
+  }
+
+  html.dark .jv-btn-primary {
+    background: linear-gradient(180deg, #ffd147 0%, #f5b800 100%);
+    color: #09090b;
+    border-color: rgba(254, 240, 138, 0.45);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.52),
+      0 1px 2px rgba(0, 0, 0, 0.3),
+      0 8px 20px -8px rgba(245, 184, 0, 0.5);
+  }
+
+  html.dark .jv-btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffda66 0%, #fcbc0c 100%);
+  }
+
+  /* Signature Jomvera Gold CTA Button */
+  .jv-btn-gold {
+    background: linear-gradient(180deg, #ffd24c 0%, #f5b800 100%);
+    color: #09090b;
+    border: 1px solid rgba(180, 125, 0, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      0 1px 2px rgba(180, 125, 0, 0.18),
+      0 6px 18px -6px rgba(245, 184, 0, 0.48);
+  }
+
+  .jv-btn-gold:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffdc6e 0%, #eab000 100%);
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.65),
+      0 2px 6px rgba(180, 125, 0, 0.24),
+      0 12px 24px -8px rgba(245, 184, 0, 0.58);
+  }
+
+  /* Crisp Secondary Surface Button */
+  .jv-btn-secondary {
+    background-color: rgba(255, 255, 255, 0.94);
+    color: #111115;
+    border: 1px solid rgba(15, 15, 20, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 2px rgba(9, 9, 11, 0.05);
+  }
+
+  .jv-btn-secondary:hover:not(:disabled) {
+    background-color: #ffffff;
+    border-color: rgba(15, 15, 20, 0.24);
+    transform: translateY(-1px);
+    box-shadow:
+      0 2px 6px rgba(9, 9, 11, 0.08),
+      0 8px 18px -10px rgba(9, 9, 11, 0.16);
+  }
+
+  html.dark .jv-btn-secondary {
+    background-color: rgba(24, 24, 30, 0.85);
+    color: #f4f4f5;
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  html.dark .jv-btn-secondary:hover:not(:disabled) {
+    background-color: rgba(36, 36, 44, 0.95);
+    border-color: rgba(252, 188, 12, 0.45);
+  }
+
+  /* Translucent Dark-Hero Ghost Button */
+  .jv-btn-dark-ghost {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .jv-btn-dark-ghost:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.14);
+    border-color: rgba(252, 188, 12, 0.65);
+    color: #fef08a;
+    transform: translateY(-1px);
+  }
+
+  /* Soft Subtle Pill Button */
+  .jv-btn-soft {
+    background-color: #fafaf8;
+    color: #18181b;
+    border: 1px solid rgba(15, 15, 20, 0.09);
+  }
+
+  .jv-btn-soft:hover:not(:disabled) {
+    background-color: #fef9e7;
+    border-color: rgba(245, 184, 0, 0.45);
+    color: #09090b;
+    transform: translateY(-1px);
+  }
+
+  html.dark .jv-btn-soft {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: #e4e4e7;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  html.dark .jv-btn-soft:hover:not(:disabled) {
+    background-color: rgba(252, 188, 12, 0.12);
+    border-color: rgba(252, 188, 12, 0.4);
+    color: #fde68a;
+  }
+
+  /* Studio Glass Section Frame */
+  .jv-surface {
+    background-color: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(15, 15, 20, 0.08);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 3px rgba(9, 9, 11, 0.04),
+      0 20px 50px -24px rgba(9, 9, 11, 0.14);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  html.dark .jv-surface {
+    background-color: rgba(12, 12, 16, 0.84);
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 24px 60px -26px rgba(0, 0, 0, 0.72);
+  }
+
+  /* Crisp Figma Card */
+  .jv-card {
+    background-color: #ffffff;
+    border: 1px solid rgba(15, 15, 20, 0.08);
+    box-shadow:
+      0 1px 2px rgba(9, 9, 11, 0.04),
+      0 10px 28px -18px rgba(9, 9, 11, 0.14);
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 200ms ease,
+      box-shadow 220ms ease;
+  }
+
+  html.dark .jv-card {
+    background-color: #131318;
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow: 0 14px 36px -20px rgba(0, 0, 0, 0.75);
+  }
+
+  .jv-card-hover:hover {
+    transform: translateY(-2px);
+    border-color: rgba(245, 184, 0, 0.5);
+    box-shadow:
+      0 2px 6px rgba(9, 9, 11, 0.05),
+      0 20px 44px -20px rgba(9, 9, 11, 0.2);
+  }
+
+  html.dark .jv-card-hover:hover {
+    border-color: rgba(252, 188, 12, 0.45);
+    box-shadow: 0 22px 48px -20px rgba(0, 0, 0, 0.85);
+  }
+
+  /* Eyebrow Pill Badge */
+  .jv-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(217, 158, 0, 0.28);
+    background-color: rgba(254, 249, 195, 0.75);
+    color: #7c5200;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  html.dark .jv-badge {
+    border-color: rgba(252, 188, 12, 0.3);
+    background-color: rgba(252, 188, 12, 0.12);
+    color: #fde047;
+  }
+
+  /* Unified Form Input */
+  .jv-input {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(15, 15, 20, 0.11);
+    background-color: #fafaf8;
+    color: #09090b;
+    font-size: 0.875rem;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .jv-input:focus {
+    outline: none;
+    background-color: #ffffff;
+    border-color: #09090b;
+    box-shadow: 0 0 0 3px rgba(252, 188, 12, 0.22);
+  }
+
+  html.dark .jv-input {
+    background-color: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #fafafa;
+  }
+
+  html.dark .jv-input:focus {
+    background-color: #16161d;
+    border-color: #fcbc0c;
+    box-shadow: 0 0 0 3px rgba(252, 188, 12, 0.2);
+  }
+
+  /* Tactile Nav Link Pill */
+  .jv-nav-link {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 9999px;
+    padding: 0.42rem 0.85rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #3f3f46;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .jv-nav-link:hover {
+    background-color: rgba(15, 15, 20, 0.055);
+    color: #09090b;
+  }
+
+  html.dark .jv-nav-link {
+    color: #d4d4d8;
+  }
+
+  html.dark .jv-nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+
+  /* Subtle Dotted Studio Grid Accent */
+  .jv-dot-grid {
+    background-image: radial-gradient(rgba(15, 15, 20, 0.08) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  html.dark .jv-dot-grid {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jv-btn,
+  .jv-card {
+    transition: none;
+  }
+  .jv-btn:hover,
+  .jv-card-hover:hover {
+    transform: none;
+  }
+}

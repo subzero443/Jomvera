@@ -170,7 +170,7 @@ export default function SupportPage() {
               })}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-[#FEF08A] px-5 py-3 text-xs font-black text-neutral-950 shadow-xs ring-1 ring-[#EAB308]/50 transition hover:bg-[#FDE047]"
+              className="jv-btn jv-btn-gold"
             >
               <Mail className="h-4 w-4" />
               <span>Compose in Gmail</span>
@@ -192,7 +192,7 @@ export default function SupportPage() {
                   href={gmailHref}
                   target="_blank"
                   rel="noreferrer"
-                  className="group flex flex-col justify-between rounded-2xl border border-neutral-200 bg-[#FAFAF8] p-4 transition hover:border-neutral-300 hover:bg-neutral-50"
+                  className="jv-card jv-card-hover group flex flex-col justify-between rounded-2xl p-4"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -358,7 +358,7 @@ export default function SupportPage() {
 
               <button
                 type="submit"
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FEF08A] px-6 py-3 text-xs font-black text-neutral-950 shadow-xs ring-1 ring-[#EAB308]/50 transition hover:bg-[#FDE047]"
+                className="jv-btn jv-btn-gold"
               >
                 <Mail className="h-4 w-4" />
                 <span>Continue to Gmail</span>

@@ -20,9 +20,9 @@ export default function PricingPage() {
         <JomveraAiPricingCards mode="public" callbackPath="/pricing" />
 
         {/* B2B & Partner Pricing Note */}
-        <div className="mt-10 flex flex-col gap-4 rounded-3xl border border-neutral-200 bg-white p-6 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800 dark:bg-[#141418]">
+        <div className="jv-card mt-10 flex flex-col gap-4 rounded-3xl p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-[#C98E00] dark:bg-amber-500/10">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-[#C98E00] ring-1 ring-amber-200/80 dark:bg-amber-500/10 dark:ring-amber-500/25">
               <Building2 className="h-5 w-5" />
             </span>
             <div>
@@ -39,13 +39,13 @@ export default function PricingPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               href="/business"
-              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-extrabold text-neutral-900 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+              className="jv-btn jv-btn-secondary jv-btn-sm"
             >
               <span>Business Portal</span>
             </Link>
             <Link
               href="/partners"
-              className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-extrabold text-[#FCBC0C] hover:bg-neutral-800"
+              className="jv-btn jv-btn-primary jv-btn-sm"
             >
               <span>Partner With Us</span>
               <ArrowRight className="h-3.5 w-3.5" />
